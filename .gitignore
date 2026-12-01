@@ -1,0 +1,14 @@
+# environments
+.venv/
+.venv-ml/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# large / generated artifacts
+checkpoints/
+data/
+results/replays/
+
+# local config (copy of teachers.example.json)
+teachers.json

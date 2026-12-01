@@ -1,0 +1,379 @@
+"""WP3 System-1 PyTorch policies: GRU+FiLM, CfC+ACT+FiLM and Flow-Matching+ACT+FiLM.
+
+All three architectures consume the WP2 egocentric encoder output (``obs: (B, 111)`` and the FiLM
+conditioning slice ``cond: (B, 55)``) and emit
+
+* an ACT action chunk ``(B, chunk_len, ACTION_DIM)`` expressed in the NPC's heading frame at the
+  prediction tick (exactly the ``action_chunks`` layout written by :mod:`npc_bench.data_gen`), and
+* a binary option-termination / interrupt logit ``beta_omega(s)`` ``(B,)`` (``sigmoid > threshold``
+  fires an upward ``[INTERRUPT]``).
+
+Feature normalisation (``obs_mean`` / ``obs_std`` / ``cond_mean`` / ``cond_std``) lives inside each
+model as buffers, so a checkpoint is self-contained and an ONNX export needs no side files.
+
+``torch`` is imported here unconditionally: this module is only imported by the WP3 ML files
+(``s1_policy_wrapper``, ``scripts/train_s1.py``, ``scripts/eval_s1.py``), never by the pure-Python core.
+``ncps`` is optional; without it :class:`CfCACTFiLMPolicy` uses :class:`ClosedFormCfCCell`.
+"""
+from __future__ import annotations
+
+import math
+from pathlib import Path
+from typing import Any, Mapping, Optional
+
+import numpy as np
+import torch
+from torch import Tensor, nn
+
+try:  # optional liquid-network backend
+    from ncps.torch import CfC as _NcpsCfC
+    from ncps.wirings import AutoNCP as _AutoNCP
+    HAS_NCPS = True
+except ImportError:  # pragma: no cover - depends on the environment
+    _NcpsCfC = None
+    _AutoNCP = None
+    HAS_NCPS = False
+
+CHECKPOINT_FORMAT = "npc-bench-wp3-s1-v1"
+ARCHS = ("gru", "cfc", "flow")
+State = Optional[Tensor]
+
+
+# --------------------------------------------------------------------------
+# Shared building blocks
+# --------------------------------------------------------------------------
+class FiLMModulator(nn.Module):
+    """Feature-wise linear modulation ``gamma(c) * x + beta(c)`` (initialised to the identity)."""
+
+    def __init__(self, cond_dim: int, hidden_dim: int) -> None:
+        super().__init__()
+        self.proj = nn.Linear(cond_dim, 2 * hidden_dim)
+        nn.init.zeros_(self.proj.weight)
+        nn.init.zeros_(self.proj.bias)
+
+    def forward(self, x: Tensor, cond: Tensor) -> Tensor:
+        gamma, beta = self.proj(cond).chunk(2, dim=-1)
+        return (1.0 + gamma) * x + beta
+
+
+class InterruptHead(nn.Module):
+    """Binary option-termination head: ``beta_omega(s)`` logit, shape ``(B,)``."""
+
+    def __init__(self, hidden_dim: int, width: int = 64) -> None:
+        super().__init__()
+        self.net = nn.Sequential(nn.Linear(hidden_dim, width), nn.SiLU(), nn.Linear(width, 1))
+
+    def forward(self, h: Tensor) -> Tensor:
+        return self.net(h).squeeze(-1)
+
+
+def sinusoidal_embedding(t: Tensor, dim: int) -> Tensor:
+    """Transformer-style embedding of flow time ``t in [0, 1]`` (``(B,)`` -> ``(B, dim)``)."""
+    half = dim // 2
+    freqs = torch.exp(-math.log(1000.0) * torch.arange(half, device=t.device, dtype=t.dtype) / max(1, half - 1))
+    ang = t.reshape(-1, 1) * 1000.0 * freqs.reshape(1, -1)
+    emb = torch.cat([torch.sin(ang), torch.cos(ang)], dim=-1)
+    return emb if dim % 2 == 0 else torch.cat([emb, torch.zeros_like(emb[:, :1])], dim=-1)
+
+
+class ClosedFormCfCCell(nn.Module):
+    """Pure-PyTorch closed-form continuous-time cell (Hasani et al. 2022, "CfC", default mode).
+
+    ``h' = tanh(f1(z)) * (1 - sigma(t_a(z) * ts + t_b(z))) + sigma(t_a(z) * ts + t_b(z)) * tanh(f2(z))`` with a
+    shared backbone ``z = LeCun-tanh(W [x, h])``.
+    """
+
+    def __init__(self, input_size: int, hidden_size: int, backbone: int = 0) -> None:
+        super().__init__()
+        self.hidden_size = hidden_size
+        bb = backbone or hidden_size
+        self.backbone = nn.Linear(input_size + hidden_size, bb)
+        self.ff1 = nn.Linear(bb, hidden_size)
+        self.ff2 = nn.Linear(bb, hidden_size)
+        self.time_a = nn.Linear(bb, hidden_size)
+        self.time_b = nn.Linear(bb, hidden_size)
+
+    def forward(self, x: Tensor, h: Tensor, ts: float = 1.0) -> Tensor:
+        z = 1.7159 * torch.tanh(0.666 * self.backbone(torch.cat([x, h], dim=-1)))
+        f1 = torch.tanh(self.ff1(z))
+        f2 = torch.tanh(self.ff2(z))
+        interp = torch.sigmoid(self.time_a(z) * ts + self.time_b(z))
+        return f1 * (1.0 - interp) + interp * f2
+
+
+class _NormMixin(nn.Module):
+    """Normalisation buffers shared by every architecture."""
+
+    def _init_norm(self, obs_dim: int, cond_dim: int) -> None:
+        self.register_buffer("obs_mean", torch.zeros(obs_dim))
+        self.register_buffer("obs_std", torch.ones(obs_dim))
+        self.register_buffer("cond_mean", torch.zeros(cond_dim))
+        self.register_buffer("cond_std", torch.ones(cond_dim))
+
+    def set_normalization(self, stats: Mapping[str, Any]) -> None:
+        for k in ("obs_mean", "obs_std", "cond_mean", "cond_std"):
+            v = torch.as_tensor(np.asarray(stats[k], dtype=np.float32))
+            if k.endswith("_std"):
+                v = torch.clamp(v, min=1e-3)
+            getattr(self, k).copy_(v.to(getattr(self, k).device))
+
+    def normalization(self) -> dict[str, list[float]]:
+        return {k: getattr(self, k).detach().cpu().tolist() for k in ("obs_mean", "obs_std", "cond_mean", "cond_std")}
+
+    def _norm(self, obs: Tensor, cond: Tensor) -> tuple[Tensor, Tensor]:
+        return (obs - self.obs_mean) / self.obs_std, (cond - self.cond_mean) / self.cond_std
+
+
+# --------------------------------------------------------------------------
+# Architectures
+# --------------------------------------------------------------------------
+class GRUFiLMPolicy(_NormMixin):
+    """Fast stateful GRU, FiLM-modulated before and after the recurrence; single-step + chunk head."""
+
+    arch = "gru"
+    recurrent = True
+    generative = False
+
+    def __init__(self, obs_dim: int, cond_dim: int, action_dim: int, chunk_len: int = 16, hidden: int = 192) -> None:
+        super().__init__()
+        self.obs_dim, self.cond_dim, self.action_dim, self.chunk_len, self.hidden = \
+            obs_dim, cond_dim, action_dim, chunk_len, hidden
+        self._init_norm(obs_dim, cond_dim)
+        self.inp = nn.Sequential(nn.Linear(obs_dim, hidden), nn.SiLU())
+        self.film_in = FiLMModulator(cond_dim, hidden)
+        self.cell = nn.GRUCell(hidden, hidden)
+        self.film_out = FiLMModulator(cond_dim, hidden)
+        self.step_head = nn.Linear(hidden, action_dim)
+        self.chunk_head = nn.Linear(hidden, (chunk_len - 1) * action_dim)
+        self.interrupt = InterruptHead(hidden)
+
+    def config(self) -> dict[str, Any]:
+        return {"hidden": self.hidden}
+
+    def initial_state(self, batch: int, device: Any = None) -> Tensor:
+        return torch.zeros(batch, self.hidden, device=device)
+
+    def step(self, obs: Tensor, cond: Tensor, state: State = None) -> tuple[Tensor, Tensor, State]:
+        o, c = self._norm(obs, cond)
+        if state is None:
+            state = self.initial_state(o.shape[0], o.device)
+        x = self.film_in(self.inp(o), c)
+        h = self.cell(x, state)
+        z = self.film_out(h, c)
+        first = self.step_head(z).unsqueeze(1)
+        rest = self.chunk_head(z).reshape(-1, self.chunk_len - 1, self.action_dim)
+        return torch.cat([first, rest], dim=1), self.interrupt(z), h
+
+
+class CfCACTFiLMPolicy(_NormMixin):
+    """Closed-form continuous-time recurrence (``ncps`` CfC + AutoNCP wiring when available) with FiLM and an
+    ACT 16-step action-chunk head."""
+
+    arch = "cfc"
+    recurrent = True
+    generative = False
+
+    def __init__(self, obs_dim: int, cond_dim: int, action_dim: int, chunk_len: int = 16, hidden: int = 192,
+                 use_ncps: Optional[bool] = None, ncp_output: int = 96) -> None:
+        super().__init__()
+        self.obs_dim, self.cond_dim, self.action_dim, self.chunk_len, self.hidden = \
+            obs_dim, cond_dim, action_dim, chunk_len, hidden
+        self.use_ncps = HAS_NCPS if use_ncps is None else bool(use_ncps)
+        if self.use_ncps and not HAS_NCPS:
+            raise ImportError("use_ncps=True but the 'ncps' package is not installed")
+        self._init_norm(obs_dim, cond_dim)
+        self.inp = nn.Sequential(nn.Linear(obs_dim, hidden), nn.SiLU())
+        self.film_in = FiLMModulator(cond_dim, hidden)
+        if self.use_ncps:
+            self.ncp_output = ncp_output
+            self.rnn = _NcpsCfC(hidden, _AutoNCP(hidden, ncp_output), batch_first=True, return_sequences=True)
+            ctx = ncp_output
+        else:
+            self.ncp_output = hidden
+            self.rnn = ClosedFormCfCCell(hidden, hidden)
+            ctx = hidden
+        self.ctx_dim = ctx
+        self.film_out = FiLMModulator(cond_dim, ctx)
+        self.chunk_head = nn.Sequential(nn.Linear(ctx, 2 * ctx), nn.SiLU(), nn.Linear(2 * ctx, chunk_len * action_dim))
+        self.interrupt = InterruptHead(ctx)
+
+    def config(self) -> dict[str, Any]:
+        return {"hidden": self.hidden, "use_ncps": self.use_ncps, "ncp_output": self.ncp_output}
+
+    def initial_state(self, batch: int, device: Any = None) -> Tensor:
+        return torch.zeros(batch, self.hidden, device=device)
+
+    def step(self, obs: Tensor, cond: Tensor, state: State = None) -> tuple[Tensor, Tensor, State]:
+        o, c = self._norm(obs, cond)
+        if state is None:
+            state = self.initial_state(o.shape[0], o.device)
+        x = self.film_in(self.inp(o), c)
+        if self.use_ncps:
+            out, h = self.rnn(x.unsqueeze(1), state)
+            y = out[:, -1]
+        else:
+            h = self.rnn(x, state)
+            y = h
+        z = self.film_out(y, c)
+        chunk = self.chunk_head(z).reshape(-1, self.chunk_len, self.action_dim)
+        return chunk, self.interrupt(z), h
+
+
+class FlowMatchingACTFiLMPolicy(_NormMixin):
+    """Conditional rectified-flow policy: ``v_theta(x_t, t, h(obs, cond))`` over ``(B, 16, ACTION_DIM)`` chunks.
+
+    Training regresses the straight-line velocity ``x1 - x0``; inference integrates ``dx/dt = v`` from
+    ``x0 = noise_scale * N(0, I)`` (``noise_scale = 0`` -> deterministic) with ``ode_steps`` Euler steps.
+    """
+
+    arch = "flow"
+    recurrent = False
+    generative = True
+
+    def __init__(self, obs_dim: int, cond_dim: int, action_dim: int, chunk_len: int = 16, hidden: int = 128,
+                 width: int = 256, time_dim: int = 64, ode_steps: int = 4) -> None:
+        super().__init__()
+        self.obs_dim, self.cond_dim, self.action_dim, self.chunk_len, self.hidden = \
+            obs_dim, cond_dim, action_dim, chunk_len, hidden
+        self.width, self.time_dim, self.ode_steps = width, time_dim, ode_steps
+        self._init_norm(obs_dim, cond_dim)
+        self.ctx = nn.Sequential(nn.Linear(obs_dim, hidden), nn.SiLU())
+        self.film_ctx = FiLMModulator(cond_dim, hidden)
+        self.ctx_out = nn.Sequential(nn.Linear(hidden, hidden), nn.SiLU())
+        flat = chunk_len * action_dim
+        self.v_in = nn.Linear(flat + time_dim, width)
+        self.film1 = FiLMModulator(hidden, width)
+        self.v_mid = nn.Linear(width, width)
+        self.film2 = FiLMModulator(hidden, width)
+        self.v_out = nn.Linear(width, flat)
+        self.interrupt = InterruptHead(hidden)
+        self.act = nn.SiLU()
+
+    def config(self) -> dict[str, Any]:
+        return {"hidden": self.hidden, "width": self.width, "time_dim": self.time_dim, "ode_steps": self.ode_steps}
+
+    def initial_state(self, batch: int, device: Any = None) -> None:
+        return None
+
+    def context(self, obs: Tensor, cond: Tensor) -> Tensor:
+        o, c = self._norm(obs, cond)
+        return self.ctx_out(self.film_ctx(self.ctx(o), c))
+
+    def velocity(self, x_t: Tensor, t: Tensor, h: Tensor) -> Tensor:
+        b = x_t.shape[0]
+        z = torch.cat([x_t.reshape(b, -1), sinusoidal_embedding(t, self.time_dim)], dim=-1)
+        z = self.act(self.film1(self.v_in(z), h))
+        z = self.act(self.film2(self.v_mid(z), h))
+        return self.v_out(z).reshape(b, self.chunk_len, self.action_dim)
+
+    def flow_loss(self, obs: Tensor, cond: Tensor, target: Tensor, mask: Optional[Tensor] = None,
+                  generator: Optional[torch.Generator] = None) -> tuple[Tensor, Tensor]:
+        """Conditional flow-matching loss (masked MSE on the velocity) plus the interrupt logit."""
+        h = self.context(obs, cond)
+        x0 = torch.randn(target.shape, device=target.device, dtype=target.dtype, generator=generator)
+        t = torch.rand(target.shape[0], device=target.device, dtype=target.dtype, generator=generator)
+        x_t = (1.0 - t).view(-1, 1, 1) * x0 + t.view(-1, 1, 1) * target
+        err = (self.velocity(x_t, t, h) - (target - x0)) ** 2
+        if mask is not None:
+            m = mask.unsqueeze(-1)
+            loss = (err * m).sum() / (m.sum() * self.action_dim).clamp(min=1.0)
+        else:
+            loss = err.mean()
+        return loss, self.interrupt(h)
+
+    def sample(self, h: Tensor, noise_scale: float = 0.0, steps: Optional[int] = None,
+               generator: Optional[torch.Generator] = None) -> Tensor:
+        n = steps or self.ode_steps
+        shape = (h.shape[0], self.chunk_len, self.action_dim)
+        x = torch.zeros(shape, device=h.device, dtype=h.dtype)
+        if noise_scale > 0.0:
+            x = noise_scale * torch.randn(shape, device=h.device, dtype=h.dtype, generator=generator)
+        dt = 1.0 / n
+        for i in range(n):
+            t = torch.full((shape[0],), i * dt, device=h.device, dtype=h.dtype)
+            x = x + dt * self.velocity(x, t, h)
+        return x
+
+    def step(self, obs: Tensor, cond: Tensor, state: State = None, noise_scale: float = 0.0
+             ) -> tuple[Tensor, Tensor, State]:
+        h = self.context(obs, cond)
+        return self.sample(h, noise_scale), self.interrupt(h), None
+
+
+MODEL_CLASSES: dict[str, type[nn.Module]] = {"gru": GRUFiLMPolicy, "cfc": CfCACTFiLMPolicy,
+                                             "flow": FlowMatchingACTFiLMPolicy}
+
+
+class ExportWrapper(nn.Module):
+    """ONNX-friendly single-step forward: ``(obs, cond[, h]) -> (chunk, beta_logit[, h'])``."""
+
+    def __init__(self, model: nn.Module) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(self, obs: Tensor, cond: Tensor, state: Optional[Tensor] = None) -> tuple[Tensor, ...]:
+        chunk, logit, h = self.model.step(obs, cond, state)  # type: ignore[operator]
+        return (chunk, logit) if h is None else (chunk, logit, h)
+
+
+# --------------------------------------------------------------------------
+# Factory / checkpoints
+# --------------------------------------------------------------------------
+def build_s1_model(arch: str, obs_dim: int, cond_dim: int, action_dim: int, chunk_len: int = 16,
+                   **kwargs: Any) -> nn.Module:
+    """Instantiate one WP3 System-1 architecture (``gru`` | ``cfc`` | ``flow``)."""
+    if arch not in MODEL_CLASSES:
+        raise ValueError(f"unknown arch {arch!r}; choose from {', '.join(ARCHS)}")
+    return MODEL_CLASSES[arch](obs_dim, cond_dim, action_dim, chunk_len, **kwargs)
+
+
+def count_params(model: nn.Module) -> int:
+    return int(sum(p.numel() for p in model.parameters() if p.requires_grad))
+
+
+def save_checkpoint(model: nn.Module, path: str | Path, metrics: Optional[Mapping[str, Any]] = None,
+                    extra: Optional[Mapping[str, Any]] = None) -> Path:
+    """Write a self-contained checkpoint (architecture config, weights, normalisation stats, metrics)."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "format": CHECKPOINT_FORMAT,
+        "arch": model.arch,  # type: ignore[attr-defined]
+        "dims": {"obs_dim": model.obs_dim, "cond_dim": model.cond_dim,  # type: ignore[attr-defined]
+                 "action_dim": model.action_dim, "chunk_len": model.chunk_len},  # type: ignore[attr-defined]
+        "config": model.config(),  # type: ignore[operator]
+        "normalization": model.normalization(),  # type: ignore[operator]
+        "params": count_params(model),
+        "state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+        "metrics": dict(metrics or {}),
+        "extra": dict(extra or {}),
+    }
+    torch.save(payload, p)
+    return p
+
+
+def load_checkpoint(path: str | Path, map_location: str = "cpu") -> tuple[nn.Module, dict[str, Any]]:
+    """Rebuild the exact architecture from a checkpoint and load its weights + normalisation stats."""
+    payload = torch.load(Path(path), map_location=map_location, weights_only=False)
+    if payload.get("format") != CHECKPOINT_FORMAT:
+        raise ValueError(f"{path}: not a {CHECKPOINT_FORMAT} checkpoint (format={payload.get('format')!r})")
+    cfg = dict(payload["config"])
+    if payload["arch"] == "cfc" and cfg.get("use_ncps") and not HAS_NCPS:
+        raise ImportError(f"{path} was trained with ncps CfC; install 'ncps' to load it")
+    model = build_s1_model(payload["arch"], **payload["dims"], **cfg)
+    model.load_state_dict(payload["state_dict"])
+    model.set_normalization(payload["normalization"])  # type: ignore[operator]
+    model.eval()
+    return model, payload
+
+
+def normalization_stats(obs: np.ndarray, cond: np.ndarray) -> dict[str, np.ndarray]:
+    """Per-feature mean / std (std floored at 1e-3 so constant one-hot slots stay finite)."""
+    return {"obs_mean": obs.mean(0).astype(np.float32), "obs_std": np.maximum(obs.std(0), 1e-3).astype(np.float32),
+            "cond_mean": cond.mean(0).astype(np.float32), "cond_std": np.maximum(cond.std(0), 1e-3).astype(np.float32)}
+
+
+__all__ = ["ARCHS", "CHECKPOINT_FORMAT", "HAS_NCPS", "ClosedFormCfCCell", "CfCACTFiLMPolicy", "ExportWrapper",
+           "FiLMModulator", "FlowMatchingACTFiLMPolicy", "GRUFiLMPolicy", "InterruptHead", "MODEL_CLASSES",
+           "build_s1_model", "count_params", "load_checkpoint", "normalization_stats", "save_checkpoint",
+           "sinusoidal_embedding"]

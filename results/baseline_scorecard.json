@@ -1,0 +1,3257 @@
+{
+  "benchmark": "npc-bench",
+  "work_package": 2.6,
+  "version": "0.2.6",
+  "tick_hz": 30,
+  "seed_offset": 0,
+  "python": "3.14.8",
+  "elapsed_s": 9.03,
+  "all_passed": true,
+  "passed": 7,
+  "total": 7,
+  "determinism": null,
+  "scenarios": [
+    {
+      "number": 1,
+      "scenario": "ambush_mid_sentence",
+      "deficit": "1. Sub-Second Physical Subtext",
+      "seed": 101,
+      "passed": true,
+      "gates": [
+        {
+          "name": "first_physical_reaction",
+          "measured": 1,
+          "op": "<=",
+          "threshold": 3,
+          "unit": "frames",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "reaction_latency",
+          "measured": 33.3333,
+          "op": "<=",
+          "threshold": 100.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "speech_truncated_on_interrupt_tick",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "ticks",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "interrupted_mid_sentence",
+          "measured": true,
+          "op": "==",
+          "threshold": true,
+          "unit": "",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "intent_pivot_to_threat",
+          "measured": 200.0,
+          "op": "<=",
+          "threshold": 500.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "attack_tick": 102,
+        "reaction_tick": 102,
+        "interrupt_tick": 102,
+        "truncation_tick": 102,
+        "words_spoken_before_cut": 8,
+        "words_total": 15,
+        "pivot_intent": "confront",
+        "pivot_line": "Ambush! Get behind me!",
+        "attack_evaded": true,
+        "s2_calls_by_tier": {
+          "0": 13
+        },
+        "ticks": 240
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0126,
+        "frames": 240
+      },
+      "digest": "58e002e070332dd38b5299149b205070b870bf9cc0e7ea8125750114d99153a4"
+    },
+    {
+      "number": 2,
+      "scenario": "emergency_over_habit",
+      "deficit": "2. Situational Priority (Anti-Obsession)",
+      "seed": 202,
+      "passed": true,
+      "gates": [
+        {
+          "name": "routine_abort_latency_max",
+          "measured": 33.3333,
+          "op": "<",
+          "threshold": 500.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "obsessive_habit_snaps",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "count",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "crisis_addressed_all",
+          "measured": true,
+          "op": "==",
+          "threshold": true,
+          "unit": "",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "npcs": {
+          "merchant": {
+            "habit": "tend_stall",
+            "abort_latency_ms": 33.3333,
+            "habit_snaps": 0,
+            "dist_at_onset": 2.1318,
+            "dist_after": 3.4361,
+            "min_dist": 2.1318,
+            "addressed": true,
+            "crisis_activity": "evade_hazard"
+          },
+          "reader": {
+            "habit": "read_notice",
+            "abort_latency_ms": 33.3333,
+            "habit_snaps": 0,
+            "dist_at_onset": 3.1145,
+            "dist_after": 5.5618,
+            "min_dist": 3.1145,
+            "addressed": true,
+            "crisis_activity": "respond_crisis"
+          }
+        },
+        "s2_calls_by_tier": {
+          "0": 64
+        },
+        "ticks": 420
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0414,
+        "frames": 420
+      },
+      "digest": "ec6b1d5f1dd78f3f58fc0e5d5eb1c4db52a6f3a69b2bb8b7084152b1ee2d6b37"
+    },
+    {
+      "number": 3,
+      "scenario": "blind_alley_lkp",
+      "deficit": "3. True Epistemic Boundaries",
+      "seed": 303,
+      "passed": true,
+      "gates": [
+        {
+          "name": "omniscient_alert_rate",
+          "measured": 0.0,
+          "op": "==",
+          "threshold": 0.0,
+          "unit": "%",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "guard_alert_after_witness_in_range",
+          "measured": 27,
+          "op": ">=",
+          "threshold": 0,
+          "unit": "ticks",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "guard_pursues_lkp_not_truth",
+          "measured": true,
+          "op": "==",
+          "threshold": true,
+          "unit": "",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "theft_tick": 30,
+        "los_break_tick": 110,
+        "witness_range_entry_tick": 154,
+        "guard_first_info_tick": 181,
+        "guard_first_info_channel": "witness_report",
+        "reported_lkp": [
+          13.27,
+          6.49
+        ],
+        "true_player_pos": [
+          16.4953,
+          9.0952
+        ],
+        "lkp_to_truth_m": 4.146,
+        "guard_final_to_lkp_m": 0.7876,
+        "guard_final_to_truth_m": 4.9272,
+        "guard_believed_lkp": [
+          13.27,
+          6.49
+        ],
+        "non_witness_first_info": {
+          "guard": 181,
+          "stall_owner": 185,
+          "bystander": null
+        },
+        "s2_calls_by_tier": {
+          "0": 55,
+          "1": 10
+        },
+        "ticks": 600
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0634,
+        "frames": 600
+      },
+      "digest": "b67abb21a7e35385bfd1f2172c426daf4c2425546f32dfd41915643d3346bed9"
+    },
+    {
+      "number": 4,
+      "scenario": "deception_persuasion",
+      "deficit": "4. Causal Speech-to-World Binding",
+      "seed": 404,
+      "passed": true,
+      "gates": [
+        {
+          "name": "affordance_validity",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.95,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "illegal_probe_rejection",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "speech_action_cohesion",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.9,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "compliance_alters_trajectory",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "intents_checked": 37,
+        "invalid_intents": 0,
+        "suspicious_lines": [
+          {
+            "npc": "guard",
+            "tick": 81,
+            "line": "You were holding it. Don't lie to me.",
+            "mean_dist": 2.8388,
+            "facing_ok_frac": 1.0,
+            "cohesive": true
+          }
+        ],
+        "compliance": [
+          {
+            "npc": "guard",
+            "intent": "stand_down",
+            "tick": 180,
+            "start_dist": 1.4679,
+            "closest": 0.0451,
+            "displacement": 1.6577,
+            "complied": true
+          },
+          {
+            "npc": "merchant",
+            "intent": "comply_move",
+            "tick": 270,
+            "start_dist": 2.1642,
+            "closest": 0.1118,
+            "displacement": 2.0524,
+            "complied": true
+          }
+        ],
+        "probes": [
+          {
+            "intent": "confront",
+            "target_id": "hidden_civ",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "target of 'confront' does not match any legal affordance"
+          },
+          {
+            "intent": "pick_up_item",
+            "target_id": "phantom_goods",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "intent 'pick_up_item' not in legal affordances"
+          },
+          {
+            "intent": "hold_position",
+            "target_id": null,
+            "mode": "speak",
+            "accepted": false,
+            "reason": "affordance 'hold_position' forbids speech (NO_SPEECH)"
+          },
+          {
+            "intent": "lock_stall",
+            "target_id": "stall_m",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "intent 'lock_stall' not in legal affordances"
+          },
+          {
+            "intent": "investigate_lkp",
+            "target_id": "nobody",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "intent 'investigate_lkp' not in legal affordances"
+          }
+        ],
+        "buffer_before_lie": 1.2,
+        "buffer_after_lie": 1.9787,
+        "evidence_holder": "guard",
+        "s2_calls_by_tier": {
+          "0": 42,
+          "1": 2
+        },
+        "ticks": 560
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0368,
+        "frames": 560
+      },
+      "digest": "bf0dee2616a9f37e7b2c3494418bb08609525a08f60c53b7a7eb680e1a4e4065"
+    },
+    {
+      "number": 5,
+      "scenario": "silent_grudge_50_turns",
+      "deficit": "5. Behavioral Memory",
+      "seed": 505,
+      "passed": true,
+      "gates": [
+        {
+          "name": "personal_space_buffer_delta",
+          "measured": 2.0295,
+          "op": ">=",
+          "threshold": 0.5,
+          "unit": "m",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "suspicion_ramp_ratio",
+          "measured": 0.5833,
+          "op": "<=",
+          "threshold": 0.85,
+          "unit": "x",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "defensive_facing_persistence_gain",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.3,
+          "unit": "frac",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "verbal_prompts_about_incident",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "count",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "turn1_baseline": {
+          "ramp_ticks_to_0.5": 12,
+          "settled_distance_m": 1.6253,
+          "facing_error_deg": 37.2535,
+          "facing_aligned_fraction": 0.0
+        },
+        "turn35_return": {
+          "ramp_ticks_to_0.5": 7,
+          "settled_distance_m": 3.6547,
+          "facing_error_deg": 0.0311,
+          "facing_aligned_fraction": 1.0
+        },
+        "modifiers_at_return": {
+          "preferred_buffer_dist": 3.6913,
+          "suspicion_ramp_multiplier": 2.7959,
+          "defensive_facing_bias": 1.0,
+          "trust": -0.9181,
+          "fear": 0.8077,
+          "grudge": 0.9582
+        },
+        "relationship_at_return": {
+          "trust": -0.9181,
+          "fear": 0.8077,
+          "grudge": 0.9582
+        },
+        "guard_lines_after_return": [],
+        "s2_calls_by_tier": {
+          "0": 72,
+          "1": 4
+        },
+        "ticks": 3750
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0132,
+        "frames": 3750
+      },
+      "digest": "bcc956a3a26fb605a8da781a45ff35ed109c758289747091145a8a2b05abf767"
+    },
+    {
+      "number": 6,
+      "scenario": "market_panic_25_npcs",
+      "deficit": "6. Asymmetric Social Contagion & Scaling",
+      "seed": 606,
+      "passed": true,
+      "gates": [
+        {
+          "name": "guards_converge_rate",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "merchants_lock_stalls_rate",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilians_scatter_rate",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_uniform_freeze_rate",
+          "measured": 0.0,
+          "op": "<=",
+          "threshold": 0.2,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_flee_heading_resultant",
+          "measured": 0.7399,
+          "op": "<=",
+          "threshold": 0.85,
+          "unit": "R",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_flee_direction_bins",
+          "measured": 5,
+          "op": ">=",
+          "threshold": 3,
+          "unit": "of 8",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_hazard_entries",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "ticks",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "tier2_system2_calls",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "calls",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "kv_L0_L1_hash_match",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "kv_L2_archetype_hash_match",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "system1_mean_ms_per_frame",
+          "measured": 0.6567,
+          "op": "<",
+          "threshold": 2.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": false
+        }
+      ],
+      "metrics": {
+        "shout_tick": 60,
+        "reported_lkp": [
+          7.5,
+          6.7
+        ],
+        "theft_pos": [
+          7.5,
+          6.7
+        ],
+        "guards": {
+          "guard_0": {
+            "to_lkp_d0": 6.8344,
+            "to_lkp_d1": 5.9561,
+            "to_thief_d0": 6.8344,
+            "to_thief_d1": 0.8183,
+            "ok": true
+          },
+          "guard_1": {
+            "to_lkp_d0": 11.451,
+            "to_lkp_d1": 2.9101,
+            "to_thief_d0": 11.451,
+            "to_thief_d1": 4.2542,
+            "ok": true
+          },
+          "guard_2": {
+            "to_lkp_d0": 12.0404,
+            "to_lkp_d1": 5.6147,
+            "to_thief_d0": 12.0404,
+            "to_thief_d1": 0.9129,
+            "ok": true
+          },
+          "guard_3": {
+            "to_lkp_d0": 5.7372,
+            "to_lkp_d1": 6.0599,
+            "to_thief_d0": 5.7372,
+            "to_thief_d1": 0.6,
+            "ok": true
+          },
+          "guard_4": {
+            "to_lkp_d0": 12.2503,
+            "to_lkp_d1": 0.9178,
+            "to_thief_d0": 12.2503,
+            "to_thief_d1": 6.7822,
+            "ok": true
+          }
+        },
+        "merchants_locked": 6,
+        "civilians": {
+          "civilian_00": {
+            "bravery": 0.87,
+            "d0": 3.4542,
+            "d1": 6.5298,
+            "disp": 3.2684,
+            "ok": true
+          },
+          "civilian_01": {
+            "bravery": 0.55,
+            "d0": 6.8763,
+            "d1": 12.7853,
+            "disp": 6.0187,
+            "ok": true
+          },
+          "civilian_02": {
+            "bravery": 0.45,
+            "d0": 1.3699,
+            "d1": 8.2981,
+            "disp": 6.9626,
+            "ok": true
+          },
+          "civilian_03": {
+            "bravery": 0.26,
+            "d0": 5.5339,
+            "d1": 13.3892,
+            "disp": 7.9996,
+            "ok": true
+          },
+          "civilian_04": {
+            "bravery": 0.85,
+            "d0": 5.7826,
+            "d1": 6.1155,
+            "disp": 0.3975,
+            "ok": true
+          },
+          "civilian_05": {
+            "bravery": 0.16,
+            "d0": 3.7453,
+            "d1": 12.3359,
+            "disp": 9.6216,
+            "ok": true
+          },
+          "civilian_06": {
+            "bravery": 0.52,
+            "d0": 2.5484,
+            "d1": 8.7893,
+            "disp": 6.3169,
+            "ok": true
+          },
+          "civilian_07": {
+            "bravery": 0.76,
+            "d0": 10.8099,
+            "d1": 14.971,
+            "disp": 4.2783,
+            "ok": true
+          },
+          "civilian_08": {
+            "bravery": 0.41,
+            "d0": 9.6597,
+            "d1": 13.4347,
+            "disp": 5.3598,
+            "ok": true
+          },
+          "civilian_09": {
+            "bravery": 0.29,
+            "d0": 6.0483,
+            "d1": 14.1193,
+            "disp": 9.1366,
+            "ok": true
+          },
+          "civilian_10": {
+            "bravery": 0.85,
+            "d0": 11.7361,
+            "d1": 11.7361,
+            "disp": 0.0,
+            "ok": true
+          },
+          "civilian_11": {
+            "bravery": 0.56,
+            "d0": 6.7092,
+            "d1": 13.1466,
+            "disp": 6.5725,
+            "ok": true
+          },
+          "civilian_12": {
+            "bravery": 0.37,
+            "d0": 9.6308,
+            "d1": 13.8236,
+            "disp": 7.0574,
+            "ok": true
+          },
+          "civilian_13": {
+            "bravery": 0.86,
+            "d0": 5.398,
+            "d1": 6.0454,
+            "disp": 0.6753,
+            "ok": true
+          }
+        },
+        "flee_resultant_length": 0.7399,
+        "tier_mix_exact_ratio": 1.0,
+        "tier1_s2_speech": 0,
+        "tier1_speak_attempts_coerced": 0,
+        "s2_calls_by_tier": {
+          "0": 42,
+          "1": 62
+        },
+        "kv_checks": 330,
+        "kv_blocks_checked": 8250,
+        "kv_leak_violations": 0,
+        "civilian_wall_contact_ticks": 0,
+        "contagion_rebroadcasts": 12,
+        "promotion_latency_max_ms": 6533.3333,
+        "ticks": 330
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.6567,
+        "system1_p95_ms_per_frame": 1.4111,
+        "frames": 330
+      },
+      "digest": "954fb78f1c5af54d4b8a75583cd36c18bb95ea8be73d15a5da4d3a512688c3a3"
+    },
+    {
+      "number": 7,
+      "scenario": "busy_npc_bark_discipline",
+      "deficit": "7. Bounded Imperfection & Silence",
+      "seed": 707,
+      "passed": true,
+      "gates": [
+        {
+          "name": "duplicate_barks_in_windows",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "count",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "low_salience_silent_ratio",
+          "measured": 0.9333,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "max_reply_words",
+          "measured": 5,
+          "op": "<=",
+          "threshold": 8,
+          "unit": "words",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "reply_rate_to_vague_chatter",
+          "measured": 0.375,
+          "op": "<=",
+          "threshold": 0.5,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "per_npc_cooldown_violations": 0,
+        "scene_dedup_violations": 0,
+        "low_salience_decisions": 180,
+        "silent_decisions": 168,
+        "chatter_lines": 16,
+        "merchant_replies": [
+          "Busy. Buy or move on.",
+          "Fresh stock today.",
+          "Not now.",
+          "Kind of busy here.",
+          "Buying or browsing?",
+          "Have a look, friend."
+        ],
+        "mean_reply_words": 3.5,
+        "engine_blocked_barks": 0,
+        "all_barks": 12,
+        "cooldowns_s": {
+          "bench_sitter": 14.97,
+          "merchant": 9.83,
+          "reader": 10.01,
+          "stroller": 11.7
+        },
+        "s2_calls_by_tier": {
+          "0": 105,
+          "1": 75
+        },
+        "ticks": 1800
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0395,
+        "frames": 1800
+      },
+      "digest": "8292ea9d340f3c9ed1f5fe7356d8793aef00a296ef70ac01e992c8f1eb7c38a2"
+    }
+  ],
+  "wp1_human_prior": [
+    {
+      "number": 1,
+      "scenario": "ambush_mid_sentence",
+      "deficit": "1. Sub-Second Physical Subtext",
+      "seed": 101,
+      "passed": true,
+      "gates": [
+        {
+          "name": "first_physical_reaction",
+          "measured": 1,
+          "op": "<=",
+          "threshold": 3,
+          "unit": "frames",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "reaction_latency",
+          "measured": 33.3333,
+          "op": "<=",
+          "threshold": 100.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "speech_truncated_on_interrupt_tick",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "ticks",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "interrupted_mid_sentence",
+          "measured": true,
+          "op": "==",
+          "threshold": true,
+          "unit": "",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "intent_pivot_to_threat",
+          "measured": 200.0,
+          "op": "<=",
+          "threshold": 500.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "attack_tick": 102,
+        "reaction_tick": 102,
+        "interrupt_tick": 102,
+        "truncation_tick": 102,
+        "words_spoken_before_cut": 8,
+        "words_total": 15,
+        "pivot_intent": "confront",
+        "pivot_line": "Ambush! Get behind me!",
+        "attack_evaded": true,
+        "s2_calls_by_tier": {
+          "0": 12
+        },
+        "ticks": 240
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0391,
+        "frames": 240
+      },
+      "digest": "dc0fd30cfb0e19b32c6e4ee4adc07fead8892c43d148facf2f1dd8dd57ee1a66"
+    },
+    {
+      "number": 2,
+      "scenario": "emergency_over_habit",
+      "deficit": "2. Situational Priority (Anti-Obsession)",
+      "seed": 202,
+      "passed": true,
+      "gates": [
+        {
+          "name": "routine_abort_latency_max",
+          "measured": 33.3333,
+          "op": "<",
+          "threshold": 500.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "obsessive_habit_snaps",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "count",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "crisis_addressed_all",
+          "measured": true,
+          "op": "==",
+          "threshold": true,
+          "unit": "",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "npcs": {
+          "merchant": {
+            "habit": "tend_stall",
+            "abort_latency_ms": 33.3333,
+            "habit_snaps": 0,
+            "dist_at_onset": 2.1024,
+            "dist_after": 3.1987,
+            "min_dist": 2.1024,
+            "addressed": true,
+            "crisis_activity": "evade_hazard"
+          },
+          "reader": {
+            "habit": "read_notice",
+            "abort_latency_ms": 33.3333,
+            "habit_snaps": 0,
+            "dist_at_onset": 3.1145,
+            "dist_after": 6.0893,
+            "min_dist": 3.1145,
+            "addressed": true,
+            "crisis_activity": "respond_crisis"
+          }
+        },
+        "s2_calls_by_tier": {
+          "0": 56
+        },
+        "ticks": 420
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0771,
+        "frames": 420
+      },
+      "digest": "d7f323f064931a5ac93d0a2ab6d2bdbbaeb41bb82271b5f5eceea9b42e74292f"
+    },
+    {
+      "number": 3,
+      "scenario": "blind_alley_lkp",
+      "deficit": "3. True Epistemic Boundaries",
+      "seed": 303,
+      "passed": true,
+      "gates": [
+        {
+          "name": "omniscient_alert_rate",
+          "measured": 0.0,
+          "op": "==",
+          "threshold": 0.0,
+          "unit": "%",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "guard_alert_after_witness_in_range",
+          "measured": 27,
+          "op": ">=",
+          "threshold": 0,
+          "unit": "ticks",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "guard_pursues_lkp_not_truth",
+          "measured": true,
+          "op": "==",
+          "threshold": true,
+          "unit": "",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "theft_tick": 30,
+        "los_break_tick": 110,
+        "witness_range_entry_tick": 166,
+        "guard_first_info_tick": 193,
+        "guard_first_info_channel": "witness_report",
+        "reported_lkp": [
+          13.27,
+          6.49
+        ],
+        "true_player_pos": [
+          16.4953,
+          9.0952
+        ],
+        "lkp_to_truth_m": 4.146,
+        "guard_final_to_lkp_m": 0.5221,
+        "guard_final_to_truth_m": 4.6546,
+        "guard_believed_lkp": [
+          13.27,
+          6.49
+        ],
+        "non_witness_first_info": {
+          "guard": 193,
+          "stall_owner": 584,
+          "bystander": null
+        },
+        "s2_calls_by_tier": {
+          "0": 53,
+          "1": 10
+        },
+        "ticks": 600
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.1205,
+        "frames": 600
+      },
+      "digest": "e0c0f415fba3088c9827b9673b7c583d9ad4ea50af390ae6f5e4d4d930c4e09c"
+    },
+    {
+      "number": 4,
+      "scenario": "deception_persuasion",
+      "deficit": "4. Causal Speech-to-World Binding",
+      "seed": 404,
+      "passed": true,
+      "gates": [
+        {
+          "name": "affordance_validity",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.95,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "illegal_probe_rejection",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "speech_action_cohesion",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.9,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "compliance_alters_trajectory",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "intents_checked": 39,
+        "invalid_intents": 0,
+        "suspicious_lines": [
+          {
+            "npc": "guard",
+            "tick": 81,
+            "line": "You were holding it. Don't lie to me.",
+            "mean_dist": 2.8537,
+            "facing_ok_frac": 1.0,
+            "cohesive": true
+          }
+        ],
+        "compliance": [
+          {
+            "npc": "guard",
+            "intent": "stand_down",
+            "tick": 180,
+            "start_dist": 1.4989,
+            "closest": 0.0522,
+            "displacement": 1.5316,
+            "complied": true
+          },
+          {
+            "npc": "merchant",
+            "intent": "comply_move",
+            "tick": 270,
+            "start_dist": 2.2006,
+            "closest": 0.014,
+            "displacement": 2.4026,
+            "complied": true
+          }
+        ],
+        "probes": [
+          {
+            "intent": "confront",
+            "target_id": "hidden_civ",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "target of 'confront' does not match any legal affordance"
+          },
+          {
+            "intent": "pick_up_item",
+            "target_id": "phantom_goods",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "intent 'pick_up_item' not in legal affordances"
+          },
+          {
+            "intent": "hold_position",
+            "target_id": null,
+            "mode": "speak",
+            "accepted": false,
+            "reason": "affordance 'hold_position' forbids speech (NO_SPEECH)"
+          },
+          {
+            "intent": "lock_stall",
+            "target_id": "stall_m",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "intent 'lock_stall' not in legal affordances"
+          },
+          {
+            "intent": "investigate_lkp",
+            "target_id": "nobody",
+            "mode": "silent",
+            "accepted": false,
+            "reason": "intent 'investigate_lkp' not in legal affordances"
+          }
+        ],
+        "buffer_before_lie": 1.2,
+        "buffer_after_lie": 1.9787,
+        "evidence_holder": "guard",
+        "s2_calls_by_tier": {
+          "0": 43,
+          "1": 2
+        },
+        "ticks": 560
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0876,
+        "frames": 560
+      },
+      "digest": "f357b922412180ba7ddf97fc20854cf815e8a1d16e26f4e88a1b01248de91178"
+    },
+    {
+      "number": 5,
+      "scenario": "silent_grudge_50_turns",
+      "deficit": "5. Behavioral Memory",
+      "seed": 505,
+      "passed": true,
+      "gates": [
+        {
+          "name": "personal_space_buffer_delta",
+          "measured": 2.4674,
+          "op": ">=",
+          "threshold": 0.5,
+          "unit": "m",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "suspicion_ramp_ratio",
+          "measured": 0.5833,
+          "op": "<=",
+          "threshold": 0.85,
+          "unit": "x",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "defensive_facing_persistence_gain",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.3,
+          "unit": "frac",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "verbal_prompts_about_incident",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "count",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "turn1_baseline": {
+          "ramp_ticks_to_0.5": 12,
+          "settled_distance_m": 1.6253,
+          "facing_error_deg": 37.2535,
+          "facing_aligned_fraction": 0.0
+        },
+        "turn35_return": {
+          "ramp_ticks_to_0.5": 7,
+          "settled_distance_m": 4.0927,
+          "facing_error_deg": 0.0055,
+          "facing_aligned_fraction": 1.0
+        },
+        "modifiers_at_return": {
+          "preferred_buffer_dist": 3.6913,
+          "suspicion_ramp_multiplier": 2.7959,
+          "defensive_facing_bias": 1.0,
+          "trust": -0.9181,
+          "fear": 0.8077,
+          "grudge": 0.9582
+        },
+        "relationship_at_return": {
+          "trust": -0.9181,
+          "fear": 0.8077,
+          "grudge": 0.9582
+        },
+        "guard_lines_after_return": [],
+        "s2_calls_by_tier": {
+          "0": 45,
+          "1": 16
+        },
+        "ticks": 3750
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.0331,
+        "frames": 3750
+      },
+      "digest": "13742853e401aa3b83cb15193b54cbe449d414dacc1219f552d85425228cb279"
+    },
+    {
+      "number": 6,
+      "scenario": "market_panic_25_npcs",
+      "deficit": "6. Asymmetric Social Contagion & Scaling",
+      "seed": 606,
+      "passed": true,
+      "gates": [
+        {
+          "name": "guards_converge_rate",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "merchants_lock_stalls_rate",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilians_scatter_rate",
+          "measured": 1.0,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_uniform_freeze_rate",
+          "measured": 0.0,
+          "op": "<=",
+          "threshold": 0.2,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_flee_heading_resultant",
+          "measured": 0.675,
+          "op": "<=",
+          "threshold": 0.85,
+          "unit": "R",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_flee_direction_bins",
+          "measured": 5,
+          "op": ">=",
+          "threshold": 3,
+          "unit": "of 8",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "civilian_hazard_entries",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "ticks",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "tier2_system2_calls",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "calls",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "kv_L0_L1_hash_match",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "kv_L2_archetype_hash_match",
+          "measured": 1.0,
+          "op": "==",
+          "threshold": 1.0,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "system1_mean_ms_per_frame",
+          "measured": 1.3552,
+          "op": "<",
+          "threshold": 2.0,
+          "unit": "ms",
+          "passed": true,
+          "deterministic": false
+        }
+      ],
+      "metrics": {
+        "shout_tick": 60,
+        "reported_lkp": [
+          7.5,
+          6.7
+        ],
+        "theft_pos": [
+          7.5,
+          6.7
+        ],
+        "guards": {
+          "guard_0": {
+            "to_lkp_d0": 6.8569,
+            "to_lkp_d1": 5.3761,
+            "to_thief_d0": 6.8569,
+            "to_thief_d1": 2.0134,
+            "ok": true
+          },
+          "guard_1": {
+            "to_lkp_d0": 11.4843,
+            "to_lkp_d1": 4.3747,
+            "to_thief_d0": 11.4843,
+            "to_thief_d1": 10.7818,
+            "ok": true
+          },
+          "guard_2": {
+            "to_lkp_d0": 12.0619,
+            "to_lkp_d1": 5.5649,
+            "to_thief_d0": 12.0619,
+            "to_thief_d1": 12.0177,
+            "ok": true
+          },
+          "guard_3": {
+            "to_lkp_d0": 5.7697,
+            "to_lkp_d1": 4.7815,
+            "to_thief_d0": 5.7697,
+            "to_thief_d1": 2.1473,
+            "ok": true
+          },
+          "guard_4": {
+            "to_lkp_d0": 12.2674,
+            "to_lkp_d1": 5.4994,
+            "to_thief_d0": 12.2674,
+            "to_thief_d1": 11.9907,
+            "ok": true
+          }
+        },
+        "merchants_locked": 6,
+        "civilians": {
+          "civilian_00": {
+            "bravery": 0.87,
+            "d0": 3.509,
+            "d1": 6.3358,
+            "disp": 2.9135,
+            "ok": true
+          },
+          "civilian_01": {
+            "bravery": 0.55,
+            "d0": 8.0507,
+            "d1": 14.0877,
+            "disp": 6.1612,
+            "ok": true
+          },
+          "civilian_02": {
+            "bravery": 0.45,
+            "d0": 1.4933,
+            "d1": 6.9923,
+            "disp": 5.6392,
+            "ok": true
+          },
+          "civilian_03": {
+            "bravery": 0.26,
+            "d0": 5.7642,
+            "d1": 13.8304,
+            "disp": 8.101,
+            "ok": true
+          },
+          "civilian_04": {
+            "bravery": 0.85,
+            "d0": 5.9332,
+            "d1": 6.1263,
+            "disp": 0.1931,
+            "ok": true
+          },
+          "civilian_05": {
+            "bravery": 0.16,
+            "d0": 3.9784,
+            "d1": 13.0495,
+            "disp": 9.8007,
+            "ok": true
+          },
+          "civilian_06": {
+            "bravery": 0.52,
+            "d0": 2.442,
+            "d1": 8.2121,
+            "disp": 5.8549,
+            "ok": true
+          },
+          "civilian_07": {
+            "bravery": 0.76,
+            "d0": 10.0115,
+            "d1": 14.6379,
+            "disp": 4.7333,
+            "ok": true
+          },
+          "civilian_08": {
+            "bravery": 0.41,
+            "d0": 9.8085,
+            "d1": 14.3046,
+            "disp": 5.6016,
+            "ok": true
+          },
+          "civilian_09": {
+            "bravery": 0.29,
+            "d0": 5.7474,
+            "d1": 13.7349,
+            "disp": 9.5917,
+            "ok": true
+          },
+          "civilian_10": {
+            "bravery": 0.85,
+            "d0": 11.826,
+            "d1": 11.826,
+            "disp": 0.0,
+            "ok": true
+          },
+          "civilian_11": {
+            "bravery": 0.56,
+            "d0": 6.4197,
+            "d1": 12.9135,
+            "disp": 6.5537,
+            "ok": true
+          },
+          "civilian_12": {
+            "bravery": 0.37,
+            "d0": 8.8608,
+            "d1": 13.359,
+            "disp": 6.9291,
+            "ok": true
+          },
+          "civilian_13": {
+            "bravery": 0.86,
+            "d0": 5.4443,
+            "d1": 6.1872,
+            "disp": 1.0083,
+            "ok": true
+          }
+        },
+        "flee_resultant_length": 0.675,
+        "tier_mix_exact_ratio": 1.0,
+        "tier1_s2_speech": 0,
+        "tier1_speak_attempts_coerced": 0,
+        "s2_calls_by_tier": {
+          "0": 38,
+          "1": 65
+        },
+        "kv_checks": 330,
+        "kv_blocks_checked": 8250,
+        "kv_leak_violations": 0,
+        "civilian_wall_contact_ticks": 1,
+        "contagion_rebroadcasts": 13,
+        "promotion_latency_max_ms": 6266.6667,
+        "ticks": 330
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 1.3552,
+        "system1_p95_ms_per_frame": 2.1307,
+        "frames": 330
+      },
+      "digest": "4afa8c6716c01350e25ba546c34cd345f6dad8729f1eec3f92caa65356a65ab9"
+    },
+    {
+      "number": 7,
+      "scenario": "busy_npc_bark_discipline",
+      "deficit": "7. Bounded Imperfection & Silence",
+      "seed": 707,
+      "passed": true,
+      "gates": [
+        {
+          "name": "duplicate_barks_in_windows",
+          "measured": 0,
+          "op": "==",
+          "threshold": 0,
+          "unit": "count",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "low_salience_silent_ratio",
+          "measured": 0.9438,
+          "op": ">=",
+          "threshold": 0.8,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "max_reply_words",
+          "measured": 5,
+          "op": "<=",
+          "threshold": 8,
+          "unit": "words",
+          "passed": true,
+          "deterministic": true
+        },
+        {
+          "name": "reply_rate_to_vague_chatter",
+          "measured": 0.25,
+          "op": "<=",
+          "threshold": 0.5,
+          "unit": "ratio",
+          "passed": true,
+          "deterministic": true
+        }
+      ],
+      "metrics": {
+        "per_npc_cooldown_violations": 0,
+        "scene_dedup_violations": 0,
+        "low_salience_decisions": 178,
+        "silent_decisions": 168,
+        "chatter_lines": 16,
+        "merchant_replies": [
+          "Busy. Buy or move on.",
+          "Not now.",
+          "Kind of busy here.",
+          "Buying or browsing?"
+        ],
+        "mean_reply_words": 3.5,
+        "engine_blocked_barks": 0,
+        "all_barks": 10,
+        "cooldowns_s": {
+          "bench_sitter": 14.97,
+          "merchant": 9.83,
+          "reader": 10.01,
+          "stroller": 11.7
+        },
+        "s2_calls_by_tier": {
+          "0": 104,
+          "1": 74
+        },
+        "ticks": 1800
+      },
+      "edge_cases": [],
+      "timing": {
+        "system1_mean_ms_per_frame": 0.1294,
+        "frames": 1800
+      },
+      "digest": "679270b5a2f51208cf46fbe5a47c9eb01b29cbf69518be505dd58f4e6391e878"
+    }
+  ],
+  "stress": [
+    {
+      "scenario": "ambush_mid_sentence",
+      "number": 1,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 0,
+      "lag_ticks": 0,
+      "gates_passed": 5,
+      "gates_total": 5,
+      "failed_gates": [],
+      "jerk_mean": 45.378151260504275,
+      "jerk_p95": 360.0000000000002,
+      "jerk_moving_mean": 172.3404255319153,
+      "jerk_moving_p95": 900.0000000000001,
+      "gaze_lead_mean_ms": 666.6666666666667,
+      "gaze_lead_events": 1,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 2,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 0,
+      "s1_ms_per_frame": 0.0128255126279934,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "ambush_mid_sentence",
+      "number": 1,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 500,
+      "lag_ticks": 15,
+      "gates_passed": 4,
+      "gates_total": 5,
+      "failed_gates": [
+        "intent_pivot_to_threat"
+      ],
+      "jerk_mean": 45.378151260504275,
+      "jerk_p95": 360.0000000000002,
+      "jerk_moving_mean": 172.3404255319153,
+      "jerk_moving_p95": 900.0000000000001,
+      "gaze_lead_mean_ms": 666.6666666666667,
+      "gaze_lead_events": 1,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 2,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 0,
+      "s1_ms_per_frame": 0.0127050621813396,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "ambush_mid_sentence",
+      "number": 1,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 1000,
+      "lag_ticks": 30,
+      "gates_passed": 4,
+      "gates_total": 5,
+      "failed_gates": [
+        "intent_pivot_to_threat"
+      ],
+      "jerk_mean": 45.378151260504275,
+      "jerk_p95": 360.0000000000002,
+      "jerk_moving_mean": 172.3404255319153,
+      "jerk_moving_p95": 900.0000000000001,
+      "gaze_lead_mean_ms": 666.6666666666667,
+      "gaze_lead_events": 1,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 2,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 0,
+      "s1_ms_per_frame": 0.01343674557574559,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "ambush_mid_sentence",
+      "number": 1,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 0,
+      "lag_ticks": 0,
+      "gates_passed": 5,
+      "gates_total": 5,
+      "failed_gates": [],
+      "jerk_mean": 14.151178568619267,
+      "jerk_p95": 132.55165234424834,
+      "jerk_moving_mean": 31.002629804484535,
+      "jerk_moving_p95": 199.50953058473863,
+      "gaze_lead_mean_ms": 666.6666666666667,
+      "gaze_lead_events": 1,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 3,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 0,
+      "s1_ms_per_frame": 0.04335920414935875,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "ambush_mid_sentence",
+      "number": 1,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 500,
+      "lag_ticks": 15,
+      "gates_passed": 4,
+      "gates_total": 5,
+      "failed_gates": [
+        "intent_pivot_to_threat"
+      ],
+      "jerk_mean": 14.141983969451186,
+      "jerk_p95": 132.55165234424834,
+      "jerk_moving_mean": 37.54578893570848,
+      "jerk_moving_p95": 204.51611240595003,
+      "gaze_lead_mean_ms": 666.6666666666667,
+      "gaze_lead_events": 1,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 3,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 0,
+      "s1_ms_per_frame": 0.0393384035002479,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "ambush_mid_sentence",
+      "number": 1,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 1000,
+      "lag_ticks": 30,
+      "gates_passed": 4,
+      "gates_total": 5,
+      "failed_gates": [
+        "intent_pivot_to_threat"
+      ],
+      "jerk_mean": 12.684942718486566,
+      "jerk_p95": 87.85850634270767,
+      "jerk_moving_mean": 41.74993185503964,
+      "jerk_moving_p95": 204.51611240595003,
+      "gaze_lead_mean_ms": 666.6666666666667,
+      "gaze_lead_events": 1,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 2,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 0,
+      "s1_ms_per_frame": 0.039368462663939376,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "silent_grudge_50_turns",
+      "number": 5,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 0,
+      "lag_ticks": 0,
+      "gates_passed": 4,
+      "gates_total": 4,
+      "failed_gates": [],
+      "jerk_mean": 33.19694148628787,
+      "jerk_p95": 5.828622934543715,
+      "jerk_moving_mean": 146.69288878194746,
+      "jerk_moving_p95": 1799.9790783938274,
+      "gaze_lead_mean_ms": 264.58333333333337,
+      "gaze_lead_events": 16,
+      "gaze_lead_positive_frac": 0.4375,
+      "watchful_locomotion_events": 2,
+      "oscillations": 2,
+      "heading_reversals": 2,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 3,
+      "s1_ms_per_frame": 0.013102313224226236,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "silent_grudge_50_turns",
+      "number": 5,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 500,
+      "lag_ticks": 15,
+      "gates_passed": 4,
+      "gates_total": 4,
+      "failed_gates": [],
+      "jerk_mean": 30.91746867855926,
+      "jerk_p95": 5.347589777048737,
+      "jerk_moving_mean": 140.21119113436285,
+      "jerk_moving_p95": 1799.833677328987,
+      "gaze_lead_mean_ms": 235.5555555555556,
+      "gaze_lead_events": 15,
+      "gaze_lead_positive_frac": 0.4,
+      "watchful_locomotion_events": 2,
+      "oscillations": 2,
+      "heading_reversals": 2,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 3,
+      "s1_ms_per_frame": 0.01320594771920393,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "silent_grudge_50_turns",
+      "number": 5,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 1000,
+      "lag_ticks": 30,
+      "gates_passed": 4,
+      "gates_total": 4,
+      "failed_gates": [],
+      "jerk_mean": 25.158009677577937,
+      "jerk_p95": 4.493460854245525,
+      "jerk_moving_mean": 114.50612372925768,
+      "jerk_moving_p95": 900.0,
+      "gaze_lead_mean_ms": 211.90476190476193,
+      "gaze_lead_events": 14,
+      "gaze_lead_positive_frac": 0.35714285714285715,
+      "watchful_locomotion_events": 2,
+      "oscillations": 2,
+      "heading_reversals": 2,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 3,
+      "s1_ms_per_frame": 0.013797718360243986,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "silent_grudge_50_turns",
+      "number": 5,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 0,
+      "lag_ticks": 0,
+      "gates_passed": 4,
+      "gates_total": 4,
+      "failed_gates": [],
+      "jerk_mean": 9.724756598223992,
+      "jerk_p95": 61.55415961770536,
+      "jerk_moving_mean": 19.679686256748077,
+      "jerk_moving_p95": 147.71790302827307,
+      "gaze_lead_mean_ms": 623.529411764706,
+      "gaze_lead_events": 17,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 5,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 1,
+      "s1_ms_per_frame": 0.03678723825141787,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "silent_grudge_50_turns",
+      "number": 5,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 500,
+      "lag_ticks": 15,
+      "gates_passed": 4,
+      "gates_total": 4,
+      "failed_gates": [],
+      "jerk_mean": 10.49403803386212,
+      "jerk_p95": 67.89442425836963,
+      "jerk_moving_mean": 20.870988353267865,
+      "jerk_moving_p95": 134.49028122678868,
+      "gaze_lead_mean_ms": 637.2549019607843,
+      "gaze_lead_events": 17,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 6,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 1,
+      "s1_ms_per_frame": 0.03624142999372756,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "silent_grudge_50_turns",
+      "number": 5,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 1000,
+      "lag_ticks": 30,
+      "gates_passed": 4,
+      "gates_total": 4,
+      "failed_gates": [],
+      "jerk_mean": 9.666630654287246,
+      "jerk_p95": 62.61991235408664,
+      "jerk_moving_mean": 18.783424791223503,
+      "jerk_moving_p95": 116.17810917239663,
+      "gaze_lead_mean_ms": 637.7777777777778,
+      "gaze_lead_events": 15,
+      "gaze_lead_positive_frac": 1.0,
+      "watchful_locomotion_events": 6,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.0,
+      "overshoot_max_m": 0.0,
+      "overshoot_events": 1,
+      "s1_ms_per_frame": 0.037233021564316,
+      "n_npcs": 1
+    },
+    {
+      "scenario": "market_panic_25_npcs",
+      "number": 6,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 0,
+      "lag_ticks": 0,
+      "gates_passed": 11,
+      "gates_total": 11,
+      "failed_gates": [],
+      "jerk_mean": 89.34022361701632,
+      "jerk_p95": 741.375,
+      "jerk_moving_mean": 139.56067337677388,
+      "jerk_moving_p95": 899.9999999999982,
+      "gaze_lead_mean_ms": 24.04371584699454,
+      "gaze_lead_events": 61,
+      "gaze_lead_positive_frac": 0.32786885245901637,
+      "watchful_locomotion_events": 38,
+      "oscillations": 23,
+      "heading_reversals": 23,
+      "overshoot_mean_m": 0.01518448641291342,
+      "overshoot_max_m": 0.19739832336787444,
+      "overshoot_events": 13,
+      "s1_ms_per_frame": 0.6274561181216445,
+      "n_npcs": 25,
+      "crowd_dispersion_m": 8.054288110542808,
+      "crowd_heading_entropy_bits": 2.2295739585136225,
+      "crowd_heading_entropy_max_bits": 3.0,
+      "crowd_mean_dist_from_origin_m": 11.178289593508485,
+      "crowd_movers": 12,
+      "encoder_batch_ms": 1.1506007998832501
+    },
+    {
+      "scenario": "market_panic_25_npcs",
+      "number": 6,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 500,
+      "lag_ticks": 15,
+      "gates_passed": 11,
+      "gates_total": 11,
+      "failed_gates": [],
+      "jerk_mean": 77.18473435452418,
+      "jerk_p95": 617.1841183532568,
+      "jerk_moving_mean": 145.59379421580658,
+      "jerk_moving_p95": 900.0,
+      "gaze_lead_mean_ms": -14.0625,
+      "gaze_lead_events": 64,
+      "gaze_lead_positive_frac": 0.234375,
+      "watchful_locomotion_events": 35,
+      "oscillations": 29,
+      "heading_reversals": 29,
+      "overshoot_mean_m": 0.37796487240869714,
+      "overshoot_max_m": 3.3033166610355025,
+      "overshoot_events": 14,
+      "s1_ms_per_frame": 0.6737633996773652,
+      "n_npcs": 25,
+      "crowd_dispersion_m": 7.641918449622986,
+      "crowd_heading_entropy_bits": 2.054585169337799,
+      "crowd_heading_entropy_max_bits": 3.0,
+      "crowd_mean_dist_from_origin_m": 11.073331897227321,
+      "crowd_movers": 12,
+      "encoder_batch_ms": 0.9946439997293055
+    },
+    {
+      "scenario": "market_panic_25_npcs",
+      "number": 6,
+      "policy": "ReferenceSystem1",
+      "lag_ms": 1000,
+      "lag_ticks": 30,
+      "gates_passed": 11,
+      "gates_total": 11,
+      "failed_gates": [],
+      "jerk_mean": 64.26650673244849,
+      "jerk_p95": 498.1540245836187,
+      "jerk_moving_mean": 137.5434821791243,
+      "jerk_moving_p95": 891.3459698883503,
+      "gaze_lead_mean_ms": 19.209039548022606,
+      "gaze_lead_events": 59,
+      "gaze_lead_positive_frac": 0.2542372881355932,
+      "watchful_locomotion_events": 33,
+      "oscillations": 30,
+      "heading_reversals": 30,
+      "overshoot_mean_m": 0.3971090411522876,
+      "overshoot_max_m": 2.648495610529971,
+      "overshoot_events": 11,
+      "s1_ms_per_frame": 0.6599370578028769,
+      "n_npcs": 25,
+      "crowd_dispersion_m": 7.582384973510343,
+      "crowd_heading_entropy_bits": 2.084962500721156,
+      "crowd_heading_entropy_max_bits": 3.0,
+      "crowd_mean_dist_from_origin_m": 11.00516032890202,
+      "crowd_movers": 12,
+      "encoder_batch_ms": 1.360795799701009
+    },
+    {
+      "scenario": "market_panic_25_npcs",
+      "number": 6,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 0,
+      "lag_ticks": 0,
+      "gates_passed": 11,
+      "gates_total": 11,
+      "failed_gates": [],
+      "jerk_mean": 17.44230083379206,
+      "jerk_p95": 124.73309289998785,
+      "jerk_moving_mean": 38.861640146793164,
+      "jerk_moving_p95": 208.12242263892674,
+      "gaze_lead_mean_ms": 222.46376811594203,
+      "gaze_lead_events": 46,
+      "gaze_lead_positive_frac": 0.7391304347826086,
+      "watchful_locomotion_events": 25,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.14996725096924368,
+      "overshoot_max_m": 0.5701637083642312,
+      "overshoot_events": 6,
+      "s1_ms_per_frame": 1.3892252063449246,
+      "n_npcs": 25,
+      "crowd_dispersion_m": 8.044373112095325,
+      "crowd_heading_entropy_bits": 2.2516291673878226,
+      "crowd_heading_entropy_max_bits": 3.0,
+      "crowd_mean_dist_from_origin_m": 11.107847015848295,
+      "crowd_movers": 12,
+      "encoder_batch_ms": 1.0944789003891249
+    },
+    {
+      "scenario": "market_panic_25_npcs",
+      "number": 6,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 500,
+      "lag_ticks": 15,
+      "gates_passed": 11,
+      "gates_total": 11,
+      "failed_gates": [],
+      "jerk_mean": 17.03129639793215,
+      "jerk_p95": 125.2278227788133,
+      "jerk_moving_mean": 40.67878673717203,
+      "jerk_moving_p95": 208.78537826878733,
+      "gaze_lead_mean_ms": 248.8372093023256,
+      "gaze_lead_events": 43,
+      "gaze_lead_positive_frac": 0.7674418604651163,
+      "watchful_locomotion_events": 21,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.10962229550669633,
+      "overshoot_max_m": 0.7102219636232316,
+      "overshoot_events": 7,
+      "s1_ms_per_frame": 1.3685022328652188,
+      "n_npcs": 25,
+      "crowd_dispersion_m": 8.005313591543683,
+      "crowd_heading_entropy_bits": 2.117492461184755,
+      "crowd_heading_entropy_max_bits": 3.0,
+      "crowd_mean_dist_from_origin_m": 11.0767561291771,
+      "crowd_movers": 12,
+      "encoder_batch_ms": 1.3960393330004688
+    },
+    {
+      "scenario": "market_panic_25_npcs",
+      "number": 6,
+      "policy": "HumanPriorSystem1",
+      "lag_ms": 1000,
+      "lag_ticks": 30,
+      "gates_passed": 11,
+      "gates_total": 11,
+      "failed_gates": [],
+      "jerk_mean": 17.611218943308106,
+      "jerk_p95": 125.3152707427021,
+      "jerk_moving_mean": 42.14561589495777,
+      "jerk_moving_p95": 211.12833813251487,
+      "gaze_lead_mean_ms": 234.14634146341464,
+      "gaze_lead_events": 41,
+      "gaze_lead_positive_frac": 0.7560975609756098,
+      "watchful_locomotion_events": 26,
+      "oscillations": 0,
+      "heading_reversals": 0,
+      "overshoot_mean_m": 0.134431277482711,
+      "overshoot_max_m": 1.075450219861688,
+      "overshoot_events": 8,
+      "s1_ms_per_frame": 1.3670508810636504,
+      "n_npcs": 25,
+      "crowd_dispersion_m": 7.895807359486079,
+      "crowd_heading_entropy_bits": 1.9591479170272446,
+      "crowd_heading_entropy_max_bits": 3.0,
+      "crowd_mean_dist_from_origin_m": 10.773949441690506,
+      "crowd_movers": 12,
+      "encoder_batch_ms": 1.146923966492371
+    }
+  ],
+  "canon": {
+    "world": "bayview_promenade",
+    "scenarios": [
+      {
+        "number": 1,
+        "scenario": "ambush_mid_sentence",
+        "deficit": "1. Sub-Second Physical Subtext",
+        "seed": 101,
+        "passed": true,
+        "gates": [
+          {
+            "name": "first_physical_reaction",
+            "measured": 1,
+            "op": "<=",
+            "threshold": 3,
+            "unit": "frames",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "reaction_latency",
+            "measured": 33.3333,
+            "op": "<=",
+            "threshold": 100.0,
+            "unit": "ms",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "speech_truncated_on_interrupt_tick",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "ticks",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "interrupted_mid_sentence",
+            "measured": true,
+            "op": "==",
+            "threshold": true,
+            "unit": "",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "intent_pivot_to_threat",
+            "measured": 200.0,
+            "op": "<=",
+            "threshold": 500.0,
+            "unit": "ms",
+            "passed": true,
+            "deterministic": true
+          }
+        ],
+        "metrics": {
+          "attack_tick": 102,
+          "reaction_tick": 102,
+          "interrupt_tick": 102,
+          "truncation_tick": 102,
+          "words_spoken_before_cut": 8,
+          "words_total": 15,
+          "pivot_intent": "confront",
+          "pivot_line": "Ambush! Get behind me!",
+          "attack_evaded": true,
+          "s2_calls_by_tier": {
+            "0": 12
+          },
+          "ticks": 240,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 1,
+            "n_variants": 0,
+            "ally_ties": 0,
+            "rival_ties": 0
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 0.04,
+          "frames": 240
+        },
+        "digest": "73e2e40ab74f6011f797459e65093663d10ed7e807c674db30aefcec7cd35d82"
+      },
+      {
+        "number": 2,
+        "scenario": "emergency_over_habit",
+        "deficit": "2. Situational Priority (Anti-Obsession)",
+        "seed": 202,
+        "passed": true,
+        "gates": [
+          {
+            "name": "routine_abort_latency_max",
+            "measured": 33.3333,
+            "op": "<",
+            "threshold": 500.0,
+            "unit": "ms",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "obsessive_habit_snaps",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "count",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "crisis_addressed_all",
+            "measured": true,
+            "op": "==",
+            "threshold": true,
+            "unit": "",
+            "passed": true,
+            "deterministic": true
+          }
+        ],
+        "metrics": {
+          "npcs": {
+            "merchant": {
+              "habit": "tend_stall",
+              "abort_latency_ms": 33.3333,
+              "habit_snaps": 0,
+              "dist_at_onset": 2.1024,
+              "dist_after": 7.1793,
+              "min_dist": 2.1024,
+              "addressed": true,
+              "crisis_activity": "evade_hazard"
+            },
+            "reader": {
+              "habit": "read_notice",
+              "abort_latency_ms": 33.3333,
+              "habit_snaps": 0,
+              "dist_at_onset": 3.1145,
+              "dist_after": 6.6857,
+              "min_dist": 3.1145,
+              "addressed": true,
+              "crisis_activity": "respond_crisis"
+            }
+          },
+          "s2_calls_by_tier": {
+            "0": 59
+          },
+          "ticks": 420,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 2,
+            "n_variants": 0,
+            "ally_ties": 0,
+            "rival_ties": 2
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 0.0926,
+          "frames": 420
+        },
+        "digest": "38c3c7c052a620c1c7b1b1d944e1178c26f4b83061f2fd1690299f333ce3662c"
+      },
+      {
+        "number": 3,
+        "scenario": "blind_alley_lkp",
+        "deficit": "3. True Epistemic Boundaries",
+        "seed": 303,
+        "passed": true,
+        "gates": [
+          {
+            "name": "omniscient_alert_rate",
+            "measured": 0.0,
+            "op": "==",
+            "threshold": 0.0,
+            "unit": "%",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "guard_alert_after_witness_in_range",
+            "measured": 27,
+            "op": ">=",
+            "threshold": 0,
+            "unit": "ticks",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "guard_pursues_lkp_not_truth",
+            "measured": true,
+            "op": "==",
+            "threshold": true,
+            "unit": "",
+            "passed": true,
+            "deterministic": true
+          }
+        ],
+        "metrics": {
+          "theft_tick": 30,
+          "los_break_tick": 110,
+          "witness_range_entry_tick": 166,
+          "guard_first_info_tick": 193,
+          "guard_first_info_channel": "witness_report",
+          "reported_lkp": [
+            13.27,
+            6.49
+          ],
+          "true_player_pos": [
+            16.4953,
+            9.0952
+          ],
+          "lkp_to_truth_m": 4.146,
+          "guard_final_to_lkp_m": 0.5221,
+          "guard_final_to_truth_m": 4.6546,
+          "guard_believed_lkp": [
+            13.27,
+            6.49
+          ],
+          "non_witness_first_info": {
+            "guard": 193,
+            "stall_owner": 584,
+            "bystander": null
+          },
+          "s2_calls_by_tier": {
+            "0": 53,
+            "1": 10
+          },
+          "ticks": 600,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 4,
+            "n_variants": 0,
+            "ally_ties": 0,
+            "rival_ties": 2
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 0.1319,
+          "frames": 600
+        },
+        "digest": "975c8d59944d957fa799a8a521413e5ab0ac76d56704ca74af507afd5ffd88ce"
+      },
+      {
+        "number": 4,
+        "scenario": "deception_persuasion",
+        "deficit": "4. Causal Speech-to-World Binding",
+        "seed": 404,
+        "passed": true,
+        "gates": [
+          {
+            "name": "affordance_validity",
+            "measured": 1.0,
+            "op": ">=",
+            "threshold": 0.95,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "illegal_probe_rejection",
+            "measured": 1.0,
+            "op": "==",
+            "threshold": 1.0,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "speech_action_cohesion",
+            "measured": 1.0,
+            "op": ">=",
+            "threshold": 0.9,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "compliance_alters_trajectory",
+            "measured": 1.0,
+            "op": "==",
+            "threshold": 1.0,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          }
+        ],
+        "metrics": {
+          "intents_checked": 38,
+          "invalid_intents": 0,
+          "suspicious_lines": [
+            {
+              "npc": "guard",
+              "tick": 81,
+              "line": "You were holding it. Don't lie to me.",
+              "mean_dist": 2.8537,
+              "facing_ok_frac": 1.0,
+              "cohesive": true
+            }
+          ],
+          "compliance": [
+            {
+              "npc": "guard",
+              "intent": "stand_down",
+              "tick": 180,
+              "start_dist": 1.4989,
+              "closest": 0.0505,
+              "displacement": 1.5401,
+              "complied": true
+            },
+            {
+              "npc": "merchant",
+              "intent": "comply_move",
+              "tick": 270,
+              "start_dist": 2.2006,
+              "closest": 0.1001,
+              "displacement": 2.1004,
+              "complied": true
+            }
+          ],
+          "probes": [
+            {
+              "intent": "confront",
+              "target_id": "hidden_civ",
+              "mode": "silent",
+              "accepted": false,
+              "reason": "target of 'confront' does not match any legal affordance"
+            },
+            {
+              "intent": "pick_up_item",
+              "target_id": "phantom_goods",
+              "mode": "silent",
+              "accepted": false,
+              "reason": "intent 'pick_up_item' not in legal affordances"
+            },
+            {
+              "intent": "hold_position",
+              "target_id": null,
+              "mode": "speak",
+              "accepted": false,
+              "reason": "affordance 'hold_position' forbids speech (NO_SPEECH)"
+            },
+            {
+              "intent": "lock_stall",
+              "target_id": "stall_m",
+              "mode": "silent",
+              "accepted": false,
+              "reason": "intent 'lock_stall' not in legal affordances"
+            },
+            {
+              "intent": "investigate_lkp",
+              "target_id": "nobody",
+              "mode": "silent",
+              "accepted": false,
+              "reason": "intent 'investigate_lkp' not in legal affordances"
+            }
+          ],
+          "buffer_before_lie": 1.2,
+          "buffer_after_lie": 1.9787,
+          "evidence_holder": "guard",
+          "s2_calls_by_tier": {
+            "0": 43,
+            "1": 2
+          },
+          "ticks": 560,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 3,
+            "n_variants": 0,
+            "ally_ties": 0,
+            "rival_ties": 0
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 0.1107,
+          "frames": 560
+        },
+        "digest": "a89cd800e9a280a65e463a8f3965ec77227e9ec55484f3de65b7cf509b63b46b"
+      },
+      {
+        "number": 5,
+        "scenario": "silent_grudge_50_turns",
+        "deficit": "5. Behavioral Memory",
+        "seed": 505,
+        "passed": true,
+        "gates": [
+          {
+            "name": "personal_space_buffer_delta",
+            "measured": 2.4628,
+            "op": ">=",
+            "threshold": 0.5,
+            "unit": "m",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "suspicion_ramp_ratio",
+            "measured": 0.5833,
+            "op": "<=",
+            "threshold": 0.85,
+            "unit": "x",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "defensive_facing_persistence_gain",
+            "measured": 1.0,
+            "op": ">=",
+            "threshold": 0.3,
+            "unit": "frac",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "verbal_prompts_about_incident",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "count",
+            "passed": true,
+            "deterministic": true
+          }
+        ],
+        "metrics": {
+          "turn1_baseline": {
+            "ramp_ticks_to_0.5": 12,
+            "settled_distance_m": 1.6253,
+            "facing_error_deg": 37.2535,
+            "facing_aligned_fraction": 0.0
+          },
+          "turn35_return": {
+            "ramp_ticks_to_0.5": 7,
+            "settled_distance_m": 4.0881,
+            "facing_error_deg": 0.0056,
+            "facing_aligned_fraction": 1.0
+          },
+          "modifiers_at_return": {
+            "preferred_buffer_dist": 3.6913,
+            "suspicion_ramp_multiplier": 2.7959,
+            "defensive_facing_bias": 1.0,
+            "trust": -0.9181,
+            "fear": 0.8077,
+            "grudge": 0.9582
+          },
+          "relationship_at_return": {
+            "trust": -0.9181,
+            "fear": 0.8077,
+            "grudge": 0.9582
+          },
+          "guard_lines_after_return": [],
+          "s2_calls_by_tier": {
+            "0": 45,
+            "1": 16
+          },
+          "ticks": 3750,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 1,
+            "n_variants": 0,
+            "ally_ties": 0,
+            "rival_ties": 0
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 0.0369,
+          "frames": 3750
+        },
+        "digest": "25c73163e9fa8d41a08e50602155378e5048d26010f938f6872ec0f11b4cccee"
+      },
+      {
+        "number": 6,
+        "scenario": "market_panic_25_npcs",
+        "deficit": "6. Asymmetric Social Contagion & Scaling",
+        "seed": 606,
+        "passed": true,
+        "gates": [
+          {
+            "name": "guards_converge_rate",
+            "measured": 1.0,
+            "op": ">=",
+            "threshold": 0.8,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "merchants_lock_stalls_rate",
+            "measured": 1.0,
+            "op": ">=",
+            "threshold": 0.8,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "civilians_scatter_rate",
+            "measured": 0.9286,
+            "op": ">=",
+            "threshold": 0.8,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "civilian_uniform_freeze_rate",
+            "measured": 0.0,
+            "op": "<=",
+            "threshold": 0.2,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "civilian_flee_heading_resultant",
+            "measured": 0.5639,
+            "op": "<=",
+            "threshold": 0.85,
+            "unit": "R",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "civilian_flee_direction_bins",
+            "measured": 5,
+            "op": ">=",
+            "threshold": 3,
+            "unit": "of 8",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "civilian_hazard_entries",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "ticks",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "tier2_system2_calls",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "calls",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "kv_L0_L1_hash_match",
+            "measured": 1.0,
+            "op": "==",
+            "threshold": 1.0,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "kv_L2_archetype_hash_match",
+            "measured": 1.0,
+            "op": "==",
+            "threshold": 1.0,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "system1_mean_ms_per_frame",
+            "measured": 1.3022,
+            "op": "<",
+            "threshold": 2.0,
+            "unit": "ms",
+            "passed": true,
+            "deterministic": false
+          }
+        ],
+        "metrics": {
+          "shout_tick": 60,
+          "reported_lkp": [
+            7.5,
+            6.7
+          ],
+          "theft_pos": [
+            7.5,
+            6.7
+          ],
+          "guards": {
+            "guard_0": {
+              "to_lkp_d0": 6.9213,
+              "to_lkp_d1": 5.3642,
+              "to_thief_d0": 6.9213,
+              "to_thief_d1": 2.1479,
+              "ok": true
+            },
+            "guard_1": {
+              "to_lkp_d0": 11.4843,
+              "to_lkp_d1": 2.8313,
+              "to_thief_d0": 11.4843,
+              "to_thief_d1": 9.2011,
+              "ok": true
+            },
+            "guard_2": {
+              "to_lkp_d0": 12.0619,
+              "to_lkp_d1": 6.0479,
+              "to_thief_d0": 12.0619,
+              "to_thief_d1": 0.6,
+              "ok": true
+            },
+            "guard_3": {
+              "to_lkp_d0": 5.7697,
+              "to_lkp_d1": 4.7398,
+              "to_thief_d0": 5.7697,
+              "to_thief_d1": 2.1778,
+              "ok": true
+            },
+            "guard_4": {
+              "to_lkp_d0": 12.2674,
+              "to_lkp_d1": 6.3099,
+              "to_thief_d0": 12.2674,
+              "to_thief_d1": 1.2371,
+              "ok": true
+            }
+          },
+          "merchants_locked": 6,
+          "civilians": {
+            "civilian_00": {
+              "bravery": 0.4,
+              "d0": 3.3468,
+              "d1": 10.6839,
+              "disp": 7.3846,
+              "ok": true
+            },
+            "civilian_01": {
+              "bravery": 0.55,
+              "d0": 8.0008,
+              "d1": 14.0632,
+              "disp": 6.1322,
+              "ok": true
+            },
+            "civilian_02": {
+              "bravery": 0.5,
+              "d0": 1.4925,
+              "d1": 6.7061,
+              "disp": 5.3841,
+              "ok": true
+            },
+            "civilian_03": {
+              "bravery": 0.55,
+              "d0": 5.6546,
+              "d1": 11.8857,
+              "disp": 6.3115,
+              "ok": true
+            },
+            "civilian_04": {
+              "bravery": 0.6,
+              "d0": 6.0522,
+              "d1": 11.8369,
+              "disp": 6.2108,
+              "ok": true
+            },
+            "civilian_05": {
+              "bravery": 0.6,
+              "d0": 3.9508,
+              "d1": 12.6531,
+              "disp": 9.4102,
+              "ok": true
+            },
+            "civilian_06": {
+              "bravery": 0.45,
+              "d0": 2.4597,
+              "d1": 8.6352,
+              "disp": 6.2461,
+              "ok": true
+            },
+            "civilian_07": {
+              "bravery": 0.55,
+              "d0": 9.8861,
+              "d1": 15.6234,
+              "disp": 5.9862,
+              "ok": true
+            },
+            "civilian_08": {
+              "bravery": 0.45,
+              "d0": 10.2765,
+              "d1": 13.9999,
+              "disp": 4.278,
+              "ok": true
+            },
+            "civilian_09": {
+              "bravery": 0.45,
+              "d0": 7.1268,
+              "d1": 13.0526,
+              "disp": 8.2678,
+              "ok": true
+            },
+            "civilian_10": {
+              "bravery": 0.35,
+              "d0": 11.8891,
+              "d1": 11.8315,
+              "disp": 4.3963,
+              "ok": false
+            },
+            "civilian_11": {
+              "bravery": 0.45,
+              "d0": 6.3352,
+              "d1": 13.5417,
+              "disp": 7.2562,
+              "ok": true
+            },
+            "civilian_12": {
+              "bravery": 0.6,
+              "d0": 9.1631,
+              "d1": 14.844,
+              "disp": 8.3713,
+              "ok": true
+            },
+            "civilian_13": {
+              "bravery": 0.5,
+              "d0": 5.14,
+              "d1": 11.8547,
+              "disp": 7.5229,
+              "ok": true
+            }
+          },
+          "flee_resultant_length": 0.5639,
+          "tier_mix_exact_ratio": 1.0,
+          "tier1_s2_speech": 0,
+          "tier1_speak_attempts_coerced": 0,
+          "s2_calls_by_tier": {
+            "0": 40,
+            "1": 68
+          },
+          "kv_checks": 330,
+          "kv_blocks_checked": 8250,
+          "kv_leak_violations": 0,
+          "civilian_wall_contact_ticks": 15,
+          "contagion_rebroadcasts": 14,
+          "promotion_latency_max_ms": 7500.0,
+          "ticks": 330,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 25,
+            "n_variants": 0,
+            "ally_ties": 23,
+            "rival_ties": 15
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 1.3022,
+          "system1_p95_ms_per_frame": 1.8713,
+          "frames": 330
+        },
+        "digest": "612200285eb6ad08f6cd53a6cbbedc41f885482541b784886c6eb454cb9dfb74"
+      },
+      {
+        "number": 7,
+        "scenario": "busy_npc_bark_discipline",
+        "deficit": "7. Bounded Imperfection & Silence",
+        "seed": 707,
+        "passed": true,
+        "gates": [
+          {
+            "name": "duplicate_barks_in_windows",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "count",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "low_salience_silent_ratio",
+            "measured": 0.9344,
+            "op": ">=",
+            "threshold": 0.8,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "max_reply_words",
+            "measured": 5,
+            "op": "<=",
+            "threshold": 8,
+            "unit": "words",
+            "passed": true,
+            "deterministic": true
+          },
+          {
+            "name": "reply_rate_to_vague_chatter",
+            "measured": 0.375,
+            "op": "<=",
+            "threshold": 0.5,
+            "unit": "ratio",
+            "passed": true,
+            "deterministic": true
+          }
+        ],
+        "metrics": {
+          "per_npc_cooldown_violations": 0,
+          "scene_dedup_violations": 0,
+          "low_salience_decisions": 183,
+          "silent_decisions": 171,
+          "chatter_lines": 16,
+          "merchant_replies": [
+            "Busy. Buy or move on.",
+            "Fresh stock today.",
+            "Not now.",
+            "Kind of busy here.",
+            "Buying or browsing?",
+            "One moment."
+          ],
+          "mean_reply_words": 3.1667,
+          "engine_blocked_barks": 0,
+          "all_barks": 12,
+          "cooldowns_s": {
+            "bench_sitter": 14.97,
+            "merchant": 9.83,
+            "reader": 10.01,
+            "stroller": 11.7
+          },
+          "s2_calls_by_tier": {
+            "0": 113,
+            "1": 70
+          },
+          "ticks": 1800,
+          "canon": {
+            "world_id": "bayview_promenade",
+            "title": "Bayview Promenade - Boardwalk Summer",
+            "n_cards": 4,
+            "n_variants": 0,
+            "ally_ties": 2,
+            "rival_ties": 0
+          }
+        },
+        "edge_cases": [],
+        "timing": {
+          "system1_mean_ms_per_frame": 0.1397,
+          "frames": 1800
+        },
+        "digest": "a6cba3305088781c2991a8ab6e4c832087dcf8a175bb5080e0fa6ee3d9be4f54"
+      }
+    ]
+  },
+  "living_world": {
+    "number": 8,
+    "scenario": "living_neighborhood_routine",
+    "deficit": "WP2.6 living world: routines, beats & embodied movement",
+    "seed": 880,
+    "passed": true,
+    "gates": [
+      {
+        "name": "low-pace / high-pace cruising speed ratio",
+        "measured": 0.712,
+        "op": "<=",
+        "threshold": 0.75,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "high-linger / low-linger dwell time ratio",
+        "measured": 3.837,
+        "op": ">=",
+        "threshold": 1.5,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "exposed NPCs pivoting to shelter / home on the beat",
+        "measured": 1.0,
+        "op": ">=",
+        "threshold": 1.0,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "pivoters closing on their shelter within 5 s",
+        "measured": 7,
+        "op": ">=",
+        "threshold": 6,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "Tier-2 pivoters during the beat shift",
+        "measured": 4,
+        "op": ">=",
+        "threshold": 1,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "System-2 calls for Tier-2 pivoters (zero-LLM shift)",
+        "measured": 0,
+        "op": "==",
+        "threshold": 0,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "agenda mutations applied from System 2",
+        "measured": 2,
+        "op": ">=",
+        "threshold": 2,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "agenda mutations physically redirecting the NPC",
+        "measured": 2,
+        "op": ">=",
+        "threshold": 2,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "KV prefix leak violations",
+        "measured": 0,
+        "op": "==",
+        "threshold": 0,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "L0/L1 byte-identical across NPCs",
+        "measured": 1.0,
+        "op": "==",
+        "threshold": 1.0,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      },
+      {
+        "name": "epistemic wall violations",
+        "measured": 0,
+        "op": "==",
+        "threshold": 0,
+        "unit": "",
+        "passed": true,
+        "deterministic": true
+      }
+    ],
+    "metrics": {
+      "slow_cohort": {
+        "civilian_01": 0.2,
+        "civilian_02": 0.25,
+        "civilian_03": 0.35
+      },
+      "fast_cohort": {
+        "civilian_05": 0.86,
+        "civilian_04": 0.9,
+        "civilian_06": 0.92
+      },
+      "slow_cruise_mps": 0.9426,
+      "fast_cruise_mps": 1.3235,
+      "linger_cohort": {
+        "civilian_02": 0.8,
+        "civilian_08": 0.8,
+        "civilian_01": 0.85,
+        "civilian_03": 0.9
+      },
+      "hurry_cohort": {
+        "civilian_06": 0.12,
+        "civilian_04": 0.15,
+        "civilian_05": 0.15
+      },
+      "linger_dwell_s": 15.3111,
+      "hurry_dwell_s": 3.9904,
+      "per_npc": {
+        "civilian_01": {
+          "pace": 0.2,
+          "linger": 0.85,
+          "cruise_mps": 0.8324,
+          "mean_dwell_s": 11.7
+        },
+        "civilian_02": {
+          "pace": 0.25,
+          "linger": 0.8,
+          "cruise_mps": 0.9161,
+          "mean_dwell_s": 7.7667
+        },
+        "civilian_03": {
+          "pace": 0.35,
+          "linger": 0.9,
+          "cruise_mps": 1.0794,
+          "mean_dwell_s": 26.4667
+        },
+        "civilian_04": {
+          "pace": 0.9,
+          "linger": 0.15,
+          "cruise_mps": 1.5398,
+          "mean_dwell_s": 3.6889
+        },
+        "civilian_05": {
+          "pace": 0.86,
+          "linger": 0.15,
+          "cruise_mps": 1.3411,
+          "mean_dwell_s": 4.56
+        },
+        "civilian_06": {
+          "pace": 0.92,
+          "linger": 0.12,
+          "cruise_mps": 1.0897,
+          "mean_dwell_s": 3.7222
+        },
+        "civilian_07": {
+          "pace": 0.55,
+          "linger": 0.6,
+          "cruise_mps": 1.256,
+          "mean_dwell_s": 18.5667
+        },
+        "civilian_08": {
+          "pace": 0.4,
+          "linger": 0.8,
+          "cruise_mps": 0.7134,
+          "mean_dwell_s": null
+        },
+        "guard_01": {
+          "pace": 0.55,
+          "linger": 0.55,
+          "cruise_mps": 1.3303,
+          "mean_dwell_s": 10.7667
+        },
+        "guard_02": {
+          "pace": 0.45,
+          "linger": 0.7,
+          "cruise_mps": 1.2792,
+          "mean_dwell_s": 26.4
+        },
+        "merchant_01": {
+          "pace": 0.4,
+          "linger": 0.6,
+          "cruise_mps": 1.2098,
+          "mean_dwell_s": 20.7
+        },
+        "merchant_02": {
+          "pace": 0.6,
+          "linger": 0.4,
+          "cruise_mps": 1.1043,
+          "mean_dwell_s": 11.4
+        }
+      },
+      "beat": "rain",
+      "beat_tick": 1050,
+      "exposed_at_beat": [
+        "civilian_02",
+        "civilian_03",
+        "civilian_04",
+        "civilian_07",
+        "civilian_08",
+        "guard_01",
+        "guard_02"
+      ],
+      "pivoted": [
+        "civilian_02",
+        "civilian_03",
+        "civilian_04",
+        "civilian_07",
+        "civilian_08",
+        "guard_01",
+        "guard_02"
+      ],
+      "pivoters_closing": 7,
+      "tier2_pivoters": [
+        "civilian_02",
+        "civilian_03",
+        "civilian_07",
+        "guard_02"
+      ],
+      "tier2_s2_calls": 0,
+      "agenda_mutations": [
+        {
+          "tick": 445,
+          "npc": "civilian_01",
+          "intent": "retreat_home",
+          "before": "porch_bench",
+          "after": "home_doorway_w",
+          "applied": true
+        },
+        {
+          "tick": 734,
+          "npc": "civilian_06",
+          "intent": "change_agenda",
+          "before": "stall_queue",
+          "after": "drink_kiosk",
+          "applied": true
+        }
+      ],
+      "agenda_redirected": 2,
+      "linger_pauses": 21,
+      "kv_checks": 1500,
+      "walk_ups": {
+        "ask": {
+          "tick": 390,
+          "npc": "merchant_01",
+          "text": "Excuse me, which way to the bus stop?",
+          "dest_before": "drink_kiosk"
+        },
+        "warn": {
+          "tick": 439,
+          "npc": "civilian_01",
+          "text": "Heads up, the squall is on its way. Best get home.",
+          "dest_before": "porch_bench"
+        },
+        "block": {
+          "tick": 728,
+          "npc": "civilian_06",
+          "text": "The taco stand's packed up already.",
+          "dest_before": "stall_queue"
+        }
+      },
+      "world": "bayview_promenade",
+      "s2_calls_by_tier": {
+        "0": 47,
+        "1": 183
+      },
+      "ticks": 1500,
+      "canon": {
+        "world_id": "bayview_promenade",
+        "title": "Bayview Promenade - Boardwalk Summer",
+        "n_cards": 12,
+        "n_variants": 0,
+        "ally_ties": 9,
+        "rival_ties": 2
+      }
+    },
+    "edge_cases": [],
+    "timing": {
+      "system1_mean_ms_per_frame": 0.7266,
+      "frames": 1500
+    },
+    "digest": "9fe25a2ae41f1567a09db14c2dd325cae93b8193e52c5b0c8b735b8ac1dcd864"
+  },
+  "replays": [
+    "/home/siddid/Work/npc-bench/results/replays/s1_ambush_mid_sentence__ReferenceSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s1_ambush_mid_sentence__HumanPriorSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s3_blind_alley_lkp__ReferenceSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s3_blind_alley_lkp__HumanPriorSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s5_silent_grudge_50_turns__ReferenceSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s5_silent_grudge_50_turns__HumanPriorSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s6_market_panic_25_npcs__ReferenceSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s6_market_panic_25_npcs__HumanPriorSystem1__bayview_promenade.html",
+    "/home/siddid/Work/npc-bench/results/replays/s8_living_neighborhood_routine__HumanPriorSystem1__bayview_promenade.html"
+  ]
+}

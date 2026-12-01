@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "npc-bench"
+version = "0.2.6"
+description = "Deterministic 30 Hz headless 2D harness, 7-deficit diagnostic benchmark and human-like NPC data factory for dual-system game NPCs (WP1+WP2+WP2.5, zero-ML)."
+readme = { text = "See run_bench.py and npc_bench/ for usage.", content-type = "text/plain" }
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[project.scripts]
+npc-bench = "run_bench:main"
+
+[tool.setuptools]
+packages = ["npc_bench"]
+py-modules = ["run_bench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

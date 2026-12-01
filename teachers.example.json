@@ -1,0 +1,51 @@
+{
+  "_readme": [
+    "Example multi-teacher config for the live System-2 data pipeline on OpenCode Go (WP2.7).",
+    "Copy to teachers.json, export OPENCODE_API_KEY, then run e.g.:",
+    "  python -m npc_bench.s2_data_pipeline --mode live --teachers-config teachers.json --count 5000 --worlds train --contrastive-pairs --multiturn-ratio 0.30 --routine-ratio 0.25 --resume --out data/s2_train.jsonl",
+    "IMPORTANT: verify the exact model slugs against the /models output of your OpenCode Console before running;",
+    "the slugs below are placeholders for three equally weighted fast models.",
+    "opencode_session=true attaches x-opencode-session (one id per multi-turn chain, for prompt caching).",
+    "Optional per-teacher keys: api_format (openai | anthropic), extra_headers, temperature (0.75), max_tokens (600), extra_body ({...} merged into the request payload, e.g. {\"reasoning_effort\": \"none\"} or {\"response_format\": {\"type\": \"json_object\"}}), timeout_s (60), retries (4).",
+    "Keys starting with an underscore are ignored."
+  ],
+  "teachers": [
+    {
+      "name": "deepseek-flash",
+      "base_url": "https://opencode.ai/zen/go/v1",
+      "model": "deepseek-v4.1-flash",
+      "api_key_env": "OPENCODE_API_KEY",
+      "api_format": "openai",
+      "opencode_session": true,
+      "weight": 1.0,
+      "temperature": 0.75,
+      "max_tokens": 600,
+      "timeout_s": 60
+    },
+    {
+      "name": "muse",
+      "base_url": "https://opencode.ai/zen/go/v1",
+      "model": "muse-spark-1.3-contributor",
+      "api_key_env": "OPENCODE_API_KEY",
+      "api_format": "openai",
+      "opencode_session": true,
+      "weight": 1.0,
+      "temperature": 0.75,
+      "max_tokens": 600,
+      "timeout_s": 60
+    },
+    {
+      "name": "hy4-flash",
+      "base_url": "https://opencode.ai/zen/go/v1",
+      "model": "hy4-flash",
+      "api_key_env": "OPENCODE_API_KEY",
+      "api_format": "openai",
+      "opencode_session": true,
+      "weight": 1.0,
+      "temperature": 0.75,
+      "max_tokens": 600,
+      "timeout_s": 60,
+      "extra_body": {"reasoning_effort": "none"}
+    }
+  ]
+}
