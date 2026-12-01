@@ -267,18 +267,21 @@ class FlowMatchingACTFiLMPolicy(_NormMixin):
         return self.v_out(z).reshape(b, self.chunk_len, self.action_dim)
 
     def flow_loss(self, obs: Tensor, cond: Tensor, target: Tensor, mask: Optional[Tensor] = None,
-                  generator: Optional[torch.Generator] = None) -> tuple[Tensor, Tensor]:
+                  generator: Optional[torch.Generator] = None, weight: Optional[Tensor] = None) -> tuple[Tensor, Tensor]:
         """Conditional flow-matching loss (masked MSE on the velocity) plus the interrupt logit."""
         h = self.context(obs, cond)
         x0 = torch.randn(target.shape, device=target.device, dtype=target.dtype, generator=generator)
         t = torch.rand(target.shape[0], device=target.device, dtype=target.dtype, generator=generator)
         x_t = (1.0 - t).view(-1, 1, 1) * x0 + t.view(-1, 1, 1) * target
         err = (self.velocity(x_t, t, h) - (target - x0)) ** 2
+        if weight is not None:
+            err = err * weight
         if mask is not None:
             m = mask.unsqueeze(-1)
-            loss = (err * m).sum() / (m.sum() * self.action_dim).clamp(min=1.0)
+            denom = (m * weight).sum().clamp(min=1.0) if weight is not None else (m.sum() * self.action_dim).clamp(min=1.0)
+            loss = (err * m).sum() / denom
         else:
-            loss = err.mean()
+            loss = (err.sum() / weight.sum().clamp(min=1.0)) if weight is not None else err.mean()
         return loss, self.interrupt(h)
 
     def sample(self, h: Tensor, noise_scale: float = 0.0, steps: Optional[int] = None,

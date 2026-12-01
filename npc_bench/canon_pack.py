@@ -148,6 +148,14 @@ class WorldCanon:
     # --- WP2.7 ---------------------------------------------------------------------------------
     tier: str = "full"                                          # "full" world | "micro" everyday micro-world
 
+    def __reduce_ex__(self, protocol: Any) -> Any:
+        # Registry worlds pickle BY REFERENCE (world_id -> the one global instance), so snapshots shipped from
+        # --sample-workers processes keep sharing ALL_WORLDS by identity (fork_harness relies on that) and stay
+        # small.  Anything not in the registry (ad-hoc test worlds) pickles by value as usual.
+        if ALL_WORLDS.get(self.world_id) is self:
+            return (get_world, (self.world_id,))
+        return super().__reduce_ex__(protocol)
+
     def spot(self, spot_id: str) -> ActivitySpot:
         for sp in self.activity_spots:
             if sp.spot_id == spot_id:

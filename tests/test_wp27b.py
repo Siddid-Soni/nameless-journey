@@ -436,6 +436,20 @@ def test_live_teacher_falls_back_to_one_completion_per_request(diner_snaps) -> N
         stub.close()
 
 
+def test_live_teacher_falls_back_on_upstream_n_gt_1_wording(diner_snaps) -> None:
+    """OpenCode Go -> DeepSeek phrases it as 'n > 1 is not supported' (Dec 2026); same fallback applies."""
+    from npc_bench.s2_data_pipeline import OpenAICompatibleTeacher
+    stub = _NRejectingStub(b'{"error":{"param":null,"type":"invalid_request_error","code":"invalid_request_error",'
+                           b'"message":"Upstream request failed: [invalid_request_error] n > 1 is not supported '
+                           b'(request_id: gw-11f705fd3ef9-12f6f5b)"}}')
+    try:
+        t = OpenAICompatibleTeacher(stub.url, "deepseek-v4.1-flash", api_key="k", backoff_s=0.01)
+        outs = t.generate(diner_snaps[0], 2)
+        assert len(outs) == 2 and t.single_completion and len(stub.bodies) == 3
+    finally:
+        stub.close()
+
+
 def test_other_http_400s_fail_fast_with_an_honest_attempt_count(diner_snaps) -> None:
     from npc_bench.s2_data_pipeline import OpenAICompatibleTeacher, TeacherHTTPError
     stub = _NRejectingStub(b'!{"error":{"message":"model not found"}}')

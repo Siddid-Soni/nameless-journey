@@ -104,8 +104,57 @@ def _batch(data: dict[str, np.ndarray], starts: np.ndarray, seq_len: int, device
             for k in ("obs", "cond", "action_chunks", "chunk_mask", "interrupt_label")}
 
 
+# Per-misc-class loss multipliers (matches MISC_ACTIONS order: none, dodge, lock_stall,
+# report_witness, draw_weapon, investigate, seek_cover, use_affordance) so ultra-rare 1-tick
+# reflexes (report_witness 0.01%, dodge 0.06%, lock_stall 0.03%) receive sharp gradients.
+MISC_CLASS_WEIGHTS = (1.0, 25.0, 25.0, 45.0, 8.0, 3.0, 8.0, 2.0)
+
+
+def _build_action_weights(target: "torch.Tensor") -> "torch.Tensor":
+    """Return ``(B, ..., K, D)`` per-element loss weights (horizon decay + motor focus + rare-misc boost)."""
+    K, D = target.shape[-2], target.shape[-1]
+    dev, dt = target.device, target.dtype
+    # Horizon weights: sharper focus on step 0..3 while preserving smooth 16-step chunks
+    k = torch.arange(K, device=dev, dtype=dt)
+    hw = torch.exp(-0.15 * k)
+    hw[0] = hw[0] * 2.5
+    hw = hw / hw.mean()
+    # Base dimension weights: emphasize continuous velocity/facing (0:4) and misc (4:12)
+    dw = torch.ones(D, device=dev, dtype=dt)
+    if D >= 4:
+        dw[0:2] = 2.5
+        dw[2:4] = 2.5
+    w = hw.view(*([1] * (target.ndim - 2)), K, 1) * dw.view(*([1] * (target.ndim - 1)), D)
+    if D >= 12:
+        cls_w = torch.tensor(MISC_CLASS_WEIGHTS, device=dev, dtype=dt)
+        misc_idx = target[..., 4:12].argmax(dim=-1)
+        mw = cls_w[misc_idx].unsqueeze(-1)
+        w = w.expand_as(target).clone()
+        w[..., 4:12] = w[..., 4:12] * mw
+    else:
+        w = w.expand_as(target)
+    return w
+
+
+def _oversample_rare_windows(train: dict[str, np.ndarray], starts: np.ndarray, seq_len: int) -> np.ndarray:
+    """Oversample training windows containing rare reflexes (report_witness, dodge, lock_stall, interrupt)."""
+    if len(starts) == 0:
+        return starts
+    idx = starts.reshape(-1, 1) + np.arange(seq_len).reshape(1, -1)
+    ac = train["action_chunks"][idx, 0, 4:12]  # (W, T, 8)
+    misc_cls = ac.argmax(axis=-1)
+    has_ultra_rare = np.any((misc_cls == 1) | (misc_cls == 2) | (misc_cls == 3), axis=1)
+    has_reflex = np.any((misc_cls == 4) | (misc_cls == 6), axis=1) | np.any(train["interrupt_label"][idx] > 0.5, axis=1)
+    extra = [starts]
+    if has_ultra_rare.any():
+        extra.extend([starts[has_ultra_rare]] * 12)
+    if has_reflex.any():
+        extra.extend([starts[has_reflex & ~has_ultra_rare]] * 3)
+    return np.concatenate(extra)
+
+
 def _forward(model: "nn.Module", b: dict[str, "torch.Tensor"], pos_weight: "torch.Tensor", bce_weight: float,
-             sample_flow: bool) -> tuple["torch.Tensor", dict[str, "torch.Tensor"]]:
+             sample_flow: bool, weighted: bool = True) -> tuple["torch.Tensor", dict[str, "torch.Tensor"]]:
     """Loss over a (B, T) window batch; returns the loss and per-frame predictions."""
     B, T = b["obs"].shape[:2]
     if model.recurrent:
@@ -118,10 +167,19 @@ def _forward(model: "nn.Module", b: dict[str, "torch.Tensor"], pos_weight: "torc
         chunk = torch.stack(chunks, 1)
         logit = torch.stack(logits, 1)
         mask = b["chunk_mask"].unsqueeze(-1)
-        act_loss = (((chunk - b["action_chunks"]) ** 2) * mask).sum() / (mask.sum() * chunk.shape[-1]).clamp(min=1.0)
+        sq = (chunk - b["action_chunks"]) ** 2
+        if weighted:
+            w = _build_action_weights(b["action_chunks"])
+            act_loss = (sq * w * mask).sum() / (w * mask).sum().clamp(min=1.0)
+            # Small step-0 velocity L1 penalty suppresses stationary micro-drift
+            vel_l1 = (chunk[:, :, 0, :2] - b["action_chunks"][:, :, 0, :2]).abs().mean()
+            act_loss = act_loss + 0.10 * vel_l1
+        else:
+            act_loss = (sq * mask).sum() / (mask.sum() * chunk.shape[-1]).clamp(min=1.0)
     else:
         flat = {k: v.reshape(B * T, *v.shape[2:]) for k, v in b.items()}
-        act_loss, lg = model.flow_loss(flat["obs"], flat["cond"], flat["action_chunks"], flat["chunk_mask"])
+        w = _build_action_weights(flat["action_chunks"]) if weighted else None
+        act_loss, lg = model.flow_loss(flat["obs"], flat["cond"], flat["action_chunks"], flat["chunk_mask"], weight=w)
         logit = lg.reshape(B, T)
         if sample_flow:
             chunk = model.sample(model.context(flat["obs"], flat["cond"])).reshape(B, T, *flat["action_chunks"].shape[1:])
@@ -142,7 +200,7 @@ def evaluate(model: "nn.Module", data: dict[str, np.ndarray], starts: np.ndarray
     with torch.no_grad():
         for i in range(0, len(starts), batch):
             b = _batch(data, starts[i:i + batch], seq_len, device)
-            loss, out = _forward(model, b, pos_weight, bce_weight, sample_flow=True)
+            loss, out = _forward(model, b, pos_weight, bce_weight, sample_flow=True, weighted=False)
             m = b["chunk_mask"].unsqueeze(-1)
             d = (out["chunk"] - b["action_chunks"]) * m
             se += float((d ** 2).sum())
@@ -239,14 +297,17 @@ def train_arch(arch: str, train: dict[str, np.ndarray], val: dict[str, np.ndarra
     model = build_s1_model(arch, **dims).to(device)
     model.set_normalization(stats)
     n_params = count_params(model)
-    tr_starts = make_windows(train["episode_ids"], train["npc_ids"], args.seq_len)
+    tr_starts_raw = make_windows(train["episode_ids"], train["npc_ids"], args.seq_len)
     va_starts = make_windows(val["episode_ids"], val["npc_ids"], args.seq_len)
-    if len(tr_starts) == 0 or len(va_starts) == 0:
-        raise ValueError(f"no {args.seq_len}-tick windows in train ({len(tr_starts)}) or val ({len(va_starts)})")
+    if len(tr_starts_raw) == 0 or len(va_starts) == 0:
+        raise ValueError(f"no {args.seq_len}-tick windows in train ({len(tr_starts_raw)}) or val ({len(va_starts)})")
+    tr_starts = _oversample_rare_windows(train, tr_starts_raw, args.seq_len)
     pos = float(train["interrupt_label"].sum())
     neg = float(train["interrupt_label"].shape[0] - pos)
     pos_weight = torch.tensor(min(args.max_pos_weight, neg / max(pos, 1.0)), device=device)
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    lr = args.lr * (0.5 if arch == "flow" else 1.0)
+    bce_weight = args.bce_weight * (2.0 if arch == "flow" else 1.0)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=args.weight_decay)
     steps_per_epoch = max(1, math.ceil(len(tr_starts) / args.batch_size))
     if args.max_steps_per_epoch:
         steps_per_epoch = min(steps_per_epoch, args.max_steps_per_epoch)
@@ -269,7 +330,7 @@ def train_arch(arch: str, train: dict[str, np.ndarray], val: dict[str, np.ndarra
             if len(sel) == 0:
                 break
             b = _batch(train, tr_starts[sel], args.seq_len, device)
-            loss, out = _forward(model, b, pos_weight, args.bce_weight, sample_flow=False)
+            loss, out = _forward(model, b, pos_weight, bce_weight, sample_flow=False, weighted=True)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
@@ -279,7 +340,7 @@ def train_arch(arch: str, train: dict[str, np.ndarray], val: dict[str, np.ndarra
             ta += float(out["act_loss"].detach())
             tb += float(out["bce"].detach())
         k = max(1, steps_per_epoch)
-        vm = evaluate(model, val, va_starts, args.seq_len, args.batch_size, device, pos_weight, args.bce_weight,
+        vm = evaluate(model, val, va_starts, args.seq_len, args.batch_size, device, pos_weight, bce_weight,
                       args.val_windows)
         score = vm["action_mse"] + 0.1 * (1.0 - vm["interrupt_f1"])
         row = {"epoch": epoch, "train_loss": tl / k, "train_action": ta / k, "train_bce": tb / k,

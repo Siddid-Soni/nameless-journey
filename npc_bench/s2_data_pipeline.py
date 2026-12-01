@@ -65,7 +65,9 @@ from __future__ import annotations
 
 import argparse
 import copy
+import copyreg
 import difflib
+import functools
 import hashlib
 import json
 import math
@@ -77,6 +79,7 @@ import random
 import threading
 from concurrent.futures import FIRST_EXCEPTION, ThreadPoolExecutor, wait
 import time
+import types
 import urllib.error
 import urllib.request
 import uuid
@@ -110,6 +113,7 @@ from .canon_pack import (
     resolve_worlds,
 )
 from .interfaces import BaseSystem2Brain, System2Request
+from .progress import Bar, log as progress_log
 from .mind_state import (
     DEFAULT_DWELL_S,
     GENEROUS_CMDS,
@@ -1129,6 +1133,107 @@ def _routine_worlds(worlds: Sequence[str]) -> list[str]:
     return sorted(worlds, key=lambda w: (w != "bayview_promenade", list(worlds).index(w)))
 
 
+def _rebuild_mappingproxy(d: dict[Any, Any]) -> Any:
+    return types.MappingProxyType(d)
+
+
+# Safety net for snapshots that crossed a process boundary: any read-only mappingproxy that is no longer shared by
+# identity (see fork_harness) pickles / deep-copies as a fresh proxy over a copied dict instead of crashing.
+copyreg.pickle(types.MappingProxyType, lambda m: (_rebuild_mappingproxy, (dict(m),)))
+
+
+def _call_pickled(blob: bytes) -> bytes:
+    """Process-pool entry point: run a cloudpickled zero-arg job and return its cloudpickled result."""
+    import cloudpickle
+    return cloudpickle.dumps(cloudpickle.loads(blob)())
+
+
+def default_sample_workers() -> int:
+    """Half the cores (never all of them): leaves room for the teacher threads and other runs."""
+    return max(1, (os.cpu_count() or 2) // 2)
+
+
+class _SampleRunner:
+    """Runs independent snapshot-sampling jobs (zero-arg callables, each one or two scenario simulations).
+
+    ``workers <= 1`` runs every job inline: the exact serial behaviour.  ``workers > 1`` ships each job to a fork
+    process pool via cloudpickle (scenario factories are closures); at most ``2 * workers`` jobs are in flight and
+    results are ALWAYS consumed in submission order, so the sampled snapshot list is identical to the serial run
+    (every job owns its own seeded rng; the formatter only memoizes pure renders).
+    """
+
+    def __init__(self, workers: int = 1, progress: bool = False) -> None:
+        self.workers = max(1, int(workers))
+        self.progress = progress
+        self.pool: Any = None
+        if self.workers > 1:
+            import multiprocessing as mp
+            from concurrent.futures import ProcessPoolExecutor
+
+            import cloudpickle
+            self._cp = cloudpickle
+            self.pool = ProcessPoolExecutor(self.workers, mp_context=mp.get_context("fork"))
+
+    def imap(self, jobs: Any, label: str, total: Optional[int] = None, bar: Optional[Bar] = None) -> Any:
+        """Lazily yield each job's result in order; closing the generator cancels the jobs still queued.
+        Without ``bar`` a bar over ``total`` jobs is drawn (when ``progress``); with one, the caller updates it."""
+        own = bar is None
+        if own:
+            bar = Bar(f"  sample {label}", total, unit=" jobs", enabled=self.progress)
+        assert bar is not None
+        try:
+            yield from self._imap(jobs, bar if own else None)
+        finally:
+            if own:
+                bar.close()
+
+    def _imap(self, jobs: Any, bar: Optional[Bar]) -> Any:
+        if self.pool is None:
+            for job in jobs:
+                res = job()
+                if bar is not None:
+                    bar.update(inc=1)
+                yield res
+            return
+        it = iter(jobs)
+        window: list[Any] = []
+
+        def fill() -> None:
+            while len(window) < 2 * self.workers:
+                job = next(it, None)
+                if job is None:
+                    return
+                window.append(self.pool.submit(_call_pickled, self._cp.dumps(job)))
+
+        try:
+            fill()
+            while window:
+                res = self._cp.loads(window.pop(0).result())
+                fill()
+                if bar is not None:
+                    bar.update(inc=1)
+                yield res
+        finally:
+            for f in window:
+                f.cancel()
+
+    def map(self, jobs: Sequence[Callable[[], Any]], label: str) -> list[Any]:
+        if not jobs:
+            return []
+        return list(self.imap(jobs, label, total=len(jobs)))
+
+    def close(self) -> None:
+        if self.pool is not None:
+            self.pool.shutdown(wait=True, cancel_futures=True)
+            self.pool = None
+
+    def __enter__(self) -> "_SampleRunner":
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self.close()
+
+
 def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int = 1,
                      regimes: Optional[Sequence[str]] = None, bait_rate: float = 0.35,
                      keep_replay_state: bool = True, worlds: Optional[Sequence[str]] = None,
@@ -1136,7 +1241,8 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
                      routine_pairs: int = 0, probe_rate: float = 0.0, game_snapshots: int = 0,
                      memory_pairs: int = 0, injection_rate: float = 0.0, tier0_extra: int = 0,
                      quiet_share: float = 0.0, max_quiet: Optional[int] = None,
-                     oversample_rare: bool = False) -> list[DecisionSnapshot]:
+                     oversample_rare: bool = False, workers: int = 1,
+                     progress: bool = False) -> list[DecisionSnapshot]:
     """Sample decision snapshots across the deficit regimes (deterministic in ``seed``).
 
     ``worlds=None`` is the exact WP2 behaviour.  With ``worlds`` every scenario run is canon-bound
@@ -1148,11 +1254,27 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
     WP2.7b ``quiet_share``: naturally quiet Tier-0 snapshots (un-addressed ticks of the quiet regimes, silent
     stares; no bait) are added until that share of all Tier-0 snapshots is quiet (``tier0_extra`` counted as
     talkative), capped by ``max_quiet``, and interleaved through the list.
+    ``workers`` > 1 runs the scenario simulations on that many processes (:class:`_SampleRunner`); the result is
+    identical to ``workers=1``.  ``progress`` prints per-wave progress lines.
     """
+    with _SampleRunner(workers, progress) as runner:
+        return _sample_snapshots(runner, per_regime, seed, seeds_per_regime, regimes, bait_rate, keep_replay_state,
+                                 worlds, contrastive_rate, audience_pairs, routine_snapshots, routine_pairs,
+                                 probe_rate, game_snapshots, memory_pairs, injection_rate, tier0_extra, quiet_share,
+                                 max_quiet, oversample_rare)
+
+
+def _sample_snapshots(runner: _SampleRunner, per_regime: int, seed: int, seeds_per_regime: int,
+                      regimes: Optional[Sequence[str]], bait_rate: float, keep_replay_state: bool,
+                      worlds: Optional[Sequence[str]], contrastive_rate: float, audience_pairs: int,
+                      routine_snapshots: int, routine_pairs: int, probe_rate: float, game_snapshots: int,
+                      memory_pairs: int, injection_rate: float, tier0_extra: int, quiet_share: float,
+                      max_quiet: Optional[int], oversample_rare: bool) -> list[DecisionSnapshot]:
     canon = worlds is not None
     formatter = TeacherPromptFormatter(canon=canon)
     table = CANON_REGIMES if canon else REGIMES
-    out: list[DecisionSnapshot] = []
+    # --- wave A: every simulation whose inputs are known up front (results consumed in serial order) ----------
+    regime_jobs: list[Callable[[], Any]] = []
     for r_idx, regime in enumerate(regimes or list(table)):
         cls, _desc = table[regime]
         for k in range(seeds_per_regime):
@@ -1165,10 +1287,73 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
             split = get_world(world).split if world is not None else "train"
             make = (lambda f, c=cls, s=sc_seed, wd=world, sp=split:
                     c(seed=s, s2_factory=f, world_id=wd, canon_split=sp))
-            out.extend(_sample_scenario(make, regime, want, rng, bait_rate, formatter, keep_replay_state))
+            regime_jobs.append(functools.partial(_sample_scenario, make, regime, want, rng, bait_rate, formatter,
+                                                 keep_replay_state))
     if not canon:
-        return out
+        return [s for snaps in runner.map(regime_jobs, "regimes") for s in snaps]
     assert worlds is not None
+
+    def audience_job(j: int, variant: str) -> list[DecisionSnapshot]:
+        world = worlds[j % len(worlds)]  # type: ignore[index]
+        sc_seed = AudienceCodeSwitch.default_seed + 1000 * (seed + 1) + j
+        arng = np.random.default_rng([seed, 0xA0, j])   # identical per variant: identical bait / sampling
+        make = (lambda f, s=sc_seed, wd=world, v=variant:
+                AudienceCodeSwitch(seed=s, s2_factory=f, world_id=wd, canon_split=get_world(wd).split, variant=v))
+        snaps = _sample_scenario(make, f"audience_{variant}", 1, arng, 0.0, formatter, keep_replay_state,
+                                 pick="first")
+        return snaps[:1]
+
+    rworlds = _routine_worlds(worlds)
+
+    def routine_snap(pattern: str, variant: str, j: int, salt: int) -> Optional[DecisionSnapshot]:
+        world = rworlds[j % len(rworlds)]
+        sc_seed = RoutineEncounter.default_seed + 1000 * (seed + 1) + 37 * salt + j
+        rrng = np.random.default_rng([seed, 0xB0 + salt, j])
+        make = (lambda f, s_=sc_seed, wd=world, pt=pattern, v=variant:
+                RoutineEncounter(seed=s_, s2_factory=f, world_id=wd, canon_split=get_world(wd).split, pattern=pt,
+                                 variant=v))
+        regime = "reality_probe" if pattern == "probe" else f"routine_{pattern}"
+        snaps = _sample_scenario(make, regime, 1, rrng, 0.0, formatter, keep_replay_state, pick="first")
+        if not snaps:
+            return None
+        return replace(snaps[0], routine_pattern=pattern, probe_kind=variant if pattern == "probe" else None)
+
+    def game_snap(pattern: str, variant: str, j: int, salt: int) -> Optional[DecisionSnapshot]:
+        world = worlds[(j + salt) % len(worlds)]  # type: ignore[index]
+        sc_seed = GameActionEncounter.default_seed + 1000 * (seed + 1) + 41 * salt + j
+        grng = np.random.default_rng([seed, 0xD0 + salt, j])
+        make = (lambda f, s_=sc_seed, wd=world, pt=pattern, v=variant:
+                GameActionEncounter(seed=s_, s2_factory=f, world_id=wd, canon_split=get_world(wd).split, pattern=pt,
+                                    variant=v))
+        regime = "injection_defense" if pattern == "inject" else f"game_{pattern}"
+        snaps = _sample_scenario(make, regime, 1, grng, 0.0, formatter, keep_replay_state, pick="first")
+        if not snaps:
+            return None
+        return replace(snaps[0], game_pattern=pattern, game_variant=variant,
+                       injection_kind=variant if pattern == "inject" else None)
+
+    aud_jobs = [functools.partial(audience_job, j, v) for j in range(audience_pairs)
+                for v in AudienceCodeSwitch.VARIANTS]
+    patterns = routine_cycle_for(oversample_rare)
+    rout_jobs = []
+    for j in range(routine_snapshots):
+        pattern = patterns[j % len(patterns)]
+        opts = RoutineEncounter.VARIANTS[pattern]
+        rout_jobs.append(functools.partial(routine_snap, pattern, opts[(j // len(patterns)) % len(opts)], j, 1))
+    rpair_jobs = [functools.partial(routine_snap, "walk_up", RoutineEncounter.VARIANTS["walk_up"][j % 2], j, 2)
+                  for j in range(routine_pairs)]
+    gcycle = game_cycle_for(oversample_rare)
+    game_jobs = [functools.partial(game_snap, *gcycle[j % len(gcycle)], j, 4) for j in range(game_snapshots)]
+    mem_jobs = [functools.partial(game_snap, ("door", "trade")[j % 2], "warm", j, 5) for j in range(memory_pairs)]
+    groups = (regime_jobs, aud_jobs, rout_jobs, rpair_jobs, game_jobs, mem_jobs)
+    flat = runner.map([job for g in groups for job in g], "regimes+pairs+routine+game")
+    res: list[list[Any]] = []
+    at = 0
+    for g in groups:
+        res.append(flat[at:at + len(g)])
+        at += len(g)
+    regime_res, aud_res, rout_res, rpair_res, game_res, mem_res = res
+    out: list[DecisionSnapshot] = [s for snaps in regime_res for s in snaps]
     # --- personality contrastive twins -----------------------------------
     rng = np.random.default_rng([seed, 0xC0])
     eligible = [i for i, s in enumerate(out) if s.canon is not None and not s.force_silent]
@@ -1191,47 +1376,17 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
                 merged.append(twins[i])
         out = merged
     # --- audience code-switching pairs -----------------------------------
+    nv = len(AudienceCodeSwitch.VARIANTS)
     for j in range(audience_pairs):
-        world = worlds[j % len(worlds)]
-        sc_seed = AudienceCodeSwitch.default_seed + 1000 * (seed + 1) + j
-        pair: list[DecisionSnapshot] = []
-        for variant in AudienceCodeSwitch.VARIANTS:
-            arng = np.random.default_rng([seed, 0xA0, j])   # identical per variant: identical bait / sampling
-            make = (lambda f, s=sc_seed, wd=world, v=variant:
-                    AudienceCodeSwitch(seed=s, s2_factory=f, world_id=wd, canon_split=get_world(wd).split, variant=v))
-            snaps = _sample_scenario(make, f"audience_{variant}", 1, arng, 0.0, formatter, keep_replay_state,
-                                     pick="first")
-            pair.extend(snaps[:1])
+        pair = [s for snaps in aud_res[nv * j:nv * (j + 1)] for s in snaps]
         if len(pair) == 2:
             gid = "ag-" + hashlib.sha1(f"aud|{seed}|{j}".encode()).hexdigest()[:10]
             for s, role in zip(pair, AudienceCodeSwitch.VARIANTS):
                 out.append(replace(s, regime="audience_code_switch", contrastive_group_id=gid, pair_kind="audience",
                                    pair_role=role, timeline=f"#{role}"))
     # --- WP2.6 ambient / routine & proactive story rows --------------------
-    rworlds = _routine_worlds(worlds)
-
-    def routine_snap(pattern: str, variant: str, j: int, salt: int) -> Optional[DecisionSnapshot]:
-        world = rworlds[j % len(rworlds)]
-        sc_seed = RoutineEncounter.default_seed + 1000 * (seed + 1) + 37 * salt + j
-        rrng = np.random.default_rng([seed, 0xB0 + salt, j])
-        make = (lambda f, s_=sc_seed, wd=world, pt=pattern, v=variant:
-                RoutineEncounter(seed=s_, s2_factory=f, world_id=wd, canon_split=get_world(wd).split, pattern=pt,
-                                 variant=v))
-        regime = "reality_probe" if pattern == "probe" else f"routine_{pattern}"
-        snaps = _sample_scenario(make, regime, 1, rrng, 0.0, formatter, keep_replay_state, pick="first")
-        if not snaps:
-            return None
-        return replace(snaps[0], routine_pattern=pattern, probe_kind=variant if pattern == "probe" else None)
-
-    patterns = routine_cycle_for(oversample_rare)
-    for j in range(routine_snapshots):
-        pattern = patterns[j % len(patterns)]
-        opts = RoutineEncounter.VARIANTS[pattern]
-        snap = routine_snap(pattern, opts[(j // len(patterns)) % len(opts)], j, 1)
-        if snap is not None:
-            out.append(snap)
-    for j in range(routine_pairs):
-        snap = routine_snap("walk_up", RoutineEncounter.VARIANTS["walk_up"][j % 2], j, 2)
+    out.extend(s for s in rout_res if s is not None)
+    for j, snap in enumerate(rpair_res):
         if snap is None or snap.active_agenda in (None, "none"):
             continue
         kind = ("beat", "agenda")[j % 2]
@@ -1242,34 +1397,11 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
         tier0 = sum(1 for s_ in out if s_.lod_tier == 0)
         n_probes = max(1, int(round(probe_rate / (1.0 - probe_rate) * tier0)))
         kinds = RoutineEncounter.VARIANTS["probe"]
-        for j in range(n_probes):
-            snap = routine_snap("probe", kinds[j % len(kinds)], j, 3)
-            if snap is not None:
-                out.append(snap)
+        probe_jobs = [functools.partial(routine_snap, "probe", kinds[j % len(kinds)], j, 3) for j in range(n_probes)]
+        out.extend(s for s in runner.map(probe_jobs, "reality probes") if s is not None)
     # --- WP2.6b game-action rows, memory-conditioned pairs, injection defense -----------------
-    def game_snap(pattern: str, variant: str, j: int, salt: int) -> Optional[DecisionSnapshot]:
-        world = worlds[(j + salt) % len(worlds)]  # type: ignore[index]
-        sc_seed = GameActionEncounter.default_seed + 1000 * (seed + 1) + 41 * salt + j
-        grng = np.random.default_rng([seed, 0xD0 + salt, j])
-        make = (lambda f, s_=sc_seed, wd=world, pt=pattern, v=variant:
-                GameActionEncounter(seed=s_, s2_factory=f, world_id=wd, canon_split=get_world(wd).split, pattern=pt,
-                                    variant=v))
-        regime = "injection_defense" if pattern == "inject" else f"game_{pattern}"
-        snaps = _sample_scenario(make, regime, 1, grng, 0.0, formatter, keep_replay_state, pick="first")
-        if not snaps:
-            return None
-        return replace(snaps[0], game_pattern=pattern, game_variant=variant,
-                       injection_kind=variant if pattern == "inject" else None)
-
-    gcycle = game_cycle_for(oversample_rare)
-    for j in range(game_snapshots):
-        pattern, variant = gcycle[j % len(gcycle)]
-        snap = game_snap(pattern, variant, j, 4)
-        if snap is not None:
-            out.append(snap)
-    for j in range(memory_pairs):
-        kind = ("door", "trade")[j % 2]
-        snap = game_snap(kind, "warm", j, 5)
+    out.extend(s for s in game_res if s is not None)
+    for j, snap in enumerate(mem_res):
         if snap is None or snap.player_memory is None:
             continue
         gid = "mg-" + hashlib.sha1(f"memory|{seed}|{j}".encode()).hexdigest()[:10]
@@ -1278,10 +1410,9 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
     if injection_rate > 0.0:
         tier0 = sum(1 for s_ in out if s_.lod_tier == 0) + max(0, int(tier0_extra))
         n_inj = max(1, int(round(injection_rate / (1.0 - injection_rate) * tier0)))
-        for j in range(n_inj):
-            snap = game_snap("inject", INJECTION_KINDS[j % len(INJECTION_KINDS)], j, 6)
-            if snap is not None:
-                out.append(snap)
+        inj_jobs = [functools.partial(game_snap, "inject", INJECTION_KINDS[j % len(INJECTION_KINDS)], j, 6)
+                    for j in range(n_inj)]
+        out.extend(s for s in runner.map(inj_jobs, "injection defense") if s is not None)
     # --- WP2.7b quiet slice --------------------------------------------------------------------
     if quiet_share > 0.0:
         tier0 = sum(1 for s_ in out if s_.lod_tier == 0) + max(0, int(tier0_extra))
@@ -1289,29 +1420,42 @@ def sample_snapshots(per_regime: int = 6, seed: int = 0, seeds_per_regime: int =
         need = max(0, math.ceil((quiet_share * tier0 - quiet_now) / max(1e-9, 1.0 - quiet_share)))
         if max_quiet is not None:
             need = min(need, max(0, int(max_quiet)))
-        extra: list[DecisionSnapshot] = []
-        j = misses = 0
-        while len(extra) < need and misses < 2 * len(QUIET_SLICE) + need:
+        max_misses = 2 * len(QUIET_SLICE) + need
+
+        def quiet_job(j: int) -> Optional[DecisionSnapshot]:
             kind, what = QUIET_SLICE[j % len(QUIET_SLICE)]
-            snap = None
             if kind == "regime":
                 cls, _desc = CANON_REGIMES[what]
-                world = worlds[(j + 3) % len(worlds)]
+                world = worlds[(j + 3) % len(worlds)]  # type: ignore[index]
                 sc_seed = cls.default_seed + 1000 * (seed + 1) + 500 + j
                 qrng = np.random.default_rng([seed, 0xE0, j])
                 make = (lambda f, c=cls, s_=sc_seed, wd=world:
                         c(seed=s_, s2_factory=f, world_id=wd, canon_split=get_world(wd).split))
                 got = _sample_scenario(make, what, 1, qrng, 0.0, formatter, keep_replay_state, pick="quiet")
-                snap = got[0] if got else None
-            elif kind == "probe":
-                snap = routine_snap("probe", what, j, 7)
-            else:
-                snap = game_snap("inject", what, j, 8)
-            j += 1
-            if snap is None or snap.lod_tier != 0 or not naturally_quiet(replace(snap, quiet_slice=True)):
-                misses += 1
-                continue
-            extra.append(replace(snap, quiet_slice=True))
+                return got[0] if got else None
+            if kind == "probe":
+                return routine_snap("probe", what, j, 7)
+            return game_snap("inject", what, j, 8)
+
+        extra: list[DecisionSnapshot] = []
+        misses = 0
+        # the serial loop runs at most need + max_misses iterations, one job per iteration (job j = iteration j);
+        # jobs are submitted lazily and consumed in order, and the queued ones are cancelled once the loop stops
+        qbar = Bar("  sample quiet slice", need, unit=" snaps", enabled=runner.progress)
+        results = runner.imap((functools.partial(quiet_job, j) for j in range(need + max_misses)), "quiet slice",
+                              bar=qbar)
+        try:
+            while len(extra) < need and misses < max_misses:
+                snap = next(results, None)
+                if snap is None or snap.lod_tier != 0 or not naturally_quiet(replace(snap, quiet_slice=True)):
+                    misses += 1
+                    qbar.update(extra=f"misses {misses}")
+                    continue
+                extra.append(replace(snap, quiet_slice=True))
+                qbar.update(n=len(extra))
+        finally:
+            results.close()
+            qbar.close()
         out = _interleave(out, extra)
     return out
 
@@ -3249,7 +3393,8 @@ class TeacherHTTPError(RuntimeError):
 #: ``"n: cross-protocol routing supports one completion per request"``).
 N_UNSUPPORTED_RE = re.compile(r"(?<![a-z_])['\"]?n['\"]?\s*[:=]|one completion per request|only (?:supports )?n\s*=\s*1|"
                               r"n must be 1|multiple (?:choices|completions) (?:are )?not supported|"
-                              r"does not support (?:the )?['\"]?n['\"]?\b", re.I)
+                              r"does not support (?:the )?['\"]?n['\"]?\b|"
+                              r"(?<![a-z_])n\s*>\s*1 (?:is |are )?not supported", re.I)
 
 
 class OpenAICompatibleTeacher:
@@ -3428,8 +3573,8 @@ class OpenAICompatibleTeacher:
                 raise
             self.single_completion = True              # remembered: no more n > 1 requests to this endpoint
             bump_stat(self.stats, "single_completion_fallbacks")
-            print(f"  note: teacher {self.name} rejects n > 1 ({exc.detail.strip()[:90]}); switching to one "
-                  "completion per request", flush=True)
+            progress_log(f"  note: teacher {self.name} rejects n > 1 ({exc.detail.strip()[:90]}); switching to one "
+                         "completion per request")
             body.pop("n", None)
             out = []
         while len(out) < n:  # providers that ignore / reject n > 1 (and every Anthropic-format endpoint)
@@ -3644,7 +3789,7 @@ def _evaluate(snap: DecisionSnapshot, teacher: Teacher, candidates: int, replay:
     except RuntimeError as exc:
         bump_stat(st, "failed_snapshots")
         bump_stat(st, "consecutive_failures")
-        print(f"  warning: teacher {t.name} failed on {snap.snapshot_id}: {exc}", flush=True)
+        progress_log(f"  warning: teacher {t.name} failed on {snap.snapshot_id}: {exc}")
         if st["consecutive_failures"] >= MAX_CONSECUTIVE_TEACHER_FAILURES:
             raise TeacherUnavailable(f"{t.name}: {st['consecutive_failures']} consecutive failures; stopping "
                                      f"(accepted rows so far are on disk - rerun with --resume)") from exc
@@ -4002,7 +4147,7 @@ def run_pipeline(teacher: Teacher, *, per_regime: int = 6, candidates: int = 4, 
                  game_snapshots: int = 0, memory_pairs: int = 0, injection_rate: float = 0.0,
                  sink: Optional[RowSink] = None, quiet_share: float = 0.0,
                  max_quiet: Optional[int] = None, concurrency: int = 1,
-                 oversample_rare: bool = False) -> PipelineResult:
+                 oversample_rare: bool = False, sample_workers: int = 1) -> PipelineResult:
     """Sample snapshots, query the teacher, filter every candidate and assemble the report.
 
     ``worlds`` switches on canon mode; ``contrastive_rate`` / ``audience_pairs`` add paired snapshots
@@ -4017,6 +4162,8 @@ def run_pipeline(teacher: Teacher, *, per_regime: int = 6, candidates: int = 4, 
     ``ThreadPoolExecutor``; a chain's turns stay sequential inside its worker (one ``x-opencode-session``), and
     every row flush / counter / log update goes through one lock, with the sink hard-capped at its target.
     ``oversample_rare``: see :func:`game_cycle_for` / :func:`routine_cycle_for`.
+    ``sample_workers`` > 1 runs the (CPU-bound, pre-teacher) snapshot sampling on that many processes; the sampled
+    snapshots are identical to ``sample_workers=1``.
     """
     if keep not in ("first", "all"):
         raise ValueError("keep must be 'first' or 'all'")
@@ -4030,7 +4177,8 @@ def run_pipeline(teacher: Teacher, *, per_regime: int = 6, candidates: int = 4, 
                                  injection_rate=injection_rate if worlds else 0.0,
                                  tier0_extra=4 * chains if worlds else 0,
                                  quiet_share=quiet_share if worlds else 0.0, max_quiet=max_quiet,
-                                 oversample_rare=oversample_rare and bool(worlds))
+                                 oversample_rare=oversample_rare and bool(worlds),
+                                 workers=sample_workers, progress=progress)
     if count is not None:
         singles = [s for s in snapshots if s.contrastive_group_id is None and s.routine_pattern is None and
                    s.game_pattern is None and not s.quiet_slice]
@@ -4151,8 +4299,11 @@ def run_pipeline(teacher: Teacher, *, per_regime: int = 6, candidates: int = 4, 
     units = interleave_units(execution_units(snapshots, chain_specs), seed)
     chain_snaps: list[DecisionSnapshot] = []
     cform = TeacherPromptFormatter(canon=True) if chain_specs else None
-    last_note = time.perf_counter()
     counters = {"chains": 0, "units_done": 0}
+    use_rows = sink is not None and bool(sink.target)
+    rbar = Bar("  rows" if use_rows else "  groups", sink.target if use_rows else len(units),  # type: ignore[union-attr]
+               start=sink.total if use_rows else 0, unit=" rows" if use_rows else " grp",  # type: ignore[union-attr]
+               enabled=progress)
 
     def run_unit(unit: ExecUnit) -> None:
         if stop.is_set() or (sink is not None and sink.done):
@@ -4161,9 +4312,6 @@ def run_pipeline(teacher: Teacher, *, per_regime: int = 6, candidates: int = 4, 
             world, pattern, cseed = unit.chain
             if sink is not None and sink.has_prefix(unit.key + "-"):
                 return
-            if progress and concurrency == 1:
-                total = f"{sink.total}/{sink.target}" if (sink is not None and sink.target) else str(len(rows))
-                print(f"  chain {unit.key} ({pattern}, {world}) | rows {total}", flush=True)
             assert cform is not None
             r, rj, sn = run_chain(teacher, world, pattern, cseed, candidates=candidates, replay=replay,
                                   ledger=ledger, formatter=cform, balancer=balancer, on_row=emit)
@@ -4178,37 +4326,38 @@ def run_pipeline(teacher: Teacher, *, per_regime: int = 6, candidates: int = 4, 
             _process_snapshot(snap)
 
     def note(k_unit: int) -> None:
-        nonlocal last_note
-        if progress and (time.perf_counter() - last_note >= 15.0 or k_unit == 0):
-            last_note = time.perf_counter()
-            total = f"{sink.total}/{sink.target}" if (sink is not None and sink.target) else str(len(rows))
-            print(f"  [{k_unit + 1}/{len(units)} groups] rows {total} | rejected candidates {len(rejections)} "
-                  f"| {time.perf_counter() - t0:.0f} s" + (f" | {concurrency} workers" if concurrency > 1 else ""),
-                  flush=True)
+        extra = f"groups {k_unit + 1}/{len(units)} | rejected cands {len(rejections)}"
+        if use_rows:
+            rbar.update(n=sink.total, extra=extra)  # type: ignore[union-attr]
+        else:
+            rbar.update(n=k_unit + 1, extra=f"rows {len(rows)} | rejected cands {len(rejections)}")
 
-    if concurrency == 1:
-        for k_unit, unit in enumerate(units):
-            note(k_unit)
-            if sink is not None and sink.done:
-                break
-            run_unit(unit)
-    else:
-        def task(k_unit: int, unit: ExecUnit) -> None:
-            run_unit(unit)
-            with lock:
-                counters["units_done"] += 1
-                note(counters["units_done"] - 1)
+    try:
+        if concurrency == 1:
+            for k_unit, unit in enumerate(units):
+                note(k_unit)
+                if sink is not None and sink.done:
+                    break
+                run_unit(unit)
+        else:
+            def task(k_unit: int, unit: ExecUnit) -> None:
+                run_unit(unit)
+                with lock:
+                    counters["units_done"] += 1
+                    note(counters["units_done"] - 1)
 
-        with ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="s2gen") as pool:
-            futures = [pool.submit(task, k, u) for k, u in enumerate(units)]
-            done_set, _pending = wait(futures, return_when=FIRST_EXCEPTION)
-            failed = next((f for f in done_set if f.exception() is not None), None)
-            if failed is not None:
-                stop.set()
-                for f in futures:
-                    f.cancel()
-                pool.shutdown(wait=True, cancel_futures=True)
-                raise failed.exception()  # type: ignore[misc]
+            with ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="s2gen") as pool:
+                futures = [pool.submit(task, k, u) for k, u in enumerate(units)]
+                done_set, _pending = wait(futures, return_when=FIRST_EXCEPTION)
+                failed = next((f for f in done_set if f.exception() is not None), None)
+                if failed is not None:
+                    stop.set()
+                    for f in futures:
+                        f.cancel()
+                    pool.shutdown(wait=True, cancel_futures=True)
+                    raise failed.exception()  # type: ignore[misc]
+    finally:
+        rbar.close()
     n_chains_run = counters["chains"]
     if progress and chain_specs:
         print(f"  ran {n_chains_run} multi-turn chains ({len(chain_snaps)} turns)", flush=True)
@@ -4765,6 +4914,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--inspect", action="store_true", help="print + save the human inspection report")
     parser.add_argument("--concurrency", type=int, default=1,
                         help="worker threads (4-16 for live 10K-25K runs); pairs / chains stay atomic per worker")
+    parser.add_argument("--sample-workers", type=int, default=default_sample_workers(),
+                        help="processes for the CPU-bound snapshot sampling before any teacher call (default: half "
+                             "the cores; 1 = serial). Output is identical for any value")
     parser.add_argument("--oversample-rare-actions", action="store_true",
                         help="boost " + ", ".join(RARE_ACTION_REGIMES) + " snapshots (granted + refused variants)")
     parser.add_argument("--per-regime", type=int, default=6)
@@ -4852,6 +5004,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                       oversample_rare=args.oversample_rare_actions)
         target = count
     kwargs["concurrency"] = max(1, args.concurrency)
+    kwargs["sample_workers"] = max(1, args.sample_workers)
+    if kwargs["sample_workers"] > 1:
+        print(f"sampling snapshots on {kwargs['sample_workers']} worker processes", flush=True)
     capped = args.resume or args.concurrency > 1          # concurrent runs never overshoot --count
     sink = RowSink(args.out, resume=args.resume, target=target if capped else None)
     if args.resume:
@@ -4943,4 +5098,7 @@ __all__ = [
 ]
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Run through the importable module, not ``__main__``: the --sample-workers jobs are cloudpickled, and
+    # functions living in ``__main__`` would be pickled by value (dragging unpicklable module globals along).
+    from npc_bench import s2_data_pipeline as _module
+    sys.exit(_module.main())

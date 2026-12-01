@@ -303,3 +303,28 @@ def test_stage3a_two_steps_and_bridged_wrapper(tmp_path):
     assert w.blend_log and 0.0 < w.blend_log[-1]["alpha"] <= 1.0
     alphas = [e["alpha"] for e in w.blend_log]
     assert alphas[1] > alphas[0], "blend weight should ramp in smoothly"
+
+
+def test_parallel_snapshot_sampling_matches_serial() -> None:
+    """--sample-workers: process-pool sampling yields exactly the serial snapshot list (ids, order, prompts)."""
+    import dataclasses
+    from npc_bench.canon_pack import list_world_ids
+    from npc_bench.s2_data_pipeline import sample_snapshots
+    kw = dict(per_regime=2, seed=3, regimes=["silent_grudge_50_turns", "busy_npc_bark_discipline"],
+              worlds=list(list_world_ids("train"))[:2], contrastive_rate=0.5, audience_pairs=1,
+              routine_snapshots=2, routine_pairs=1, probe_rate=0.1, game_snapshots=2, memory_pairs=1,
+              injection_rate=0.1, quiet_share=0.4, max_quiet=2)
+    a = sample_snapshots(**kw, workers=1)
+    b = sample_snapshots(**kw, workers=2)
+    assert [s.snapshot_id for s in a] == [s.snapshot_id for s in b] and len(a) > 5
+    for x, y in zip(a, b):
+        assert x.messages() == y.messages()
+        assert all(getattr(x, f.name) == getattr(y, f.name) for f in dataclasses.fields(x)
+                   if f.name not in ("replay_state", "beliefs"))
+    # replay (fork_harness deep-copies the shipped harness) must work and agree on process-shipped snapshots
+    from npc_bench.s2_data_pipeline import MockTeacher, validate_s2_sample
+    mock = MockTeacher(seed=0)
+    for x, y in list(zip(a, b))[:6]:
+        raw = mock.generate(x, 1)[0]
+        rx, ry = validate_s2_sample(raw, x), validate_s2_sample(raw, y)
+        assert (rx.accepted, rx.reason, rx.physical) == (ry.accepted, ry.reason, ry.physical)

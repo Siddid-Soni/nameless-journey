@@ -29,6 +29,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from npc_bench.progress import Bar  # noqa: E402
 from npc_bench.canon_pack import list_world_ids, resolve_worlds  # noqa: E402
 from npc_bench.open_play import OpenDialogueSession, PLAYER_ACTIONS, dialogue_id_for, player_move_from_json  # noqa: E402
 from npc_bench.s2_data_pipeline import (  # noqa: E402
@@ -154,7 +155,7 @@ def dialogue_specs(count: int, worlds: Sequence[str], seed: int, turns: tuple[in
 
 def run_dialogue(spec: tuple[str, str, int, int], npc_teacher: Teacher, player_teacher: Optional[Teacher],
                  sink: RowSink, candidates: int, replay: bool, lock: threading.Lock,
-                 stats: dict[str, int]) -> int:
+                 stats: dict[str, int], bar: Optional[Bar] = None) -> int:
     world, arche, dseed, n_turns = spec
     did = dialogue_id_for(world, arche, dseed)
     if sink.done or sink.has_prefix(did + "-"):
@@ -183,6 +184,9 @@ def run_dialogue(spec: tuple[str, str, int, int], npc_teacher: Teacher, player_t
             transcript.append((card.name, say if say else "(says nothing)"))
         else:
             transcript.append((card.name, "(no reaction)"))
+        if bar is not None:
+            bar.update(n=sink.total, extra=f"dialogues {stats['dialogues']} | turns {stats['turns']} | "
+                                           f"rejected cands {stats['rejected_candidates']}")
         if action == "leave":
             break
     with lock:
@@ -235,10 +239,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     t0 = time.perf_counter()
     status = 0
     passes = 0
+    bar = Bar("rows", args.count, start=sink.total, unit=" rows")
     try:
         while not sink.done and passes < 4:
             run = lambda sp: run_dialogue(sp, npc_teacher, player_teacher, sink, args.candidates,  # noqa: E731
-                                          not args.no_replay, lock, stats)
+                                          not args.no_replay, lock, stats, bar)
             if args.concurrency <= 1:
                 for sp in specs:
                     if sink.done:
@@ -262,6 +267,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(f"interrupted: {sink.total} rows on disk in {args.out}; rerun with --resume")
         status = 130
     finally:
+        bar.close()
         sink.close()
     report = {"stats": stats, "rows_in_file": sink.total, "target": args.count,
               "elapsed_s": round(time.perf_counter() - t0, 2), "teacher_stats": teacher_stats_report(npc_teacher)}

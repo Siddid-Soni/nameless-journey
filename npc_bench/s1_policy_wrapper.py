@@ -47,9 +47,9 @@ class TorchSystem1Policy(BaseSystem1Policy):
     """Batched learned System 1 (GRU / CfC / Flow-Matching checkpoints)."""
 
     def __init__(self, model: Any = None, checkpoint: Optional[str | Path] = None, *, seed: int = 0,
-                 interrupt_threshold: Optional[float] = None, ensemble_decay: float = 0.01,
+                 interrupt_threshold: Optional[float] = None, ensemble_decay: float = 0.35,
                  temporal_ensemble: bool = True, refractory_ticks: int = 15, clamp_speed: bool = True,
-                 device: str = "cpu", name: Optional[str] = None) -> None:
+                 idle_deadzone: float = 0.06, device: str = "cpu", name: Optional[str] = None) -> None:
         super().__init__()
         payload: dict[str, Any] = {}
         if model is None:
@@ -73,7 +73,9 @@ class TorchSystem1Policy(BaseSystem1Policy):
         self.temporal_ensemble = bool(temporal_ensemble)
         self.refractory_ticks = int(refractory_ticks)
         self.clamp_speed = bool(clamp_speed)
+        self.idle_deadzone = float(idle_deadzone)
         self.chunk_len = int(model.chunk_len)
+        self._decay_lut = [math.exp(-self.ensemble_decay * a) for a in range(self.chunk_len)]
         self.encoder = EgocentricObsEncoder()
         self.hidden: dict[str, torch.Tensor] = {}
         self.queues: dict[str, deque[tuple[int, np.ndarray]]] = {}
@@ -129,15 +131,19 @@ class TorchSystem1Policy(BaseSystem1Policy):
         world = chunk_to_world(chunk_np, headings)
         out: list[MotorAction] = []
         for k, o in enumerate(observations):
+            fire = self._should_fire(o.npc_id, o.tick, float(probs[k]))
+            if fire:
+                # Drop stale pre-crisis chunks so reflex motor actions execute immediately
+                self.queues.pop(o.npc_id, None)
             vec = self._blend(o.npc_id, o.tick, world[k])
             vec[_INT.start] = 0.0
-            fire = self._should_fire(o.npc_id, o.tick, float(probs[k]))
             act = decode_action(vec.astype(np.float32), 0.0, tick=o.tick, interrupt_threshold=0.5)
             vx, vy = act.vx, act.vy
-            if self.clamp_speed:
-                sp = math.hypot(vx, vy)
-                if sp > o.max_speed > 0.0:
-                    vx, vy = vx * o.max_speed / sp, vy * o.max_speed / sp
+            sp = math.hypot(vx, vy)
+            if sp < self.idle_deadzone:
+                vx, vy = 0.0, 0.0
+            elif self.clamp_speed and sp > o.max_speed > 0.0:
+                vx, vy = vx * o.max_speed / sp, vy * o.max_speed / sp
             event = None
             if fire:
                 event = InterruptEvent("learned_interrupt", None, int(o.tick), clamp(float(probs[k]), 0.0, 1.0))
@@ -151,20 +157,34 @@ class TorchSystem1Policy(BaseSystem1Policy):
         return torch.from_numpy(enc.obs).to(self.device), torch.from_numpy(enc.cond).to(self.device)
 
     def _blend(self, npc_id: str, tick: int, world_chunk: np.ndarray) -> np.ndarray:
+        """Recency-weighted temporal ensemble on continuous motion (0:4); step-0 for discrete misc (4:12)."""
+        vec = np.array(world_chunk[0], dtype=np.float64)
         if not self.temporal_ensemble:
-            return np.array(world_chunk[0], dtype=np.float64)
+            return vec
         q = self.queues.setdefault(npc_id, deque())
-        q.append((int(tick), world_chunk))
+        q.append((int(tick), world_chunk[:, :4]))
         while q and tick - q[0][0] >= self.chunk_len:
             q.popleft()
-        preds, weights = [], []
-        for i, (born, ch) in enumerate(q):         # i = 0 is the oldest chunk still covering ``tick``
+        acc0 = acc1 = acc2 = acc3 = wsum = 0.0
+        lut = self._decay_lut
+        clen = self.chunk_len
+        for born, ch in q:
             age = tick - born
-            if 0 <= age < self.chunk_len:
-                preds.append(ch[age])
-                weights.append(math.exp(-self.ensemble_decay * i))
-        w = np.asarray(weights, dtype=np.float64)
-        return (np.stack(preds) * (w / w.sum()).reshape(-1, 1)).sum(0)
+            if 0 <= age < clen:
+                w = lut[age]
+                row = ch[age]
+                acc0 += w * float(row[0])
+                acc1 += w * float(row[1])
+                acc2 += w * float(row[2])
+                acc3 += w * float(row[3])
+                wsum += w
+        if wsum > 0.0:
+            inv = 1.0 / wsum
+            vec[0] = acc0 * inv
+            vec[1] = acc1 * inv
+            vec[2] = acc2 * inv
+            vec[3] = acc3 * inv
+        return vec
 
     def _should_fire(self, npc_id: str, tick: int, p: float) -> bool:
         above = p > self.interrupt_threshold
