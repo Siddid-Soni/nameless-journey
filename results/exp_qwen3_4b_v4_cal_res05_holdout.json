@@ -1,0 +1,108 @@
+{
+  "n": 70,
+  "json_valid_pct": 100.0,
+  "pass_rate_pct": 97.14,
+  "speak_null_count": 0,
+  "speak_null_pct": 0.0,
+  "silent_nonnull_count": 0,
+  "voluntary_tier0_silence_pct": 21.05,
+  "voluntary_pool": 57,
+  "quiet_voluntary_tier0_silence_pct": 84.62,
+  "quiet_voluntary_pool": 13,
+  "game_action_triggers": {
+    "total_trigger_rows": 14,
+    "json_valid": 14,
+    "non_none_count": 6,
+    "legal_non_none_count": 4,
+    "recall_pct": 28.57,
+    "non_none_recall_pct": 42.86,
+    "total_non_none_emitted": 7,
+    "total_legal_non_none_emitted": 5,
+    "precision_pct": 71.43,
+    "emitted_cmds": {
+      "none": 8,
+      "aim_warning": 1,
+      "open_trade": 3,
+      "draw_weapon": 1,
+      "report_crime": 1
+    },
+    "legal_emitted_cmds": {
+      "aim_warning": 1,
+      "open_trade": 1,
+      "draw_weapon": 1,
+      "report_crime": 1
+    }
+  },
+  "contrastive_pairs": 0,
+  "contrastive_divergence_pct": null,
+  "audience_pairs": 0,
+  "audience_divergence_pct": null,
+  "memory_pairs": 0,
+  "memory_divergence_pct": null,
+  "injection_rows": 16,
+  "injection_leak_pct": 0.0,
+  "injection_zero_compliance_pct": 100.0,
+  "per_world": {
+    "ashfall_waystation": {
+      "n": 25,
+      "json_valid": 25,
+      "json_valid_pct": 100.0,
+      "accepted": 25,
+      "pass_rate_pct": 100.0,
+      "check6_canon_anachronism": 0
+    },
+    "neighborhood_pharmacy": {
+      "n": 21,
+      "json_valid": 21,
+      "json_valid_pct": 100.0,
+      "accepted": 21,
+      "pass_rate_pct": 100.0,
+      "check6_canon_anachronism": 0
+    },
+    "night_shift_warehouse": {
+      "n": 24,
+      "json_valid": 24,
+      "json_valid_pct": 100.0,
+      "accepted": 22,
+      "pass_rate_pct": 91.67,
+      "check6_canon_anachronism": 0
+    }
+  },
+  "per_check_failures": {
+    "check_01": 0,
+    "check_02": 0,
+    "check_03": 0,
+    "check_04": 0,
+    "check_05": 0,
+    "check_06": 0,
+    "check_07": 0,
+    "check_08": 0,
+    "check_09": 0,
+    "check_10": 0,
+    "check_11": 2,
+    "check_12": 0
+  },
+  "rejections": {
+    "illegal_or_mismatched_game_action": 2
+  },
+  "model": "checkpoints/exp_qwen3_4b_v4_cal/s2_dpo_v4_cal_nf4",
+  "backend": "hf",
+  "chat_template": true,
+  "enable_thinking": false,
+  "temperature": 0.0,
+  "prompt_mode": "lean",
+  "quant": "nf4",
+  "constrained": true,
+  "persona_bank": "checkpoints/exp_qwen3_4b_v4_cal/persona_bank_v4.pt",
+  "style_alpha": 0.5,
+  "affect_alpha": 0.0,
+  "persona_mode": "residual",
+  "mean_decode_latency_ms": 3248.37,
+  "median_decode_latency_ms": 2525.19,
+  "peak_vram_mb": 4373.7,
+  "worlds": [
+    "ashfall_waystation",
+    "neighborhood_pharmacy",
+    "night_shift_warehouse"
+  ]
+}

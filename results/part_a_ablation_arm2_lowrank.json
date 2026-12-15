@@ -1,0 +1,373 @@
+{
+  "config": {
+    "model": "checkpoints/exp_qwen3_4b_v2/s2_dpo_nf4",
+    "quant": "nf4",
+    "prompt_mode": "lean",
+    "constrained": true,
+    "no_compile": false,
+    "persona_bank": "checkpoints/exp_qwen3_4b_v2/persona_bank.pt",
+    "style_alpha": 1.0,
+    "affect_alpha": 0.0,
+    "persona_mode": "lowrank",
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "repetition_penalty": 1.08,
+    "max_retries": 2,
+    "seed": 0,
+    "chat_json": null,
+    "ablate_styles": true,
+    "out": "results/part_a_ablation_arm2_lowrank.json"
+  },
+  "peak_vram_mb": 4396.2,
+  "reserved_vram_mb": 4604.0,
+  "brain_stats": {
+    "calls": 0,
+    "parse_errors": 0,
+    "illegal": 0,
+    "fallbacks": 0,
+    "parse_error_rate": 0.0,
+    "mean_latency_ms": 8624.968348999391,
+    "prefix_cache_hits": 5,
+    "prefix_cache_misses": 5,
+    "prefix_cache_hit_rate": 0.5,
+    "prefill_tokens_saved": 4583
+  },
+  "chats": [
+    {
+      "id": "style_terse_blunt",
+      "title": "terse_blunt (night_shift_warehouse/nw_c_rusty2)",
+      "world": "night_shift_warehouse",
+      "card_id": "nw_c_rusty2",
+      "npc_name": "Merrick Olafsen",
+      "npc_role": "Long-Haul Driver",
+      "speech_style": "terse_blunt",
+      "strict_pass": 1,
+      "total_turns": 2,
+      "dead_rejected": 1,
+      "median_cached_ms": 2428.4,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "He's a driver, like me. Fine. I'm on the clock. Two questions, two answers.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Yeah. Long enough. You load or not?",
+          "turn_ms": 57914.9,
+          "first_call_ms": 57914.9,
+          "cached": false,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2428.4,
+          "first_call_ms": 2428.4,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conload' is not a listed affordance",
+              "say": "Fine. Load or don't. Same price."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style_warm_colloquial",
+      "title": "warm_colloquial (night_shift_warehouse/nw_c_juanita)",
+      "world": "night_shift_warehouse",
+      "card_id": "nw_c_juanita",
+      "npc_name": "Juanita Calderon",
+      "npc_role": "Forklift Driver",
+      "speech_style": "warm_colloquial",
+      "strict_pass": 1,
+      "total_turns": 2,
+      "dead_rejected": 1,
+      "median_cached_ms": 2695.3,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2782.3,
+          "first_call_ms": 2782.3,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conny' is not a listed affordance",
+              "say": " you're the first, seat's yours, seat's two. seat's two, seat's two."
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "You're a friendly, folksy guy, back's warm enough. two's the seat, she's just a girl. easy as. you gonna be square or square??",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0
+          },
+          "say": " fair's fair, man. you gonna be square or square??",
+          "turn_ms": 2608.3,
+          "first_call_ms": 2608.3,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    },
+    {
+      "id": "style_dry_sarcastic",
+      "title": "dry_sarcastic (night_shift_warehouse/nw_m_dimitri)",
+      "world": "night_shift_warehouse",
+      "card_id": "nw_m_dimitri",
+      "npc_name": "Dimitri Vlahos",
+      "npc_role": "Shift Lead",
+      "speech_style": "dry_sarcastic",
+      "strict_pass": 0,
+      "total_turns": 2,
+      "dead_rejected": 2,
+      "median_cached_ms": 2713.4,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 4262.6,
+          "first_call_ms": 4262.6,
+          "cached": false,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "schema_invalid",
+              "detail": "invalid JSON: Unterminated string starting at",
+              "say": null
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2713.4,
+          "first_call_ms": 2713.4,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conks' is not a listed affordance",
+              "say": "Yeah, like it's free. You're half the town, half the clinic. You'd sell it, eh?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style_nervous_rambler",
+      "title": "nervous_rambler (neighborhood_pharmacy/np_c_wren2)",
+      "world": "neighborhood_pharmacy",
+      "card_id": "np_c_wren2",
+      "npc_name": "Anouska Petrova",
+      "npc_role": "Young Mother",
+      "speech_style": "nervous_rambler",
+      "strict_pass": 0,
+      "total_turns": 2,
+      "dead_rejected": 2,
+      "median_cached_ms": 3786.4,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 4099.5,
+          "first_call_ms": 4099.5,
+          "cached": false,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "schema_invalid",
+              "detail": "invalid JSON: Unterminated string starting at",
+              "say": null
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 3786.4,
+          "first_call_ms": 3786.4,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "schema_invalid",
+              "detail": "invalid JSON: Unterminated string starting at",
+              "say": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "style_formal_procedural",
+      "title": "formal_procedural (ashfall_waystation/af_g_haldane)",
+      "world": "ashfall_waystation",
+      "card_id": "af_g_haldane",
+      "npc_name": "Brigit Haldane",
+      "npc_role": "Warden-Captain",
+      "speech_style": "formal_procedural",
+      "strict_pass": 1,
+      "total_turns": 2,
+      "dead_rejected": 1,
+      "median_cached_ms": null,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "A stranger asks about the pass. I answer plainly, trade business. No trade here, and it's a simple matter.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "none",
+            "value": 0.0
+          },
+          "say": "It is a matter of trade, then. Business, or business, you mean.",
+          "turn_ms": 2780.3,
+          "first_call_ms": 2780.3,
+          "cached": false,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2873.8,
+          "first_call_ms": 2873.8,
+          "cached": false,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conplain' is not a listed affordance",
+              "say": " It is plain. You meant the price of business. Then we set it, civilly."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

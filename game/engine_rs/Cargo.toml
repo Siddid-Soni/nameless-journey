@@ -1,0 +1,13 @@
+[package]
+name = "saltmere-engine"
+version = "0.1.0"
+edition = "2024"
+description = "Native Rust real-time neural NPC game engine for SALTMERE: CURFEW BELL (zero Python at runtime)"
+publish = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+crossbeam-channel = "0.5"
+libc = "0.2"
+crc32fast = "1"

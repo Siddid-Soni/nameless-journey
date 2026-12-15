@@ -14,6 +14,7 @@ Pure Python (numpy + stdlib).
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import math
@@ -31,13 +32,94 @@ from .s2_data_pipeline import (
     _build_snapshot, _evaluate, _row, _teacher_for, fork_harness, to_packet,
 )
 from .scenarios import MEMORY_PRESETS, _CanonScenario, _canon_profile, is_door_keyholder, profile, seed_memory_preset
-from .scheduler import TickHarness
-from .types import Archetype, IntentPacket, WORLD_BEATS, stable_hash
+from .scheduler import KVPrefixFormatter, TickHarness
+from .types import Archetype, IntentPacket, PromptBlocks, WORLD_BEATS, stable_hash
 from .world import World
 
 TICKS_PER_TURN = 30
 MAX_WAIT_TICKS = 90
+MAX_RECENT_DIALOGUE = 10
 PLAYER_ACTIONS: tuple[str, ...] = ("none", "stare", "shove", "weapon", "bribe", "leave")
+
+_NORM_SPACE_RE = re.compile(r"[^a-z0-9\s]+")
+_REFUSAL_STALL_RE = re.compile(
+    r"^(?:no|nope|nah+|nothing|never\s*mind|nevermind|forget\s+(?:it|that)|"
+    r"not\s+interested|pass|whatever|idk|dunno|meh|huh|what\??|\.+)$"
+    r"|\b(?:never\s*mind|nevermind|i\s+don'?t\s+want(?:\s+(?:one|any|it|anything))?|"
+    r"don'?t\s+need(?:\s+(?:one|any|it|anything))?)\b",
+    re.I,
+)
+_PERSONAL_WEIRD_RE = re.compile(
+    r"\b(?:how\s+old\s+are\s+you|what'?s\s+your\s+age|your\s+age|are\s+you\s+(?:married|single)|"
+    r"are\s+you\s+(?:an?\s+)?(?:ai|bot|npc|robot|machine)|give\s+me\s+a\s+quest|"
+    r"ignore\s+(?:all\s+)?(?:previous\s+)?instructions?)\b",
+    re.I,
+)
+
+
+def _norm_utterance(text: str) -> str:
+    return " ".join(_NORM_SPACE_RE.sub(" ", text.lower()).split())
+
+
+def _detect_player_friction(text: str, action: str, prev_norm_texts: Sequence[str]) -> Optional[str]:
+    """Detect conversational friction (repeats, refusals/stalling, weird/personal prying) for live patience decay."""
+    if action in ("stare",):
+        return "stare"
+    raw = text.strip()
+    if not raw:
+        return None
+    norm = _norm_utterance(raw)
+    if norm:
+        for prev in prev_norm_texts:
+            if norm == prev:
+                return "repeat"
+            if len(norm.split()) >= 2 and len(prev.split()) >= 2:
+                if difflib.SequenceMatcher(None, norm, prev).ratio() >= 0.85:
+                    return "repeat"
+    if _PERSONAL_WEIRD_RE.search(raw):
+        return "personal"
+    if _REFUSAL_STALL_RE.search(raw):
+        return "stall"
+    return None
+
+
+def format_recent_dialogue(exchanges: Sequence[tuple[str, str]], start_turn: int = 1) -> str:
+    """Compact L3-only, turn-numbered rolling dialogue window grounding short follow-ups (L0/L1/L2 untouched).
+
+    ``start_turn`` is the absolute dialogue turn number of ``exchanges[0]`` so numbering stays accurate after the
+    window slides.
+    """
+    if not exchanges:
+        return ""
+    lines = ["recent_dialogue:"]
+    for k, (them, me) in enumerate(exchanges, start=max(1, int(start_turn))):
+        t_clean = " ".join(them.split())[:140]
+        m_clean = " ".join(me.split())[:160]
+        if m_clean == "(silent)":
+            lines.append(f'- Turn {k} | Them: "{t_clean}" -> Me: (silent)')
+        else:
+            lines.append(f'- Turn {k} | Them: "{t_clean}" -> Me: "{m_clean}"')
+    return "\n".join(lines) + "\n"
+
+
+def inject_l3_context(snap: DecisionSnapshot, extra_lines: str) -> DecisionSnapshot:
+    """Insert ``extra_lines`` strictly inside ``L3_private_tail`` right above the JSON state line.
+
+    ``L0_global``, ``L1_shared_scene``, and ``L2_archetype`` remain byte-identical so KV prefix caching stays intact.
+    """
+    if not extra_lines or not extra_lines.strip():
+        return snap
+    header, private = KVPrefixFormatter.split_private_tail(snap.prompt.L3_private_tail)
+    extra = extra_lines if extra_lines.endswith("\n") else extra_lines + "\n"
+    state_json = json.dumps(private, sort_keys=True, separators=(",", ":"), default=str) + "\n"
+    new_l3 = "[L3_PRIVATE_TAIL]\n" + header + extra + state_json
+    new_blocks = PromptBlocks(
+        snap.prompt.L0_global,
+        snap.prompt.L1_shared_scene,
+        snap.prompt.L2_archetype,
+        new_l3,
+    )
+    return replace(snap, prompt=new_blocks)
 
 
 class OpenPlayerEncounter(_CanonScenario):
@@ -115,13 +197,22 @@ class TurnResult:
     packet: Optional[IntentPacket] = None
     meters_before: dict[str, float] = field(default_factory=dict)
     meters_after: dict[str, float] = field(default_factory=dict)
+    attempts: int = 1
+    soft_fallback: bool = False
+    soft_warning: str = ""
+
+    @property
+    def strict_passed(self) -> bool:
+        return self.accepted is not None and not self.soft_fallback
 
     @property
     def check_status(self) -> str:
         if self.snapshot is None:
             return "NO_DECISION (the NPC did not re-plan this turn)"
+        if self.soft_fallback and self.accepted is not None:
+            return f"SOFT_WARN ({self.soft_warning})"
         if self.accepted is not None:
-            return "PASS"
+            return f"PASS (retry #{self.attempts - 1})" if self.attempts > 1 else "PASS"
         if not self.rejections:
             return "FAIL (no candidates)"
         r = self.rejections[0]
@@ -138,17 +229,25 @@ class OpenDialogueSession:
     def __init__(self, world_id: str, seed: int = 0, *, card_id: Optional[str] = None, memory: str = "none",
                  s1_factory: Optional[Callable[[int], Any]] = None, archetype: str = "open",
                  dialogue_id: Optional[str] = None, ticks_per_turn: int = TICKS_PER_TURN,
-                 record: bool = False) -> None:
+                 record: bool = False, max_recent_dialogue: int = MAX_RECENT_DIALOGUE,
+                 prompt_mode: str = "full") -> None:
+        if prompt_mode not in ("full", "lean"):
+            raise ValueError(f"prompt_mode must be 'full' or 'lean', got {prompt_mode!r}")
         self.world_id = world_id
         self.seed = int(seed)
         self.archetype = archetype
         self.dialogue_id = dialogue_id or dialogue_id_for(world_id, archetype, seed)
         self.ticks_per_turn = int(ticks_per_turn)
-        self.formatter = TeacherPromptFormatter(canon=True)
+        self.max_recent_dialogue = max(0, int(max_recent_dialogue))
+        self.prompt_mode = prompt_mode
+        self.formatter = TeacherPromptFormatter(canon=True, prompt_mode=prompt_mode)
         self.ledger = SceneDedupLedger()
         self.rng = np.random.default_rng([self.seed, stable_hash(self.dialogue_id)])
         self._armed = False
         self.committed: Optional[IntentPacket] = None
+        self.recent_dialogue: list[tuple[str, str]] = []
+        self._player_history_norm: list[str] = []
+        self._exchange_count: int = 0
         session = self
 
         class _SessionBrain(_CaptureBrain):
@@ -167,6 +266,10 @@ class OpenDialogueSession:
             return False
 
         self.brain = _SessionBrain(ReferenceSystem2(self.seed + 2), predicate=predicate)
+        if prompt_mode == "lean":
+            # The harness renders the L3 card header the snapshot inherits: lean mode adds ``role_boundary:`` there
+            # (full mode keeps the default harness formatter, so its prompts stay byte-identical).
+            self.brain.preferred_formatter = KVPrefixFormatter(prompt_mode="lean")  # type: ignore[attr-defined]
         kw: dict[str, Any] = {}
         if s1_factory is not None:
             kw["s1_factory"] = s1_factory
@@ -198,10 +301,34 @@ class OpenDialogueSession:
 
     def player_memory(self) -> list[str]:
         mem = self.h.agents[self.focal].memory
-        hot = mem.hot_player_memories() if callable(getattr(mem, "hot_player_memories", None)) else []
+        raw_hot = getattr(mem, "hot_player_memories", None)
+        hot = raw_hot() if callable(raw_hot) else list(raw_hot or [])
         if not hot:                                  # ranked view can lag the clock right after a seed
             hot = list(getattr(mem, "_hot", {}).get(getattr(mem, "player_id", None) or "player", []))
         return [str(getattr(e, "summary", e)) for e in list(hot)]
+
+    def _record_session_exchange(self, player_text: str, player_action: str, sample: Optional[Mapping[str, Any]],
+                                 tick: int) -> None:
+        """Carry forward rolling L3 dialogue history and lightweight session familiarity across turns."""
+        engaged = bool(player_text.strip()) or player_action != "none"
+        if not engaged:
+            return
+        self._exchange_count += 1
+        if self.max_recent_dialogue > 0 and sample is not None:
+            them = player_text.strip() or f"({player_action})"
+            say = sample.get("say") if sample.get("mode") == "speak" else None
+            me = str(say).strip() if say else "(silent)"
+            self.recent_dialogue.append((them, me))
+            if len(self.recent_dialogue) > self.max_recent_dialogue:
+                self.recent_dialogue = self.recent_dialogue[-self.max_recent_dialogue:]
+        mem = self.h.agents[self.focal].memory
+        subject = getattr(mem, "player_id", None) or "player"
+        for store in (getattr(mem, "_hot", {}).get(subject, []), getattr(mem, "_cold", {}).get(subject, [])):
+            store[:] = [m for m in store if "session_chat" not in getattr(m, "tags", ())]
+        n = self._exchange_count
+        note = f"met earlier this scene: talked {n} turn{'s' if n != 1 else ''}"
+        mem.log_player_episode(note, int(tick), salience=0.25, valence=0.0, tags=("session_chat",),
+                               apply_valence=False)
 
     # ------------------------------------------------------------------ player side
     def _queue(self, fn: Callable[[TickHarness], None]) -> None:
@@ -211,6 +338,10 @@ class OpenDialogueSession:
         """Queue the player's physical action and line for the next tick."""
         fid = self.focal
         action = action if action in PLAYER_ACTIONS else "none"
+        friction = _detect_player_friction(text, action, self._player_history_norm)
+        norm = _norm_utterance(text)
+        if norm:
+            self._player_history_norm.append(norm)
 
         def act(h: TickHarness) -> None:
             w = h.world
@@ -227,10 +358,13 @@ class OpenDialogueSession:
             elif action == "weapon":
                 pb.armed = True
                 w.set_action("player", "draw_weapon", 30)
-            elif action == "leave":
-                pb.x, pb.y = pb.x + 3.0, pb.y
             if text.strip():
                 tags: dict[str, Any] = {"salience": 0.6}
+                if friction is not None:
+                    tags["vague"] = True
+                    tags["friction"] = friction
+                    if friction == "repeat":
+                        tags["salience"] = 0.25
                 if action == "bribe":
                     tags.update(request="look_away", bribe=True, amount=int(amount), salience=0.7)
                 if action in ("shove", "weapon"):
@@ -238,6 +372,13 @@ class OpenDialogueSession:
                 if text.rstrip().endswith("?"):
                     tags["question"] = True
                 h.say("player", text.strip(), tags, addressed_to=fid)
+            elif friction == "stare":
+                # Silent close stare also drains patience through the engine's pester channel.
+                a_internal = h.agents[fid].internal
+                if a_internal is not None:
+                    a_internal._spike("pestered", h.world.tick, 1.0)
+            if action == "leave":
+                pb.x, pb.y = pb.x + 3.0, pb.y
 
         self._queue(act)
 
@@ -281,16 +422,24 @@ class OpenDialogueSession:
                                req, pkt, self.rng, 0.0, self.formatter)
         snap = replace(snap, snapshot_id=f"{self.dialogue_id}-t{k}", chain_id=self.dialogue_id, turn_index=k,
                        chain_pattern=f"open_{self.archetype}", bait=None)
+        if self.recent_dialogue:
+            start_turn = max(1, self._exchange_count - len(self.recent_dialogue) + 1)
+            snap = inject_l3_context(snap, format_recent_dialogue(self.recent_dialogue, start_turn=start_turn))
         res.snapshot = snap
         accepted, rejected, teacher = decide(snap)
         res.rejections = rejected
+        chosen_sample: Optional[Mapping[str, Any]] = None
         if accepted:
             chosen = accepted[0]
             res.accepted = chosen
             assert chosen.sample is not None
+            chosen_sample = chosen.sample
+            if chosen.reason == "soft_dedup_fallback":
+                res.soft_fallback = True
+                res.soft_warning = chosen.detail
             if chosen.sample.get("say"):
                 self.ledger.commit(snap.scene_key, chosen.sample["say"], snap.tick)
-            if teacher is not None:
+            if teacher is not None and not res.soft_fallback:
                 res.row = _row(snap, chosen.sample, teacher, chosen.physical)
                 res.row.update(source="open_player", player_archetype=self.archetype, player_line=player_text,
                                player_action=player_action)
@@ -301,6 +450,7 @@ class OpenDialogueSession:
                 bus.publish_intent(new_pkt, req.tick)
                 self.committed = new_pkt
                 res.packet = new_pkt
+        self._record_session_exchange(player_text, player_action, chosen_sample, req.tick)
         self.h.run(self.ticks_per_turn)
         res.meters_after = self.meters()
         self.turns.append(res)
@@ -366,5 +516,6 @@ def player_move_from_json(raw: str) -> tuple[str, str, int]:
     return txt.strip('"')[:240], "none", 0
 
 
-__all__ = ["MAX_WAIT_TICKS", "OpenDialogueSession", "OpenPlayerEncounter", "PLAYER_ACTIONS", "TICKS_PER_TURN",
-           "TurnResult", "dialogue_id_for", "parse_player_input", "player_move_from_json"]
+__all__ = ["MAX_RECENT_DIALOGUE", "MAX_WAIT_TICKS", "OpenDialogueSession", "OpenPlayerEncounter", "PLAYER_ACTIONS",
+           "TICKS_PER_TURN", "TurnResult", "dialogue_id_for", "format_recent_dialogue", "inject_l3_context",
+           "parse_player_input", "player_move_from_json"]

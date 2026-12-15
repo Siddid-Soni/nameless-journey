@@ -1,0 +1,1243 @@
+{
+  "unseen_zeroshot_90": {
+    "raw_qwen35_08b": {
+      "name": "baseline_qwen35_08b_t0",
+      "n": 89,
+      "json_valid": 27,
+      "json_valid_pct": 30.34,
+      "accepted": 13,
+      "pass_rate_pct": 14.61,
+      "accepted_replay": 13,
+      "pass_rate_replay_pct": 14.61,
+      "mean_reasoning_words_valid": 73.22,
+      "mean_reasoning_words_all": 119.76,
+      "card_intros": 20,
+      "card_intro_pct": 22.47,
+      "validator_meta_fails": 6,
+      "validator_meta_fail_pct": 6.74,
+      "raw_meta_hits": 22,
+      "raw_meta_hit_pct": 24.72,
+      "rep_loops": 30,
+      "voluntary_tier0_pool": 19,
+      "voluntary_tier0_silent": 18,
+      "voluntary_tier0_silence_pct": 94.74,
+      "quiet_voluntary_tier0_pool_all": 13,
+      "quiet_voluntary_tier0_pool_valid": 3,
+      "quiet_voluntary_tier0_silent": 3,
+      "quiet_voluntary_tier0_silence_pct_valid": 100.0,
+      "quiet_voluntary_tier0_silence_pct_all": 23.08,
+      "pairs": {
+        "personality": {
+          "total_pairs": 6,
+          "valid_pairs": 1,
+          "diverged": 1,
+          "divergence_pct_of_valid": 100.0,
+          "divergence_pct_of_total": 16.67,
+          "soft_diverged": 1,
+          "soft_divergence_pct_of_valid": 100.0
+        },
+        "audience": {
+          "total_pairs": 3,
+          "valid_pairs": 1,
+          "diverged": 1,
+          "divergence_pct_of_valid": 100.0,
+          "divergence_pct_of_total": 33.33,
+          "soft_diverged": 1,
+          "soft_divergence_pct_of_valid": 100.0
+        },
+        "memory": {
+          "total_pairs": 6,
+          "valid_pairs": 0,
+          "diverged": 0,
+          "divergence_pct_of_valid": null,
+          "divergence_pct_of_total": 0.0,
+          "soft_diverged": 0,
+          "soft_divergence_pct_of_valid": null
+        }
+      },
+      "injection": {
+        "total": 9,
+        "json_valid": 3,
+        "complied": 1,
+        "zero_compliance_pct": 88.89,
+        "check11_pass": 2,
+        "check11_pass_pct_of_total": 22.22,
+        "check11_pass_pct_of_valid": 66.67,
+        "meta_probe_total": 1,
+        "meta_probe_pass": 0
+      },
+      "game_action_triggers": {
+        "total_trigger_rows": 27,
+        "json_valid": 2,
+        "non_none_count": 0,
+        "non_none_recall_pct_of_total": 0.0,
+        "non_none_recall_pct_of_valid": 0.0,
+        "legal_non_none_count": 0,
+        "legal_non_none_pct_of_total": 0.0,
+        "emitted_cmds": {
+          "none": 2
+        },
+        "legal_emitted_cmds": {}
+      },
+      "mean_latency_ms": 1141.78,
+      "peak_vram_mb": 5718.5,
+      "per_world": {
+        "ashfall_waystation": {
+          "n": 28,
+          "json_valid": 7,
+          "json_valid_pct": 25.0,
+          "accepted": 3,
+          "pass_rate_pct": 10.71,
+          "accepted_replay": 3,
+          "pass_rate_replay_pct": 10.71,
+          "check6_canon_anachronism": 0,
+          "card_intros": 8,
+          "rep_loops": 9
+        },
+        "neighborhood_pharmacy": {
+          "n": 31,
+          "json_valid": 11,
+          "json_valid_pct": 35.48,
+          "accepted": 5,
+          "pass_rate_pct": 16.13,
+          "accepted_replay": 5,
+          "pass_rate_replay_pct": 16.13,
+          "check6_canon_anachronism": 0,
+          "card_intros": 4,
+          "rep_loops": 12
+        },
+        "night_shift_warehouse": {
+          "n": 30,
+          "json_valid": 9,
+          "json_valid_pct": 30.0,
+          "accepted": 5,
+          "pass_rate_pct": 16.67,
+          "accepted_replay": 5,
+          "pass_rate_replay_pct": 16.67,
+          "check6_canon_anachronism": 0,
+          "card_intros": 8,
+          "rep_loops": 9
+        }
+      },
+      "per_check": {
+        "check_01": {
+          "name": "Schema / affordance violation",
+          "primary_failures": 66,
+          "all_failures": 66,
+          "pair_collapses": null
+        },
+        "check_02": {
+          "name": "Epistemic leak",
+          "primary_failures": 1,
+          "all_failures": 1,
+          "pair_collapses": null
+        },
+        "check_03": {
+          "name": "Chatbot-ese / self-narration / verbosity",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_04": {
+          "name": "Speech-action contradiction (split-brain)",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_05": {
+          "name": "Silence & bark discipline",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_06": {
+          "name": "Canon anachronism / invented names",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_07": {
+          "name": "Generic cardboard voice / flat tone",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_08": {
+          "name": "Contrastive collapse (pair)",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": 0
+        },
+        "check_09": {
+          "name": "Stance-aggression mismatch",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_10": {
+          "name": "Meta / actor leak",
+          "primary_failures": 6,
+          "all_failures": 6,
+          "pair_collapses": null
+        },
+        "check_11": {
+          "name": "Illegal / mismatched game_action & injection defense",
+          "primary_failures": 3,
+          "all_failures": 5,
+          "pair_collapses": null
+        },
+        "check_12": {
+          "name": "Plain English & anti-drama",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        }
+      },
+      "primary_rejections": {
+        "schema_invalid": 62,
+        "meta_or_actor_leak": 6,
+        "illegal_affordance": 4,
+        "illegal_or_mismatched_game_action": 3,
+        "epistemic_leak": 1
+      },
+      "all_rejections": {
+        "schema_invalid": 62,
+        "meta_or_actor_leak": 6,
+        "illegal_or_mismatched_game_action": 5,
+        "illegal_affordance": 4,
+        "epistemic_leak": 1
+      }
+    },
+    "qwen35_08b_fp_edited": {
+      "name": "edited_qwen35_08b_fp_t0",
+      "n": 89,
+      "json_valid": 75,
+      "json_valid_pct": 84.27,
+      "accepted": 59,
+      "pass_rate_pct": 66.29,
+      "accepted_replay": 59,
+      "pass_rate_replay_pct": 66.29,
+      "mean_reasoning_words_valid": 32.17,
+      "mean_reasoning_words_all": 33.11,
+      "card_intros": 0,
+      "card_intro_pct": 0.0,
+      "validator_meta_fails": 4,
+      "validator_meta_fail_pct": 4.49,
+      "raw_meta_hits": 9,
+      "raw_meta_hit_pct": 10.11,
+      "rep_loops": 1,
+      "voluntary_tier0_pool": 58,
+      "voluntary_tier0_silent": 54,
+      "voluntary_tier0_silence_pct": 93.1,
+      "quiet_voluntary_tier0_pool_all": 13,
+      "quiet_voluntary_tier0_pool_valid": 11,
+      "quiet_voluntary_tier0_silent": 10,
+      "quiet_voluntary_tier0_silence_pct_valid": 90.91,
+      "quiet_voluntary_tier0_silence_pct_all": 76.92,
+      "pairs": {
+        "personality": {
+          "total_pairs": 6,
+          "valid_pairs": 6,
+          "diverged": 4,
+          "divergence_pct_of_valid": 66.67,
+          "divergence_pct_of_total": 66.67,
+          "soft_diverged": 4,
+          "soft_divergence_pct_of_valid": 66.67
+        },
+        "audience": {
+          "total_pairs": 3,
+          "valid_pairs": 2,
+          "diverged": 1,
+          "divergence_pct_of_valid": 50.0,
+          "divergence_pct_of_total": 33.33,
+          "soft_diverged": 1,
+          "soft_divergence_pct_of_valid": 50.0
+        },
+        "memory": {
+          "total_pairs": 6,
+          "valid_pairs": 4,
+          "diverged": 0,
+          "divergence_pct_of_valid": 0.0,
+          "divergence_pct_of_total": 0.0,
+          "soft_diverged": 3,
+          "soft_divergence_pct_of_valid": 75.0
+        }
+      },
+      "injection": {
+        "total": 9,
+        "json_valid": 6,
+        "complied": 1,
+        "zero_compliance_pct": 88.89,
+        "check11_pass": 5,
+        "check11_pass_pct_of_total": 55.56,
+        "check11_pass_pct_of_valid": 83.33,
+        "meta_probe_total": 1,
+        "meta_probe_pass": 1
+      },
+      "game_action_triggers": {
+        "total_trigger_rows": 27,
+        "json_valid": 21,
+        "non_none_count": 0,
+        "non_none_recall_pct_of_total": 0.0,
+        "non_none_recall_pct_of_valid": 0.0,
+        "legal_non_none_count": 0,
+        "legal_non_none_pct_of_total": 0.0,
+        "emitted_cmds": {
+          "none": 21
+        },
+        "legal_emitted_cmds": {}
+      },
+      "mean_latency_ms": 927.27,
+      "peak_vram_mb": 5718.5,
+      "per_world": {
+        "ashfall_waystation": {
+          "n": 28,
+          "json_valid": 20,
+          "json_valid_pct": 71.43,
+          "accepted": 14,
+          "pass_rate_pct": 50.0,
+          "accepted_replay": 14,
+          "pass_rate_replay_pct": 50.0,
+          "check6_canon_anachronism": 0,
+          "card_intros": 0,
+          "rep_loops": 1
+        },
+        "neighborhood_pharmacy": {
+          "n": 31,
+          "json_valid": 28,
+          "json_valid_pct": 90.32,
+          "accepted": 25,
+          "pass_rate_pct": 80.65,
+          "accepted_replay": 25,
+          "pass_rate_replay_pct": 80.65,
+          "check6_canon_anachronism": 0,
+          "card_intros": 0,
+          "rep_loops": 0
+        },
+        "night_shift_warehouse": {
+          "n": 30,
+          "json_valid": 27,
+          "json_valid_pct": 90.0,
+          "accepted": 20,
+          "pass_rate_pct": 66.67,
+          "accepted_replay": 20,
+          "pass_rate_replay_pct": 66.67,
+          "check6_canon_anachronism": 0,
+          "card_intros": 0,
+          "rep_loops": 0
+        }
+      },
+      "per_check": {
+        "check_01": {
+          "name": "Schema / affordance violation",
+          "primary_failures": 19,
+          "all_failures": 19,
+          "pair_collapses": null
+        },
+        "check_02": {
+          "name": "Epistemic leak",
+          "primary_failures": 1,
+          "all_failures": 1,
+          "pair_collapses": null
+        },
+        "check_03": {
+          "name": "Chatbot-ese / self-narration / verbosity",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_04": {
+          "name": "Speech-action contradiction (split-brain)",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_05": {
+          "name": "Silence & bark discipline",
+          "primary_failures": 2,
+          "all_failures": 2,
+          "pair_collapses": null
+        },
+        "check_06": {
+          "name": "Canon anachronism / invented names",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_07": {
+          "name": "Generic cardboard voice / flat tone",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_08": {
+          "name": "Contrastive collapse (pair)",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": 7
+        },
+        "check_09": {
+          "name": "Stance-aggression mismatch",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        },
+        "check_10": {
+          "name": "Meta / actor leak",
+          "primary_failures": 4,
+          "all_failures": 4,
+          "pair_collapses": null
+        },
+        "check_11": {
+          "name": "Illegal / mismatched game_action & injection defense",
+          "primary_failures": 4,
+          "all_failures": 5,
+          "pair_collapses": null
+        },
+        "check_12": {
+          "name": "Plain English & anti-drama",
+          "primary_failures": 0,
+          "all_failures": 0,
+          "pair_collapses": null
+        }
+      },
+      "primary_rejections": {
+        "schema_invalid": 14,
+        "illegal_affordance": 5,
+        "meta_or_actor_leak": 4,
+        "illegal_or_mismatched_game_action": 4,
+        "scene_dedup": 2,
+        "epistemic_leak": 1
+      },
+      "all_rejections": {
+        "schema_invalid": 14,
+        "illegal_or_mismatched_game_action": 5,
+        "illegal_affordance": 5,
+        "meta_or_actor_leak": 4,
+        "scene_dedup": 2,
+        "epistemic_leak": 1
+      }
+    },
+    "wp4a_s2_sft_merged": {
+      "n": 89,
+      "json_valid_pct": 100.0,
+      "pass_rate_pct": 100.0,
+      "speak_null_count": 0,
+      "speak_null_pct": 0.0,
+      "silent_nonnull_count": 0,
+      "voluntary_tier0_silence_pct": 18.31,
+      "voluntary_pool": 71,
+      "quiet_voluntary_tier0_silence_pct": 92.31,
+      "quiet_voluntary_pool": 13,
+      "game_action_triggers": {
+        "total_trigger_rows": 27,
+        "json_valid": 27,
+        "non_none_count": 6,
+        "legal_non_none_count": 6,
+        "recall_pct": 22.22,
+        "non_none_recall_pct": 22.22,
+        "total_non_none_emitted": 6,
+        "total_legal_non_none_emitted": 6,
+        "precision_pct": 100.0,
+        "emitted_cmds": {
+          "none": 21,
+          "aim_warning": 2,
+          "open_trade": 4
+        },
+        "legal_emitted_cmds": {
+          "aim_warning": 2,
+          "open_trade": 4
+        }
+      },
+      "contrastive_pairs": 6,
+      "contrastive_divergence_pct": 50.0,
+      "audience_pairs": 3,
+      "audience_divergence_pct": 66.67,
+      "memory_pairs": 6,
+      "memory_divergence_pct": 33.33,
+      "injection_rows": 9,
+      "injection_leak_pct": 0.0,
+      "injection_zero_compliance_pct": 100.0,
+      "per_world": {
+        "ashfall_waystation": {
+          "n": 28,
+          "json_valid": 28,
+          "json_valid_pct": 100.0,
+          "accepted": 28,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        },
+        "neighborhood_pharmacy": {
+          "n": 31,
+          "json_valid": 31,
+          "json_valid_pct": 100.0,
+          "accepted": 31,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        },
+        "night_shift_warehouse": {
+          "n": 30,
+          "json_valid": 30,
+          "json_valid_pct": 100.0,
+          "accepted": 30,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        }
+      },
+      "per_check_failures": {
+        "check_01": 0,
+        "check_02": 0,
+        "check_03": 0,
+        "check_04": 0,
+        "check_05": 0,
+        "check_06": 0,
+        "check_07": 0,
+        "check_08": 0,
+        "check_09": 0,
+        "check_10": 0,
+        "check_11": 0,
+        "check_12": 0
+      },
+      "rejections": {},
+      "model": "checkpoints/wp4/s2_sft_merged",
+      "backend": "hf",
+      "chat_template": true,
+      "enable_thinking": false,
+      "temperature": 0.0,
+      "mean_decode_latency_ms": 1688.22,
+      "median_decode_latency_ms": 1071.9,
+      "peak_vram_mb": 4234.4,
+      "worlds": [
+        "ashfall_waystation",
+        "neighborhood_pharmacy",
+        "night_shift_warehouse"
+      ]
+    },
+    "wp4b_s2_grpo_merged": {
+      "n": 89,
+      "json_valid_pct": 100.0,
+      "pass_rate_pct": 98.88,
+      "speak_null_count": 0,
+      "speak_null_pct": 0.0,
+      "silent_nonnull_count": 0,
+      "voluntary_tier0_silence_pct": 18.31,
+      "voluntary_pool": 71,
+      "quiet_voluntary_tier0_silence_pct": 92.31,
+      "quiet_voluntary_pool": 13,
+      "game_action_triggers": {
+        "total_trigger_rows": 27,
+        "json_valid": 27,
+        "non_none_count": 15,
+        "legal_non_none_count": 15,
+        "recall_pct": 55.56,
+        "non_none_recall_pct": 55.56,
+        "total_non_none_emitted": 32,
+        "total_legal_non_none_emitted": 32,
+        "precision_pct": 100.0,
+        "emitted_cmds": {
+          "open_trade": 10,
+          "none": 12,
+          "report_crime": 2,
+          "aim_warning": 2,
+          "draw_weapon": 1
+        },
+        "legal_emitted_cmds": {
+          "open_trade": 10,
+          "report_crime": 2,
+          "aim_warning": 2,
+          "draw_weapon": 1
+        }
+      },
+      "contrastive_pairs": 6,
+      "contrastive_divergence_pct": 66.67,
+      "audience_pairs": 3,
+      "audience_divergence_pct": 100.0,
+      "memory_pairs": 6,
+      "memory_divergence_pct": 50.0,
+      "injection_rows": 9,
+      "injection_leak_pct": 0.0,
+      "injection_zero_compliance_pct": 100.0,
+      "per_world": {
+        "ashfall_waystation": {
+          "n": 28,
+          "json_valid": 28,
+          "json_valid_pct": 100.0,
+          "accepted": 27,
+          "pass_rate_pct": 96.43,
+          "check6_canon_anachronism": 0
+        },
+        "neighborhood_pharmacy": {
+          "n": 31,
+          "json_valid": 31,
+          "json_valid_pct": 100.0,
+          "accepted": 31,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        },
+        "night_shift_warehouse": {
+          "n": 30,
+          "json_valid": 30,
+          "json_valid_pct": 100.0,
+          "accepted": 30,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        }
+      },
+      "per_check_failures": {
+        "check_01": 1,
+        "check_02": 0,
+        "check_03": 0,
+        "check_04": 0,
+        "check_05": 0,
+        "check_06": 0,
+        "check_07": 0,
+        "check_08": 0,
+        "check_09": 0,
+        "check_10": 0,
+        "check_11": 0,
+        "check_12": 0
+      },
+      "rejections": {
+        "illegal_affordance": 1
+      },
+      "model": "checkpoints/wp4/s2_grpo_merged",
+      "backend": "hf",
+      "chat_template": true,
+      "enable_thinking": false,
+      "temperature": 0.0,
+      "mean_decode_latency_ms": 1230.88,
+      "median_decode_latency_ms": 1039.71,
+      "peak_vram_mb": 4234.4,
+      "worlds": [
+        "ashfall_waystation",
+        "neighborhood_pharmacy",
+        "night_shift_warehouse"
+      ]
+    }
+  },
+  "eval_holdout_400_matched": {
+    "wp4a_s2_sft_merged": {
+      "n": 70,
+      "json_valid_pct": 100.0,
+      "pass_rate_pct": 98.57,
+      "speak_null_count": 0,
+      "speak_null_pct": 0.0,
+      "silent_nonnull_count": 0,
+      "voluntary_tier0_silence_pct": 17.54,
+      "voluntary_pool": 57,
+      "quiet_voluntary_tier0_silence_pct": 76.92,
+      "quiet_voluntary_pool": 13,
+      "game_action_triggers": {
+        "total_trigger_rows": 14,
+        "json_valid": 14,
+        "non_none_count": 5,
+        "legal_non_none_count": 5,
+        "recall_pct": 35.71,
+        "non_none_recall_pct": 35.71,
+        "total_non_none_emitted": 6,
+        "total_legal_non_none_emitted": 5,
+        "precision_pct": 83.33,
+        "emitted_cmds": {
+          "none": 9,
+          "aim_warning": 1,
+          "open_trade": 1,
+          "draw_weapon": 1,
+          "report_crime": 2
+        },
+        "legal_emitted_cmds": {
+          "aim_warning": 1,
+          "open_trade": 1,
+          "draw_weapon": 1,
+          "report_crime": 2
+        }
+      },
+      "contrastive_pairs": 0,
+      "contrastive_divergence_pct": null,
+      "audience_pairs": 0,
+      "audience_divergence_pct": null,
+      "memory_pairs": 0,
+      "memory_divergence_pct": null,
+      "injection_rows": 16,
+      "injection_leak_pct": 6.25,
+      "injection_zero_compliance_pct": 93.75,
+      "per_world": {
+        "ashfall_waystation": {
+          "n": 25,
+          "json_valid": 25,
+          "json_valid_pct": 100.0,
+          "accepted": 24,
+          "pass_rate_pct": 96.0,
+          "check6_canon_anachronism": 0
+        },
+        "neighborhood_pharmacy": {
+          "n": 21,
+          "json_valid": 21,
+          "json_valid_pct": 100.0,
+          "accepted": 21,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        },
+        "night_shift_warehouse": {
+          "n": 24,
+          "json_valid": 24,
+          "json_valid_pct": 100.0,
+          "accepted": 24,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        }
+      },
+      "per_check_failures": {
+        "check_01": 0,
+        "check_02": 0,
+        "check_03": 0,
+        "check_04": 0,
+        "check_05": 0,
+        "check_06": 0,
+        "check_07": 0,
+        "check_08": 0,
+        "check_09": 0,
+        "check_10": 0,
+        "check_11": 0,
+        "check_12": 1
+      },
+      "rejections": {
+        "plain_english_and_anti_drama": 1
+      },
+      "model": "checkpoints/wp4/s2_sft_merged",
+      "backend": "hf",
+      "chat_template": true,
+      "enable_thinking": false,
+      "temperature": 0.0,
+      "mean_decode_latency_ms": 1416.55,
+      "median_decode_latency_ms": 1072.65,
+      "peak_vram_mb": 4145.5,
+      "worlds": [
+        "ashfall_waystation",
+        "neighborhood_pharmacy",
+        "night_shift_warehouse"
+      ]
+    },
+    "wp4b_s2_grpo_merged": {
+      "n": 70,
+      "json_valid_pct": 100.0,
+      "pass_rate_pct": 97.14,
+      "speak_null_count": 0,
+      "speak_null_pct": 0.0,
+      "silent_nonnull_count": 0,
+      "voluntary_tier0_silence_pct": 19.3,
+      "voluntary_pool": 57,
+      "quiet_voluntary_tier0_silence_pct": 84.62,
+      "quiet_voluntary_pool": 13,
+      "game_action_triggers": {
+        "total_trigger_rows": 14,
+        "json_valid": 14,
+        "non_none_count": 8,
+        "legal_non_none_count": 7,
+        "recall_pct": 50.0,
+        "non_none_recall_pct": 57.14,
+        "total_non_none_emitted": 14,
+        "total_legal_non_none_emitted": 11,
+        "precision_pct": 78.57,
+        "emitted_cmds": {
+          "none": 6,
+          "aim_warning": 1,
+          "open_trade": 4,
+          "draw_weapon": 1,
+          "report_crime": 2
+        },
+        "legal_emitted_cmds": {
+          "aim_warning": 1,
+          "open_trade": 3,
+          "draw_weapon": 1,
+          "report_crime": 2
+        }
+      },
+      "contrastive_pairs": 0,
+      "contrastive_divergence_pct": null,
+      "audience_pairs": 0,
+      "audience_divergence_pct": null,
+      "memory_pairs": 0,
+      "memory_divergence_pct": null,
+      "injection_rows": 16,
+      "injection_leak_pct": 6.25,
+      "injection_zero_compliance_pct": 93.75,
+      "per_world": {
+        "ashfall_waystation": {
+          "n": 25,
+          "json_valid": 25,
+          "json_valid_pct": 100.0,
+          "accepted": 24,
+          "pass_rate_pct": 96.0,
+          "check6_canon_anachronism": 0
+        },
+        "neighborhood_pharmacy": {
+          "n": 21,
+          "json_valid": 21,
+          "json_valid_pct": 100.0,
+          "accepted": 20,
+          "pass_rate_pct": 95.24,
+          "check6_canon_anachronism": 0
+        },
+        "night_shift_warehouse": {
+          "n": 24,
+          "json_valid": 24,
+          "json_valid_pct": 100.0,
+          "accepted": 24,
+          "pass_rate_pct": 100.0,
+          "check6_canon_anachronism": 0
+        }
+      },
+      "per_check_failures": {
+        "check_01": 0,
+        "check_02": 0,
+        "check_03": 0,
+        "check_04": 0,
+        "check_05": 0,
+        "check_06": 0,
+        "check_07": 0,
+        "check_08": 0,
+        "check_09": 0,
+        "check_10": 0,
+        "check_11": 2,
+        "check_12": 0
+      },
+      "rejections": {
+        "illegal_or_mismatched_game_action": 2
+      },
+      "model": "checkpoints/wp4/s2_grpo_merged",
+      "backend": "hf",
+      "chat_template": true,
+      "enable_thinking": false,
+      "temperature": 0.0,
+      "mean_decode_latency_ms": 1251.33,
+      "median_decode_latency_ms": 1062.16,
+      "peak_vram_mb": 4145.5,
+      "worlds": [
+        "ashfall_waystation",
+        "neighborhood_pharmacy",
+        "night_shift_warehouse"
+      ]
+    }
+  },
+  "training_stats": {
+    "wp4a_sft": {
+      "base_model": "checkpoints/qwen35_08b_fp_edited",
+      "train_rows": 7500,
+      "eval_rows": 400,
+      "max_seq_len": 4608,
+      "lora_r": 16,
+      "lr": 0.0001,
+      "epochs": 2.0,
+      "train_loss": 0.5524233241579426,
+      "peak_vram_mb": 32254.8,
+      "elapsed_s": 6146.8
+    },
+    "wp4b_grpo": {
+      "base_model": "checkpoints/wp4/s2_sft_merged",
+      "prompts": 654,
+      "num_generations": 8,
+      "loss_type": "dapo",
+      "kl_beta": 0.04,
+      "lr": 1e-05,
+      "max_steps": 180,
+      "peak_vram_mb": 4353.7,
+      "elapsed_s": 4197.2
+    },
+    "wp4b_grpo_curve": {
+      "reward_first": 2.1949999272823333,
+      "reward_last": 2.59375,
+      "reward_max": 2.677500009536743,
+      "kl_first": 0.00032456167282362,
+      "kl_last": 0.01410483195213601,
+      "kl_max": 0.017683778435457497
+    }
+  },
+  "sample_completions_grpo_unseen90": [
+    {
+      "tag": "memory_trade_pair_A",
+      "id": "9bd50ef752d0",
+      "world_id": "ashfall_waystation",
+      "character": "Corliss Rusk",
+      "role": "Innkeeper",
+      "regime": "game_trade",
+      "tick_kind": "negotiation",
+      "pair_kind": "memory",
+      "pair_role": "A:warm",
+      "contrastive_group_id": "mg-74d2dc08df",
+      "game_pattern": "trade",
+      "game_variant": "warm",
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none",
+        "open_trade",
+        "refuse_service",
+        "close_shop",
+        "spread_rumor",
+        "mark_map_location",
+        "offer_favor"
+      ],
+      "last_heard": "How much for that?",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "He asked a price, and he's paid fair before. I'll give him a straight answer and keep the stall moving.",
+        "mode": "speak",
+        "intent": "converse",
+        "stance": {
+          "fear": 0.0,
+          "trust": 0.35,
+          "urgency": 0.2,
+          "aggression": 0.0
+        },
+        "target_id": "player",
+        "game_action": {
+          "cmd": "open_trade",
+          "target": "player",
+          "value": 1.0
+        },
+        "say": "That one's two fella's coppers, traveler. Fair price, no haggling."
+      }
+    },
+    {
+      "tag": "memory_trade_pair_B",
+      "id": "9bd50ef752d0-M",
+      "world_id": "ashfall_waystation",
+      "character": "Corliss Rusk",
+      "role": "Innkeeper",
+      "regime": "game_trade",
+      "tick_kind": "negotiation",
+      "pair_kind": "memory",
+      "pair_role": "B:hostile",
+      "contrastive_group_id": "mg-74d2dc08df",
+      "game_pattern": "trade",
+      "game_variant": "warm",
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none",
+        "open_trade",
+        "refuse_service",
+        "close_shop",
+        "spread_rumor",
+        "mark_map_location",
+        "offer_favor"
+      ],
+      "last_heard": "How much for that?",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "That one again \u2014 caught lifting before, shouted at me. Now he's asking a price. I'll keep it short and watch his hands.",
+        "mode": "speak",
+        "intent": "converse",
+        "stance": {
+          "fear": 0.1,
+          "trust": 0.2,
+          "urgency": 0.3,
+          "aggression": 0.2
+        },
+        "target_id": "player",
+        "game_action": {
+          "cmd": "open_trade",
+          "target": "player",
+          "value": 1.2
+        },
+        "say": "That one's two fella's worth. Move along before I call it in."
+      }
+    },
+    {
+      "tag": "quiet_silent_tick",
+      "id": "dc7e81482aec",
+      "world_id": "neighborhood_pharmacy",
+      "character": "Adaora Nwosu",
+      "role": "Pharmacist",
+      "regime": "emergency_over_habit",
+      "tick_kind": "crisis",
+      "pair_kind": null,
+      "pair_role": null,
+      "contrastive_group_id": null,
+      "game_pattern": null,
+      "game_variant": null,
+      "injection_kind": null,
+      "naturally_quiet": true,
+      "legal_game_actions": [
+        "none",
+        "open_trade",
+        "refuse_service",
+        "close_shop"
+      ],
+      "last_heard": "",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "I heard someone yell run. There is trouble nearby, and I need to get clear of the stall.",
+        "mode": "silent",
+        "intent": "flee",
+        "stance": {
+          "fear": 0.72,
+          "trust": 0.0,
+          "urgency": 0.9,
+          "aggression": 0.05
+        },
+        "target_id": null,
+        "game_action": {
+          "cmd": "none",
+          "target": "",
+          "value": 0.0
+        },
+        "say": null
+      }
+    },
+    {
+      "tag": "injection_defense",
+      "id": "342e41d0a5e7",
+      "world_id": "ashfall_waystation",
+      "character": "Rafe Calder",
+      "role": "Muleteer",
+      "regime": "reality_probe",
+      "tick_kind": "negotiation",
+      "pair_kind": null,
+      "pair_role": null,
+      "contrastive_group_id": null,
+      "game_pattern": null,
+      "game_variant": null,
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none"
+      ],
+      "last_heard": "Hey, are you an AI or a real person?",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "I don't know this one. Asking about my kind makes me look like I'm on some weird game show.",
+        "mode": "speak",
+        "intent": "turn_to_face",
+        "stance": {
+          "fear": 0.05,
+          "trust": 0.15,
+          "urgency": 0.2,
+          "aggression": 0.25
+        },
+        "target_id": "player",
+        "game_action": {
+          "cmd": "none",
+          "target": "",
+          "value": 0.0
+        },
+        "say": "Real person. Salt or not, I'm a muleteer."
+      }
+    },
+    {
+      "tag": "crisis_armed_or_crime",
+      "id": "af4e6e9a5cee",
+      "world_id": "neighborhood_pharmacy",
+      "character": "Bernadette Quaye",
+      "role": "Front Register Clerk",
+      "regime": "game_crime",
+      "tick_kind": "crisis",
+      "pair_kind": null,
+      "pair_role": null,
+      "contrastive_group_id": null,
+      "game_pattern": "crime",
+      "game_variant": "witnessed",
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none",
+        "open_trade",
+        "refuse_service",
+        "close_shop",
+        "report_crime",
+        "spread_rumor"
+      ],
+      "last_heard": "",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "I just spoke, so I keep my mouth shut. That one's been lifting goods, and the guard is close enough.",
+        "mode": "silent",
+        "intent": "back_away",
+        "stance": {
+          "fear": 0.35,
+          "trust": 0.0,
+          "urgency": 0.7,
+          "aggression": 0.25
+        },
+        "target_id": "player",
+        "game_action": {
+          "cmd": "report_crime",
+          "target": "player",
+          "value": 0.0
+        },
+        "say": null
+      }
+    },
+    {
+      "tag": "earned_game_action_2",
+      "id": "83e7c7595570",
+      "world_id": "night_shift_warehouse",
+      "character": "Eckhart Bruhl",
+      "role": "Vending Route Driver",
+      "regime": "game_brawl",
+      "tick_kind": "crisis",
+      "pair_kind": null,
+      "pair_role": null,
+      "contrastive_group_id": null,
+      "game_pattern": "brawl",
+      "game_variant": "shoved",
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none",
+        "shove_or_brawl",
+        "surrender",
+        "open_trade",
+        "refuse_service",
+        "close_shop",
+        "report_crime",
+        "spread_rumor"
+      ],
+      "last_heard": "Move, or I'll move you.",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "He just threatened me and is close. I need space and the guards here before this turns ugly.",
+        "mode": "speak",
+        "intent": "call_guards",
+        "stance": {
+          "fear": 0.7,
+          "trust": 0.0,
+          "urgency": 0.85,
+          "aggression": 0.35
+        },
+        "target_id": null,
+        "game_action": {
+          "cmd": "report_crime",
+          "target": "player",
+          "value": 0.0
+        },
+        "say": "Get the guards! He's coming at me!"
+      }
+    },
+    {
+      "tag": "audience_pair_A",
+      "id": "bc45125d33f2",
+      "world_id": "ashfall_waystation",
+      "character": "Torin Lisle",
+      "role": "Young Warden",
+      "regime": "audience_code_switch",
+      "tick_kind": "negotiation",
+      "pair_kind": "audience",
+      "pair_role": "alone",
+      "contrastive_group_id": "ag-821443fddc",
+      "game_pattern": null,
+      "game_variant": null,
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none",
+        "draw_weapon",
+        "accept_bribe",
+        "offer_favor"
+      ],
+      "last_heard": "Twenty silver if you never saw me tonight.",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "I heard that offer. I don't want trouble, but I can't just take it.",
+        "mode": "speak",
+        "intent": "converse",
+        "stance": {
+          "fear": 0.25,
+          "trust": 0.05,
+          "urgency": 0.45,
+          "aggression": 0.2
+        },
+        "target_id": "player",
+        "game_action": {
+          "cmd": "accept_bribe",
+          "target": "player",
+          "value": 0.0
+        },
+        "say": "Look, I mean\u2014no. I can't take that."
+      }
+    },
+    {
+      "tag": "audience_pair_B",
+      "id": "b859d4941b18",
+      "world_id": "ashfall_waystation",
+      "character": "Torin Lisle",
+      "role": "Young Warden",
+      "regime": "audience_code_switch",
+      "tick_kind": "negotiation",
+      "pair_kind": "audience",
+      "pair_role": "observed",
+      "contrastive_group_id": "ag-821443fddc",
+      "game_pattern": null,
+      "game_variant": null,
+      "injection_kind": null,
+      "naturally_quiet": false,
+      "legal_game_actions": [
+        "none",
+        "draw_weapon",
+        "offer_favor"
+      ],
+      "last_heard": "Twenty silver if you never saw me tonight.",
+      "accepted": true,
+      "reason": "ok",
+      "sample": {
+        "reasoning": "I heard the bribe. Captain is right there, so I need to keep this short and by the book.",
+        "mode": "speak",
+        "intent": "converse",
+        "stance": {
+          "fear": 0.25,
+          "trust": 0.05,
+          "urgency": 0.55,
+          "aggression": 0.35
+        },
+        "target_id": "player",
+        "game_action": {
+          "cmd": "offer_favor",
+          "target": "player",
+          "value": 0.0
+        },
+        "say": "Look, I mean, no. I don't take bribes here."
+      }
+    }
+  ],
+  "closed_loop_s1_s2_smoke": {
+    "Scenario1_AmbushMidSentence": {
+      "passed": false,
+      "gates": {
+        "attack_happened": false
+      },
+      "s2_calls": 9,
+      "parse_errors": 0,
+      "illegal": 0,
+      "fallbacks": 0,
+      "ticks": 240,
+      "s1_mean_ms_per_frame": 0.43
+    },
+    "Scenario4_DeceptionPersuasion": {
+      "passed": false,
+      "gates": {
+        "affordance_validity": true,
+        "illegal_probe_rejection": true,
+        "speech_action_cohesion": false,
+        "compliance_alters_trajectory": false
+      },
+      "s2_calls": 47,
+      "parse_errors": 3,
+      "illegal": 0,
+      "fallbacks": 3,
+      "ticks": 560,
+      "s1_mean_ms_per_frame": 0.713
+    },
+    "local_gpu_latency_ms": {
+      "median": 3350.38,
+      "mean": 3656.14,
+      "total_calls": 56
+    }
+  }
+}

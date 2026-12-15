@@ -1,0 +1,352 @@
+{
+  "config": {
+    "model": "checkpoints/exp_qwen3_4b_v2/s2_dpo_nf4",
+    "quant": "nf4",
+    "prompt_mode": "lean",
+    "constrained": true,
+    "no_compile": false,
+    "persona_bank": "checkpoints/exp_qwen3_4b_v2/persona_bank.pt",
+    "style_alpha": 0.5,
+    "affect_alpha": 0.0,
+    "persona_mode": "residual",
+    "temperature": 0.0,
+    "top_p": 0.9,
+    "repetition_penalty": 1.08,
+    "max_retries": 2,
+    "seed": 0,
+    "chat_json": null,
+    "ablate_styles": true,
+    "out": "results/part_a_ablation_arm1_residual.json"
+  },
+  "peak_vram_mb": 4224.6,
+  "reserved_vram_mb": 4414.0,
+  "brain_stats": {
+    "calls": 0,
+    "parse_errors": 0,
+    "illegal": 0,
+    "fallbacks": 0,
+    "parse_error_rate": 0.0,
+    "mean_latency_ms": 7519.063180299418,
+    "prefix_cache_hits": 6,
+    "prefix_cache_misses": 4,
+    "prefix_cache_hit_rate": 0.6,
+    "prefill_tokens_saved": 5607
+  },
+  "chats": [
+    {
+      "id": "style_terse_blunt",
+      "title": "terse_blunt (night_shift_warehouse/nw_c_rusty2)",
+      "world": "night_shift_warehouse",
+      "card_id": "nw_c_rusty2",
+      "npc_name": "Merrick Olafsen",
+      "npc_role": "Long-Haul Driver",
+      "speech_style": "terse_blunt",
+      "strict_pass": 2,
+      "total_turns": 2,
+      "dead_rejected": 0,
+      "median_cached_ms": 2287.5,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "Stranger asking about my shift. I'm on the clock, manifest's gone, Hollister watching me.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Long shift. Manifest missing.",
+          "turn_ms": 52967.1,
+          "first_call_ms": 52967.1,
+          "cached": false,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "He's needling me. I'm on the clock, manifest's gone, and Hollister's watching. Keep it short.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Thrilled? No. Manifest's missing.",
+          "turn_ms": 2287.5,
+          "first_call_ms": 2287.5,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    },
+    {
+      "id": "style_warm_colloquial",
+      "title": "warm_colloquial (night_shift_warehouse/nw_c_juanita)",
+      "world": "night_shift_warehouse",
+      "card_id": "nw_c_juanita",
+      "npc_name": "Juanita Calderon",
+      "npc_role": "Forklift Driver",
+      "speech_style": "warm_colloquial",
+      "strict_pass": 2,
+      "total_turns": 2,
+      "dead_rejected": 0,
+      "median_cached_ms": 2364.4,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "Just a friendly hello, mijo. I'm on my feet all night and my back's killing me.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Long shift, yeah. Back's sore, but it's been busy.",
+          "turn_ms": 2302.2,
+          "first_call_ms": 2302.2,
+          "cached": true,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "He's just making small talk, no harm. I'm tired but the back's not bad today.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Ha, mijo, that's the thing—someone to talk to makes it bearable.",
+          "turn_ms": 2426.7,
+          "first_call_ms": 2426.7,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    },
+    {
+      "id": "style_dry_sarcastic",
+      "title": "dry_sarcastic (night_shift_warehouse/nw_m_dimitri)",
+      "world": "night_shift_warehouse",
+      "card_id": "nw_m_dimitri",
+      "npc_name": "Dimitri Vlahos",
+      "npc_role": "Shift Lead",
+      "speech_style": "dry_sarcastic",
+      "strict_pass": 2,
+      "total_turns": 2,
+      "dead_rejected": 0,
+      "median_cached_ms": 2477.1,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "Stranger asking about my shift. Odalys is close enough to hear every word, so I keep it thin and dry.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Long enough. We'll see what paperwork you've got.",
+          "turn_ms": 2639.6,
+          "first_call_ms": 2639.6,
+          "cached": false,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "He's needling me, and Odalys is right there watching. I keep it dry and short, no reason to invite a scene.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Thrilled? No. Just tired of the same faces.",
+          "turn_ms": 2477.1,
+          "first_call_ms": 2477.1,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    },
+    {
+      "id": "style_nervous_rambler",
+      "title": "nervous_rambler (neighborhood_pharmacy/np_c_wren2)",
+      "world": "neighborhood_pharmacy",
+      "card_id": "np_c_wren2",
+      "npc_name": "Anouska Petrova",
+      "npc_role": "Young Mother",
+      "speech_style": "nervous_rambler",
+      "strict_pass": 2,
+      "total_turns": 2,
+      "dead_rejected": 0,
+      "median_cached_ms": 2440.1,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "I don't know this person, and I just want to keep an eye on the line. They're just making small talk.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Uh, no, not really. Just waiting my turn.",
+          "turn_ms": 2633.5,
+          "first_call_ms": 2633.5,
+          "cached": false,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "He's just making small talk, but I don't want to miss my turn. I'll answer quick and keep watching the line.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "I mean, yeah, it's not bad. Just... trying to get through.",
+          "turn_ms": 2440.1,
+          "first_call_ms": 2440.1,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    },
+    {
+      "id": "style_formal_procedural",
+      "title": "formal_procedural (ashfall_waystation/af_g_haldane)",
+      "world": "ashfall_waystation",
+      "card_id": "af_g_haldane",
+      "npc_name": "Brigit Haldane",
+      "npc_role": "Warden-Captain",
+      "speech_style": "formal_procedural",
+      "strict_pass": 2,
+      "total_turns": 2,
+      "dead_rejected": 0,
+      "median_cached_ms": 2418.4,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey, long shift?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "A stranger speaking to me on duty. I must keep this post and verify his status before any conversation.",
+          "mode": "speak",
+          "intent": "turn_to_face",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "Hold your position. Show your pass-token at the gate.",
+          "turn_ms": 2598.6,
+          "first_call_ms": 2598.6,
+          "cached": false,
+          "rejections": []
+        },
+        {
+          "turn": 2,
+          "user": "you always look this thrilled to see people?",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "He has not produced a pass-token and is making small talk. I will address him by rank and require the token.",
+          "mode": "speak",
+          "intent": "converse",
+          "target_id": "player",
+          "game_action": {
+            "cmd": "none",
+            "target": "",
+            "value": 0.0
+          },
+          "say": "That is a question of procedure, not conversation. Show your pass-token.",
+          "turn_ms": 2418.4,
+          "first_call_ms": 2418.4,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    }
+  ]
+}

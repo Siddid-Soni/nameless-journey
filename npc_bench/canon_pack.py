@@ -3014,8 +3014,26 @@ class PresentTie:
         return self.tie.kind
 
 
-def render_card_block(card: CharacterCard, faction: Optional[FactionCanon], present: Sequence[PresentTie]) -> str:
-    """Private character card for L3 (static per NPC per episode, so it sits before the dynamic state)."""
+def role_boundary_line(card: CharacterCard) -> str:
+    """World-agnostic ``role_boundary:`` line derived only from the card's archetype and role title."""
+    if card.archetype is Archetype.CIVILIAN:
+        return (f"role_boundary: NOT staff or management here — you are a private citizen/customer/regular "
+                f"({card.role_title}). You do not work here, sell shop stock, quote store prices, or run the place.\n")
+    if card.archetype is Archetype.MERCHANT:
+        return (f"role_boundary: {card.role_title} only — handle only your own goods or service; never act as a "
+                f"guard, guide, or general assistant.\n")
+    if card.archetype is Archetype.GUARD:
+        return (f"role_boundary: {card.role_title} on duty — keep order and handle only your own job; "
+                f"never sell shop goods or act as a tour guide.\n")
+    return f"role_boundary: {card.role_title} only.\n"
+
+
+def render_card_block(card: CharacterCard, faction: Optional[FactionCanon], present: Sequence[PresentTie],
+                      include_role_boundary: bool = False) -> str:
+    """Private character card for L3 (static per NPC per episode, so it sits before the dynamic state).
+
+    ``include_role_boundary=True`` (lean prompt mode) inserts :func:`role_boundary_line` right after ``name:``.
+    """
     fac = f", {faction.faction_name}" if faction is not None else ""
     lean = "duty-bound" if card.polarity > 0 else "self-interested"
     ties = " | ".join(
@@ -3024,6 +3042,7 @@ def render_card_block(card: CharacterCard, faction: Optional[FactionCanon], pres
     return (f"[CHARACTER {card.card_id}]\n"
             f"name: {card.name} | role: {card.role_title}{fac} | rank {card.rank} | leaning: {card.disposition} "
             f"({lean})\n"
+            + (role_boundary_line(card) if include_role_boundary else "") +
             f"speech_style: {card.speech_style} ({SPEECH_STYLE_RULES[card.speech_style]})\n"
             f"voice: {' '.join(card.voice_rules)}{tic}\n"
             f"stake ({card.stake_kind}; show it, never state it): {card.personal_stake}\n"
@@ -3217,5 +3236,5 @@ __all__ = [
     "REDROCK", "RING4", "SALTMERE", "SECTOR9", "SPEECH_STYLES", "SocialTie", "TRAIN_WORLDS", "WORLDS", "WorldCanon",
     "apply_canon_cast", "approx_tokens", "assign_canon_cast", "canon_audit", "forbidden_terms_for", "get_world",
     "list_world_ids", "name_registry", "norm_term", "pick_world", "render_card_block", "render_faction_block",
-    "render_scene_delta", "render_world_block", "resolve_worlds",
+    "render_scene_delta", "render_world_block", "resolve_worlds", "role_boundary_line",
 ]

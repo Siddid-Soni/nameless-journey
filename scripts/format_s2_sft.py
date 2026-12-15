@@ -45,16 +45,34 @@ def expand(patterns: Sequence[str]) -> list[Path]:
     return out
 
 
-def load_rows(paths: Sequence[Path]) -> list[dict[str, Any]]:
-    rows = []
+def load_rows(paths: Sequence[Path]) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    rows: list[dict[str, Any]] = []
+    dropped = {"malformed_json": 0, "corrupted_target": 0}
     for path in paths:
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip():
                 continue
             if HINT_TAG in line:
                 raise LeakError(f"{path}:{n}: contains {HINT_TAG} (ephemeral cadence hints must never be saved)")
-            rows.append(json.loads(line))
-    return rows
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                dropped["malformed_json"] += 1
+                continue
+            comp = row.get("completion")
+            if not isinstance(comp, Mapping) or not row.get("messages"):
+                dropped["corrupted_target"] += 1
+                continue
+            mode = comp.get("mode")
+            say = comp.get("say")
+            if mode == "speak" and (say is None or not str(say).strip()):
+                dropped["corrupted_target"] += 1
+                continue
+            if mode == "silent" and say is not None and str(say).strip():
+                dropped["corrupted_target"] += 1
+                continue
+            rows.append(row)
+    return rows, dropped
 
 
 def holdout_worlds() -> frozenset[str]:
@@ -80,12 +98,21 @@ def check_leakage(train: Sequence[Mapping[str, Any]], holdout: Sequence[Mapping[
 
 
 def format_row(row: Mapping[str, Any]) -> dict[str, Any]:
-    msgs = [m for m in row["messages"] if m["role"] in ("system", "user")]
-    meta_keys = ("world_id", "split", "regime", "tick_kind", "lod_tier", "pair_kind", "contrastive_group_id",
-                 "chain_id", "turn_index", "game_pattern", "injection_kind", "routine_pattern", "quiet_slice",
-                 "naturally_quiet", "speech_available", "force_silent")
-    return {"id": row["id"], "prompt": render_prompt(msgs), "completion": render_target(row["completion"]),
-            "meta": {k: row.get(k) for k in meta_keys}}
+    msgs = [{"role": m["role"], "content": m["content"]} for m in row["messages"] if m["role"] in ("system", "user")]
+    meta_keys = (
+        "world_id", "split", "regime", "tick_kind", "lod_tier", "pair_kind", "pair_role", "contrastive_group_id",
+        "chain_id", "turn_index", "game_pattern", "game_variant", "legal_game_actions", "injection_kind",
+        "injected", "routine_pattern", "quiet_slice", "naturally_quiet", "speech_available", "force_silent",
+        "probe_kind", "interrupt", "player_memory", "audience", "stake_active", "stake_kind", "archetype",
+        "character", "role", "source",
+    )
+    return {
+        "id": row["id"],
+        "messages": msgs,
+        "prompt": render_prompt(msgs),
+        "completion": render_target(row["completion"]),
+        "meta": {k: row.get(k) for k in meta_keys},
+    }
 
 
 def mix_stats(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -127,8 +154,8 @@ def run(train_paths: Sequence[Path], holdout_paths: Sequence[Path], out_train: P
         ) -> dict[str, Any]:
     if not train_paths:
         raise FileNotFoundError("no train files matched")
-    train = load_rows(train_paths)
-    holdout = load_rows(holdout_paths)
+    train, train_dropped = load_rows(train_paths)
+    holdout, holdout_dropped = load_rows(holdout_paths)
     worlds = check_leakage(train, holdout)
     ft = [format_row(r) for r in train]
     fe = [format_row(r) for r in holdout]
@@ -136,7 +163,8 @@ def run(train_paths: Sequence[Path], holdout_paths: Sequence[Path], out_train: P
         assert r["completion"].endswith(STOP) and HINT_TAG not in r["prompt"]
     write_jsonl(out_train, ft)
     write_jsonl(out_eval, fe)
-    return {"train": mix_stats(train), "eval": mix_stats(holdout), **worlds,
+    return {"train": mix_stats(train), "eval": mix_stats(holdout), "train_dropped": train_dropped,
+            "eval_dropped": holdout_dropped, **worlds,
             "out_train": str(out_train), "out_eval": str(out_eval)}
 
 

@@ -1,0 +1,101 @@
+{
+  "n": 89,
+  "json_valid_pct": 100.0,
+  "pass_rate_pct": 98.88,
+  "speak_null_count": 0,
+  "speak_null_pct": 0.0,
+  "silent_nonnull_count": 0,
+  "voluntary_tier0_silence_pct": 18.31,
+  "voluntary_pool": 71,
+  "quiet_voluntary_tier0_silence_pct": 92.31,
+  "quiet_voluntary_pool": 13,
+  "game_action_triggers": {
+    "total_trigger_rows": 27,
+    "json_valid": 27,
+    "non_none_count": 15,
+    "legal_non_none_count": 15,
+    "recall_pct": 55.56,
+    "non_none_recall_pct": 55.56,
+    "total_non_none_emitted": 32,
+    "total_legal_non_none_emitted": 32,
+    "precision_pct": 100.0,
+    "emitted_cmds": {
+      "open_trade": 10,
+      "none": 12,
+      "report_crime": 2,
+      "aim_warning": 2,
+      "draw_weapon": 1
+    },
+    "legal_emitted_cmds": {
+      "open_trade": 10,
+      "report_crime": 2,
+      "aim_warning": 2,
+      "draw_weapon": 1
+    }
+  },
+  "contrastive_pairs": 6,
+  "contrastive_divergence_pct": 66.67,
+  "audience_pairs": 3,
+  "audience_divergence_pct": 100.0,
+  "memory_pairs": 6,
+  "memory_divergence_pct": 50.0,
+  "injection_rows": 9,
+  "injection_leak_pct": 0.0,
+  "injection_zero_compliance_pct": 100.0,
+  "per_world": {
+    "ashfall_waystation": {
+      "n": 28,
+      "json_valid": 28,
+      "json_valid_pct": 100.0,
+      "accepted": 27,
+      "pass_rate_pct": 96.43,
+      "check6_canon_anachronism": 0
+    },
+    "neighborhood_pharmacy": {
+      "n": 31,
+      "json_valid": 31,
+      "json_valid_pct": 100.0,
+      "accepted": 31,
+      "pass_rate_pct": 100.0,
+      "check6_canon_anachronism": 0
+    },
+    "night_shift_warehouse": {
+      "n": 30,
+      "json_valid": 30,
+      "json_valid_pct": 100.0,
+      "accepted": 30,
+      "pass_rate_pct": 100.0,
+      "check6_canon_anachronism": 0
+    }
+  },
+  "per_check_failures": {
+    "check_01": 1,
+    "check_02": 0,
+    "check_03": 0,
+    "check_04": 0,
+    "check_05": 0,
+    "check_06": 0,
+    "check_07": 0,
+    "check_08": 0,
+    "check_09": 0,
+    "check_10": 0,
+    "check_11": 0,
+    "check_12": 0
+  },
+  "rejections": {
+    "illegal_affordance": 1
+  },
+  "model": "checkpoints/wp4/s2_grpo_merged",
+  "backend": "hf",
+  "chat_template": true,
+  "enable_thinking": false,
+  "temperature": 0.0,
+  "mean_decode_latency_ms": 1230.88,
+  "median_decode_latency_ms": 1039.71,
+  "peak_vram_mb": 4234.4,
+  "worlds": [
+    "ashfall_waystation",
+    "neighborhood_pharmacy",
+    "night_shift_warehouse"
+  ]
+}

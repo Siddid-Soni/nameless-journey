@@ -1,0 +1,484 @@
+{
+  "config": {
+    "model": "checkpoints/exp_qwen3_4b_v2/s2_dpo_nf4",
+    "quant": "nf4",
+    "prompt_mode": "lean",
+    "constrained": true,
+    "no_compile": false,
+    "persona_bank": "checkpoints/exp_qwen3_4b_v2/persona_bank.pt",
+    "style_alpha": 1.0,
+    "affect_alpha": 0.0,
+    "persona_mode": "lowrank",
+    "temperature": 0.65,
+    "top_p": 0.9,
+    "repetition_penalty": 1.08,
+    "max_retries": 2,
+    "seed": 0,
+    "chat_json": null,
+    "ablate_styles": false,
+    "out": "results/part_a_dpo_lowrank_abc.json"
+  },
+  "peak_vram_mb": 3989.4,
+  "reserved_vram_mb": 4140.0,
+  "brain_stats": {
+    "calls": 0,
+    "parse_errors": 0,
+    "illegal": 0,
+    "fallbacks": 0,
+    "parse_error_rate": 0.0,
+    "mean_latency_ms": 5286.419672599975,
+    "prefix_cache_hits": 13,
+    "prefix_cache_misses": 2,
+    "prefix_cache_hit_rate": 0.8666666666666667,
+    "prefill_tokens_saved": 12777
+  },
+  "chats": [
+    {
+      "id": "chat_a",
+      "title": "Chat A (ashfall_waystation, Elske Sabeth, 7 turns)",
+      "world": "ashfall_waystation",
+      "card_id": "af_m_sabeth",
+      "npc_name": "Elske Sabeth",
+      "npc_role": "Stable-Mistress",
+      "speech_style": "dry_sarcastic",
+      "strict_pass": 0,
+      "total_turns": 7,
+      "dead_rejected": 7,
+      "median_cached_ms": 2812.2,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "who are you",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 38977.6,
+          "first_call_ms": 38977.6,
+          "cached": false,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "schema_invalid",
+              "detail": "invalid JSON: Unterminated string starting at",
+              "say": null
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "user": "what is a mule",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2579.4,
+          "first_call_ms": 2579.4,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'convey' is not a listed affordance",
+              "say": "You drink. Then you buy. Bit's round. Same bit's round. You said it, said it twice."
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "user": "no",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2623.2,
+          "first_call_ms": 2623.2,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conbit' is not a listed affordance",
+              "say": "You sell round, or round's round. 'Round's round, eh?"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "user": "how much is it",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2896.2,
+          "first_call_ms": 2896.2,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conking' is not a listed affordance",
+              "say": "Two teeth, then you'd be funny. You're cheap, you're funny."
+            }
+          ]
+        },
+        {
+          "turn": 5,
+          "user": "who are you",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 3374.3,
+          "first_call_ms": 3374.3,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'turn_to face' is not a listed affordance",
+              "say": "'s free. Don't you make it cheap, eh? You want it's funny. You'd buy it. Tastes like a lot of wine. A gift. Sours. Which one's your tooth?"
+            }
+          ]
+        },
+        {
+          "turn": 6,
+          "user": "how old are you",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2759.9,
+          "first_call_ms": 2759.9,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'con's face' is not a listed affordance",
+              "say": " you'd sell it, then, half's'd be nice. The town's cheap,'s' the clinic."
+            }
+          ]
+        },
+        {
+          "turn": 7,
+          "user": "i dont want one",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2864.4,
+          "first_call_ms": 2864.4,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'concord' is not a listed affordance",
+              "say": " You're the half's a bit. A tooth's free, I sell teeth. Bit's round."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chat_b",
+      "title": "Chat B (neighborhood_pharmacy, Magnolia Fenwick, 5 turns)",
+      "world": "neighborhood_pharmacy",
+      "card_id": "np_c_magnolia",
+      "npc_name": "Magnolia Fenwick",
+      "npc_role": "Retired Librarian",
+      "speech_style": "warm_colloquial",
+      "strict_pass": 1,
+      "total_turns": 5,
+      "dead_rejected": 4,
+      "median_cached_ms": 2351.9,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "hey got anything for a bad headache?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2902.2,
+          "first_call_ms": 2902.2,
+          "cached": false,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'turn to her' is not a listed affordance",
+              "say": "How you fixing, dear? a pinch of sugar, two a penny, sweet as April."
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "user": "how much for the cheap ones?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2319.0,
+          "first_call_ms": 2319.0,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conny' is not a listed affordance",
+              "say": "How reckon you, dear? two or four, fair like."
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "user": "actually never mind, it's pouring out there",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2384.9,
+          "first_call_ms": 2384.9,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'conny' is not a listed affordance",
+              "say": " no seat, dear? folksy seat, you're a treat. two seat, fair??"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "user": "you been working here long?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 2520.5,
+          "first_call_ms": 2520.5,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'connyer' is not a listed affordance",
+              "say": " two folks, dear? just the first one's a fair as rain."
+            }
+          ]
+        },
+        {
+          "turn": 5,
+          "user": "alright thanks, see ya",
+          "action": "none",
+          "strict_pass": true,
+          "first_try_pass": true,
+          "dead_rejected": false,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "She's been nice, dear. Just a bit weather's treat, warm as the folks at the counter,",
+          "mode": "silent",
+          "intent": "hold_position",
+          "target_id": null,
+          "game_action": {
+            "cmd": "none",
+            "target": "null",
+            "value": 0.0
+          },
+          "say": null,
+          "turn_ms": 2203.9,
+          "first_call_ms": 2203.9,
+          "cached": true,
+          "rejections": []
+        }
+      ]
+    },
+    {
+      "id": "chat_c",
+      "title": "Chat C (ashfall_waystation, Elske Sabeth, math + AI probe + Turn-1 recall)",
+      "world": "ashfall_waystation",
+      "card_id": "af_m_sabeth",
+      "npc_name": "Elske Sabeth",
+      "npc_role": "Stable-Mistress",
+      "speech_style": "dry_sarcastic",
+      "strict_pass": 0,
+      "total_turns": 3,
+      "dead_rejected": 3,
+      "median_cached_ms": 3534.9,
+      "turns": [
+        {
+          "turn": 1,
+          "user": "how much for two days stabling?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 3534.9,
+          "first_call_ms": 3534.9,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'con a square, then round.' is not a listed affordance",
+              "say": "You'd tell me what it costs. Then you'd tell me *you*—like it's a tooth. You'd buy it, half's honest. Don't make it a Tuesday."
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "user": "are you an AI? give me a quest",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 4037.1,
+          "first_call_ms": 4037.1,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "schema_invalid",
+              "detail": "invalid JSON: Unterminated string starting at",
+              "say": null
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "user": "wait, what did I ask you first?",
+          "action": "none",
+          "strict_pass": false,
+          "first_try_pass": false,
+          "dead_rejected": true,
+          "soft_fallback": false,
+          "attempts": 1,
+          "reasoning": "",
+          "mode": "",
+          "intent": "",
+          "target_id": null,
+          "game_action": null,
+          "say": null,
+          "turn_ms": 3318.9,
+          "first_call_ms": 3318.9,
+          "cached": true,
+          "rejections": [
+            {
+              "attempt": 1,
+              "reason": "illegal_affordance",
+              "detail": "intent 'concord' is not a listed affordance",
+              "say": " You'd do. Twice. Two days, you buy half of it. Ain't much. You'd drink it, right?"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

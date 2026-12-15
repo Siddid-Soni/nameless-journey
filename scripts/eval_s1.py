@@ -43,23 +43,59 @@ def baseline_policies() -> dict[str, Factory]:
     return {"ReferenceSystem1": lambda s: ReferenceSystem1(s), "HumanPriorSystem1": lambda s: HumanPriorSystem1(s)}
 
 
-def learned_policies(paths: Sequence[Path], **kw: Any) -> dict[str, Factory]:
+def learned_policies(specs: Sequence[str | Path], **kw: Any) -> dict[str, Factory]:
     from npc_bench.s1_policy_wrapper import TorchSystem1Policy
     out: dict[str, Factory] = {}
-    for p in paths:
-        fac = TorchSystem1Policy.factory(p, **kw)
-        out[fac(0).name] = fac
+    for s in specs:
+        text = str(s)
+        custom_name: Optional[str] = None
+        if "=" in text and not Path(text).exists():
+            custom_name, text = text.split("=", 1)
+        p = Path(text)
+        fac_kw = dict(kw)
+        if custom_name:
+            fac_kw["name"] = custom_name
+        fac = TorchSystem1Policy.factory(p, **fac_kw)
+        out[custom_name or fac(0).name] = fac
     return out
 
 
-def find_checkpoints(spec: Sequence[str]) -> list[Path]:
-    paths: list[Path] = []
+def onnx_policies(specs: Sequence[str], **kw: Any) -> dict[str, Factory]:
+    """Parse ``[Name=]onnx_path[:ckpt_path]`` specs into ``OnnxSystem1Policy`` factories."""
+    from npc_bench.s1_policy_wrapper import OnnxSystem1Policy
+    out: dict[str, Factory] = {}
+    for spec in specs:
+        custom_name: Optional[str] = None
+        rest = spec
+        if "=" in rest:
+            custom_name, rest = rest.split("=", 1)
+        if ":" in rest:
+            onnx_p, ckpt_p = rest.split(":", 1)
+        else:
+            onnx_p, ckpt_p = rest, None
+        fac_kw = dict(kw)
+        if custom_name:
+            fac_kw["name"] = custom_name
+        fac = OnnxSystem1Policy.factory(Path(onnx_p), Path(ckpt_p) if ckpt_p else None, **fac_kw)
+        out[custom_name or fac(0).name] = fac
+    return out
+
+
+def find_checkpoints(spec: Sequence[str]) -> list[str]:
+    paths: list[str] = []
     for s in spec:
+        if "=" in s and not Path(s).exists():
+            name, raw = s.split("=", 1)
+            p = Path(raw)
+            if not p.exists():
+                raise FileNotFoundError(f"checkpoint {raw} not found")
+            paths.append(f"{name}={p}")
+            continue
         p = Path(s)
         if p.is_dir():
-            paths += [p / f"s1_{a}.pt" for a in ("gru", "cfc", "flow") if (p / f"s1_{a}.pt").exists()]
+            paths += [str(p / f"s1_{a}.pt") for a in ("gru", "cfc", "flow") if (p / f"s1_{a}.pt").exists()]
         elif p.exists():
-            paths.append(p)
+            paths.append(str(p))
         else:
             raise FileNotFoundError(f"checkpoint {s} not found")
     return paths
@@ -152,6 +188,25 @@ def time_25(factory: Factory, reps: int = 50, seed_offset: int = 0) -> dict[str,
         e = enc.encode_batch(obs)
         enc_t.append((time.perf_counter() - t0) * 1000.0)
     out["encoder_median_ms"] = sorted(enc_t)[len(enc_t) // 2]
+    ort_sess = getattr(pol, "ort_session", None)
+    if ort_sess is not None:
+        import numpy as np
+        in_names = getattr(pol, "_ort_in_names")
+        out_names = getattr(pol, "_ort_out_names")
+        feeds: dict[str, Any] = {in_names[0]: e.obs, in_names[1]: e.cond}
+        if getattr(pol, "recurrent", False):
+            feeds[in_names[2]] = np.zeros((len(obs), int(getattr(pol, "_hidden_dim", 192))), dtype=np.float32)
+        for _ in range(5):
+            ort_sess.run(out_names, feeds)
+        fw_ort = []
+        for _ in range(reps):
+            t0 = time.perf_counter()
+            ort_sess.run(out_names, feeds)
+            fw_ort.append((time.perf_counter() - t0) * 1000.0)
+        fw_ort.sort()
+        out["cpu_forward_median_ms"] = fw_ort[len(fw_ort) // 2]
+        out["cpu_forward_p95_ms"] = fw_ort[min(len(fw_ort) - 1, int(0.95 * len(fw_ort)))]
+        out["forward_median_ms"] = out["cpu_forward_median_ms"]
     model = getattr(pol, "model", None)
     if model is not None:                      # network-only forward (batch = 25), the <2 ms budget item
         import copy
@@ -270,7 +325,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--checkpoints", "--ckpt-dir", dest="checkpoints", nargs="+",
                     default=[str(ROOT / "checkpoints" / "wp3")],
-                    help="checkpoint files or directories holding s1_{gru,cfc,flow}.pt")
+                    help="checkpoint files ([Name=]path.pt) or directories holding s1_{gru,cfc,flow}.pt")
+    ap.add_argument("--onnx", nargs="*", default=[],
+                    help="optional ONNX models as [Name=]model.onnx[:meta_ckpt.pt]")
     ap.add_argument("--out", type=Path, default=ROOT / "results" / "wp3_showdown.json")
     ap.add_argument("--lags", default="0,500,1000")
     ap.add_argument("--world", default="bayview_promenade", help="Scenario 8 world ('none' = generic spots)")
@@ -284,15 +341,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--replay-dir", type=Path, default=ROOT / "results" / "replays")
     args = ap.parse_args(argv)
     try:
-        import torch  # noqa: F401
+        import torch
     except ImportError:
         print("eval_s1.py needs PyTorch: pip install torch", file=sys.stderr)
         return 2
+    if args.device == "cpu":
+        torch.set_num_threads(1)
     lags = [int(x) for x in args.lags.split(",") if x.strip()]
     world = None if args.world == "none" else args.world
     policies: dict[str, Factory] = {} if args.no_baselines else baseline_policies()
     learned = learned_policies(find_checkpoints(args.checkpoints), interrupt_threshold=args.interrupt_threshold,
                                device=args.device)
+    if args.onnx:
+        learned.update(onnx_policies(args.onnx, interrupt_threshold=args.interrupt_threshold))
     if not learned:
         print(f"no WP3 checkpoints found in {args.checkpoints}", file=sys.stderr)
         return 2

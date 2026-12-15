@@ -9,6 +9,8 @@ __pycache__/
 checkpoints/
 data/
 results/replays/
+third_party/llama_cpp/
+npc_bench/_saltmere_llama.so
 
 # local config (copy of teachers.example.json)
 teachers.json

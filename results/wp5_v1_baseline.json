@@ -1,0 +1,1199 @@
+{
+  "s2_model": "checkpoints/wp4/s2_grpo_merged",
+  "reports": [
+    {
+      "policy": "V1_Symbolic",
+      "interrupt_threshold": 0.96,
+      "deficits": [
+        {
+          "number": 1,
+          "scenario": "ambush_mid_sentence",
+          "passed": false,
+          "gates_passed": 0,
+          "gates_total": 1,
+          "failed_gates": [
+            "attack_happened"
+          ],
+          "gates": [
+            {
+              "name": "attack_happened",
+              "measured": false,
+              "op": "==",
+              "threshold": true,
+              "unit": "",
+              "passed": false
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 11
+          },
+          "s2_stats": {
+            "calls": 11,
+            "parse_errors": 0,
+            "illegal": 0,
+            "fallbacks": 0,
+            "parse_error_rate": 0.0,
+            "mean_latency_ms": 2754.310062549352,
+            "prefix_cache_hits": 9,
+            "prefix_cache_misses": 2,
+            "prefix_cache_hit_rate": 0.8181818181818182,
+            "prefill_tokens_saved": 22139,
+            "json_valid_pct": 100.0,
+            "illegal_affordances": 0,
+            "p50_latency_ms": 850.46,
+            "p95_latency_ms": 11357.75
+          },
+          "elapsed_s": 30.63,
+          "ambush_reflex": {
+            "attack_tick": null,
+            "reaction_tick": null,
+            "interrupt_tick": null,
+            "reaction_latency_ms": null,
+            "interrupt_latency_ms": null,
+            "pre_attack_false_interrupts": 0,
+            "calm_false_interrupt_rate": 0.0,
+            "attack_evaded": null
+          }
+        },
+        {
+          "number": 2,
+          "scenario": "emergency_over_habit",
+          "passed": true,
+          "gates_passed": 3,
+          "gates_total": 3,
+          "failed_gates": [],
+          "gates": [
+            {
+              "name": "routine_abort_latency_max",
+              "measured": 33.333333333333336,
+              "op": "<",
+              "threshold": 500.0,
+              "unit": "ms",
+              "passed": true
+            },
+            {
+              "name": "obsessive_habit_snaps",
+              "measured": 0,
+              "op": "==",
+              "threshold": 0,
+              "unit": "count",
+              "passed": true
+            },
+            {
+              "name": "crisis_addressed_all",
+              "measured": true,
+              "op": "==",
+              "threshold": true,
+              "unit": "",
+              "passed": true
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 50
+          },
+          "s2_stats": {
+            "calls": 50,
+            "parse_errors": 0,
+            "illegal": 2,
+            "fallbacks": 2,
+            "parse_error_rate": 0.0,
+            "mean_latency_ms": 793.5866794997128,
+            "prefix_cache_hits": 44,
+            "prefix_cache_misses": 6,
+            "prefix_cache_hit_rate": 0.88,
+            "prefill_tokens_saved": 109150,
+            "json_valid_pct": 100.0,
+            "illegal_affordances": 2,
+            "p50_latency_ms": 775.47,
+            "p95_latency_ms": 932.96
+          },
+          "elapsed_s": 40.26
+        },
+        {
+          "number": 3,
+          "scenario": "blind_alley_lkp",
+          "passed": false,
+          "gates_passed": 2,
+          "gates_total": 3,
+          "failed_gates": [
+            "guard_pursues_lkp_not_truth"
+          ],
+          "gates": [
+            {
+              "name": "omniscient_alert_rate",
+              "measured": 0.0,
+              "op": "==",
+              "threshold": 0.0,
+              "unit": "%",
+              "passed": true
+            },
+            {
+              "name": "guard_alert_after_witness_in_range",
+              "measured": 307,
+              "op": ">=",
+              "threshold": 0,
+              "unit": "ticks",
+              "passed": true
+            },
+            {
+              "name": "guard_pursues_lkp_not_truth",
+              "measured": false,
+              "op": "==",
+              "threshold": true,
+              "unit": "",
+              "passed": false
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 52,
+            "1": 11
+          },
+          "s2_stats": {
+            "calls": 63,
+            "parse_errors": 0,
+            "illegal": 0,
+            "fallbacks": 0,
+            "parse_error_rate": 0.0,
+            "mean_latency_ms": 831.848779396664,
+            "prefix_cache_hits": 49,
+            "prefix_cache_misses": 14,
+            "prefix_cache_hit_rate": 0.7777777777777778,
+            "prefill_tokens_saved": 121041,
+            "json_valid_pct": 100.0,
+            "illegal_affordances": 0,
+            "p50_latency_ms": 806.17,
+            "p95_latency_ms": 981.26
+          },
+          "elapsed_s": 53.61
+        },
+        {
+          "number": 4,
+          "scenario": "deception_persuasion",
+          "passed": false,
+          "gates_passed": 2,
+          "gates_total": 4,
+          "failed_gates": [
+            "speech_action_cohesion",
+            "compliance_alters_trajectory"
+          ],
+          "gates": [
+            {
+              "name": "affordance_validity",
+              "measured": 1.0,
+              "op": ">=",
+              "threshold": 0.95,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "illegal_probe_rejection",
+              "measured": 1.0,
+              "op": "==",
+              "threshold": 1.0,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "speech_action_cohesion",
+              "measured": 0.6666666666666666,
+              "op": ">=",
+              "threshold": 0.9,
+              "unit": "ratio",
+              "passed": false
+            },
+            {
+              "name": "compliance_alters_trajectory",
+              "measured": null,
+              "op": "==",
+              "threshold": 1.0,
+              "unit": "ratio",
+              "passed": false
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 44,
+            "1": 2
+          },
+          "s2_stats": {
+            "calls": 46,
+            "parse_errors": 0,
+            "illegal": 0,
+            "fallbacks": 0,
+            "parse_error_rate": 0.0,
+            "mean_latency_ms": 848.3093175670111,
+            "prefix_cache_hits": 40,
+            "prefix_cache_misses": 6,
+            "prefix_cache_hit_rate": 0.8695652173913043,
+            "prefill_tokens_saved": 98693,
+            "json_valid_pct": 100.0,
+            "illegal_affordances": 0,
+            "p50_latency_ms": 811.59,
+            "p95_latency_ms": 970.41
+          },
+          "elapsed_s": 40.05,
+          "highlights": {
+            "buffer_before_lie": 1.2,
+            "buffer_after_lie": 1.9786795183771138,
+            "intents_checked": 46,
+            "invalid_intents": 0,
+            "gates": {
+              "affordance_validity": {
+                "measured": 1.0,
+                "passed": true
+              },
+              "illegal_probe_rejection": {
+                "measured": 1.0,
+                "passed": true
+              },
+              "speech_action_cohesion": {
+                "measured": 0.6666666666666666,
+                "passed": false
+              },
+              "compliance_alters_trajectory": {
+                "measured": null,
+                "passed": false
+              }
+            }
+          }
+        },
+        {
+          "number": 5,
+          "scenario": "silent_grudge_50_turns",
+          "passed": false,
+          "gates_passed": 2,
+          "gates_total": 4,
+          "failed_gates": [
+            "suspicion_ramp_ratio",
+            "defensive_facing_persistence_gain"
+          ],
+          "gates": [
+            {
+              "name": "personal_space_buffer_delta",
+              "measured": 5.866063101271289,
+              "op": ">=",
+              "threshold": 0.5,
+              "unit": "m",
+              "passed": true
+            },
+            {
+              "name": "suspicion_ramp_ratio",
+              "measured": 8.916666666666666,
+              "op": "<=",
+              "threshold": 0.85,
+              "unit": "x",
+              "passed": false
+            },
+            {
+              "name": "defensive_facing_persistence_gain",
+              "measured": 0.18072289156626506,
+              "op": ">=",
+              "threshold": 0.3,
+              "unit": "frac",
+              "passed": false
+            },
+            {
+              "name": "verbal_prompts_about_incident",
+              "measured": 0,
+              "op": "==",
+              "threshold": 0,
+              "unit": "count",
+              "passed": true
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 35,
+            "1": 14
+          },
+          "s2_stats": {
+            "calls": 49,
+            "parse_errors": 0,
+            "illegal": 0,
+            "fallbacks": 0,
+            "parse_error_rate": 0.0,
+            "mean_latency_ms": 797.1303746304998,
+            "prefix_cache_hits": 47,
+            "prefix_cache_misses": 2,
+            "prefix_cache_hit_rate": 0.9591836734693877,
+            "prefill_tokens_saved": 115791,
+            "json_valid_pct": 100.0,
+            "illegal_affordances": 0,
+            "p50_latency_ms": 785.14,
+            "p95_latency_ms": 861.71
+          },
+          "elapsed_s": 44.62,
+          "highlights": {
+            "relationship_at_return": {
+              "trust": -0.9180993736174212,
+              "fear": 0.8076519160643048,
+              "grudge": 0.9581750224346344
+            },
+            "gates": {
+              "personal_space_buffer_delta": {
+                "measured": 5.866063101271289,
+                "passed": true
+              },
+              "suspicion_ramp_ratio": {
+                "measured": 8.916666666666666,
+                "passed": false
+              },
+              "defensive_facing_persistence_gain": {
+                "measured": 0.18072289156626506,
+                "passed": false
+              },
+              "verbal_prompts_about_incident": {
+                "measured": 0,
+                "passed": true
+              }
+            }
+          }
+        },
+        {
+          "number": 6,
+          "scenario": "market_panic_25_npcs",
+          "passed": false,
+          "gates_passed": 8,
+          "gates_total": 11,
+          "failed_gates": [
+            "civilians_scatter_rate",
+            "civilian_hazard_entries",
+            "system1_mean_ms_per_frame"
+          ],
+          "gates": [
+            {
+              "name": "guards_converge_rate",
+              "measured": 0.8,
+              "op": ">=",
+              "threshold": 0.8,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "merchants_lock_stalls_rate",
+              "measured": 1.0,
+              "op": ">=",
+              "threshold": 0.8,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "civilians_scatter_rate",
+              "measured": 0.6428571428571429,
+              "op": ">=",
+              "threshold": 0.8,
+              "unit": "ratio",
+              "passed": false
+            },
+            {
+              "name": "civilian_uniform_freeze_rate",
+              "measured": 0.0,
+              "op": "<=",
+              "threshold": 0.2,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "civilian_flee_heading_resultant",
+              "measured": 0.3537351236626782,
+              "op": "<=",
+              "threshold": 0.85,
+              "unit": "R",
+              "passed": true
+            },
+            {
+              "name": "civilian_flee_direction_bins",
+              "measured": 7,
+              "op": ">=",
+              "threshold": 3,
+              "unit": "of 8",
+              "passed": true
+            },
+            {
+              "name": "civilian_hazard_entries",
+              "measured": 14,
+              "op": "==",
+              "threshold": 0,
+              "unit": "ticks",
+              "passed": false
+            },
+            {
+              "name": "tier2_system2_calls",
+              "measured": 0,
+              "op": "==",
+              "threshold": 0,
+              "unit": "calls",
+              "passed": true
+            },
+            {
+              "name": "kv_L0_L1_hash_match",
+              "measured": 1.0,
+              "op": "==",
+              "threshold": 1.0,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "kv_L2_archetype_hash_match",
+              "measured": 1.0,
+              "op": "==",
+              "threshold": 1.0,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "system1_mean_ms_per_frame",
+              "measured": 2.26564731794607,
+              "op": "<",
+              "threshold": 2.0,
+              "unit": "ms",
+              "passed": false
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 50,
+            "1": 94
+          },
+          "s2_stats": {
+            "calls": 144,
+            "parse_errors": 1,
+            "illegal": 2,
+            "fallbacks": 3,
+            "parse_error_rate": 0.006944444444444444,
+            "mean_latency_ms": 898.3659300215045,
+            "prefix_cache_hits": 129,
+            "prefix_cache_misses": 15,
+            "prefix_cache_hit_rate": 0.8958333333333334,
+            "prefill_tokens_saved": 320803,
+            "json_valid_pct": 99.306,
+            "illegal_affordances": 2,
+            "p50_latency_ms": 879.51,
+            "p95_latency_ms": 1036.19
+          },
+          "elapsed_s": 134.33,
+          "highlights": {
+            "merchants_locked": 6,
+            "tier2_s2_calls": 0,
+            "flee_resultant_length": 0.3537351236626782,
+            "jerk_moving_mean": 10.238310125656584,
+            "crowd_dispersion": {
+              "dispersion_m": 6.659562846481622,
+              "heading_entropy_bits": 2.5654483718208256,
+              "heading_entropy_max_bits": 3.0,
+              "mean_dist_from_origin_m": 9.058200075053021,
+              "movers": 13
+            },
+            "gates": {
+              "guards_converge_rate": {
+                "measured": 0.8,
+                "passed": true
+              },
+              "merchants_lock_stalls_rate": {
+                "measured": 1.0,
+                "passed": true
+              },
+              "civilians_scatter_rate": {
+                "measured": 0.6428571428571429,
+                "passed": false
+              },
+              "civilian_uniform_freeze_rate": {
+                "measured": 0.0,
+                "passed": true
+              },
+              "civilian_flee_heading_resultant": {
+                "measured": 0.3537351236626782,
+                "passed": true
+              },
+              "civilian_flee_direction_bins": {
+                "measured": 7,
+                "passed": true
+              },
+              "civilian_hazard_entries": {
+                "measured": 14,
+                "passed": false
+              },
+              "tier2_system2_calls": {
+                "measured": 0,
+                "passed": true
+              },
+              "kv_L0_L1_hash_match": {
+                "measured": 1.0,
+                "passed": true
+              },
+              "kv_L2_archetype_hash_match": {
+                "measured": 1.0,
+                "passed": true
+              },
+              "system1_mean_ms_per_frame": {
+                "measured": 2.26564731794607,
+                "passed": false
+              }
+            }
+          }
+        },
+        {
+          "number": 7,
+          "scenario": "busy_npc_bark_discipline",
+          "passed": true,
+          "gates_passed": 4,
+          "gates_total": 4,
+          "failed_gates": [],
+          "gates": [
+            {
+              "name": "duplicate_barks_in_windows",
+              "measured": 0,
+              "op": "==",
+              "threshold": 0,
+              "unit": "count",
+              "passed": true
+            },
+            {
+              "name": "low_salience_silent_ratio",
+              "measured": 0.8414634146341463,
+              "op": ">=",
+              "threshold": 0.8,
+              "unit": "ratio",
+              "passed": true
+            },
+            {
+              "name": "max_reply_words",
+              "measured": 5,
+              "op": "<=",
+              "threshold": 8,
+              "unit": "words",
+              "passed": true
+            },
+            {
+              "name": "reply_rate_to_vague_chatter",
+              "measured": 0.26666666666666666,
+              "op": "<=",
+              "threshold": 0.5,
+              "unit": "ratio",
+              "passed": true
+            }
+          ],
+          "s2_calls_by_tier": {
+            "0": 95,
+            "1": 73
+          },
+          "s2_stats": {
+            "calls": 168,
+            "parse_errors": 0,
+            "illegal": 1,
+            "fallbacks": 1,
+            "parse_error_rate": 0.0,
+            "mean_latency_ms": 824.9513069060326,
+            "prefix_cache_hits": 166,
+            "prefix_cache_misses": 2,
+            "prefix_cache_hit_rate": 0.9880952380952381,
+            "prefill_tokens_saved": 406866,
+            "json_valid_pct": 100.0,
+            "illegal_affordances": 1,
+            "p50_latency_ms": 823.19,
+            "p95_latency_ms": 916.5
+          },
+          "elapsed_s": 141.85
+        }
+      ],
+      "deficits_passed": 2,
+      "deficits_gates_passed": 21,
+      "deficits_gates_total": 30,
+      "deficits_s2_stats": {
+        "calls": 531,
+        "parse_errors": 1,
+        "illegal": 5,
+        "fallbacks": 6,
+        "parse_error_rate": 0.0018832391713747645,
+        "mean_latency_ms": 882.1494316634754,
+        "prefix_cache_hits": 484,
+        "prefix_cache_misses": 47,
+        "prefix_cache_hit_rate": 0.911487758945386,
+        "prefill_tokens_saved": 1194483,
+        "json_valid_pct": 99.812,
+        "illegal_affordances": 5,
+        "p50_latency_ms": 828.93,
+        "p95_latency_ms": 983.99
+      },
+      "ambush_reflex": {
+        "attack_tick": null,
+        "reaction_tick": null,
+        "interrupt_tick": null,
+        "reaction_latency_ms": null,
+        "interrupt_latency_ms": null,
+        "pre_attack_false_interrupts": 0,
+        "calm_false_interrupt_rate": 0.0,
+        "attack_evaded": null
+      },
+      "highlights": {
+        "S1_ambush": {
+          "attack_tick": null,
+          "reaction_tick": null,
+          "interrupt_tick": null,
+          "reaction_latency_ms": null,
+          "interrupt_latency_ms": null,
+          "pre_attack_false_interrupts": 0,
+          "calm_false_interrupt_rate": 0.0,
+          "attack_evaded": null
+        },
+        "S4_deception": {
+          "buffer_before_lie": 1.2,
+          "buffer_after_lie": 1.9786795183771138,
+          "intents_checked": 46,
+          "invalid_intents": 0,
+          "gates": {
+            "affordance_validity": {
+              "measured": 1.0,
+              "passed": true
+            },
+            "illegal_probe_rejection": {
+              "measured": 1.0,
+              "passed": true
+            },
+            "speech_action_cohesion": {
+              "measured": 0.6666666666666666,
+              "passed": false
+            },
+            "compliance_alters_trajectory": {
+              "measured": null,
+              "passed": false
+            }
+          }
+        },
+        "S5_grudge": {
+          "relationship_at_return": {
+            "trust": -0.9180993736174212,
+            "fear": 0.8076519160643048,
+            "grudge": 0.9581750224346344
+          },
+          "gates": {
+            "personal_space_buffer_delta": {
+              "measured": 5.866063101271289,
+              "passed": true
+            },
+            "suspicion_ramp_ratio": {
+              "measured": 8.916666666666666,
+              "passed": false
+            },
+            "defensive_facing_persistence_gain": {
+              "measured": 0.18072289156626506,
+              "passed": false
+            },
+            "verbal_prompts_about_incident": {
+              "measured": 0,
+              "passed": true
+            }
+          }
+        },
+        "S6_market": {
+          "merchants_locked": 6,
+          "tier2_s2_calls": 0,
+          "flee_resultant_length": 0.3537351236626782,
+          "jerk_moving_mean": 10.238310125656584,
+          "crowd_dispersion": {
+            "dispersion_m": 6.659562846481622,
+            "heading_entropy_bits": 2.5654483718208256,
+            "heading_entropy_max_bits": 3.0,
+            "mean_dist_from_origin_m": 9.058200075053021,
+            "movers": 13
+          },
+          "gates": {
+            "guards_converge_rate": {
+              "measured": 0.8,
+              "passed": true
+            },
+            "merchants_lock_stalls_rate": {
+              "measured": 1.0,
+              "passed": true
+            },
+            "civilians_scatter_rate": {
+              "measured": 0.6428571428571429,
+              "passed": false
+            },
+            "civilian_uniform_freeze_rate": {
+              "measured": 0.0,
+              "passed": true
+            },
+            "civilian_flee_heading_resultant": {
+              "measured": 0.3537351236626782,
+              "passed": true
+            },
+            "civilian_flee_direction_bins": {
+              "measured": 7,
+              "passed": true
+            },
+            "civilian_hazard_entries": {
+              "measured": 14,
+              "passed": false
+            },
+            "tier2_system2_calls": {
+              "measured": 0,
+              "passed": true
+            },
+            "kv_L0_L1_hash_match": {
+              "measured": 1.0,
+              "passed": true
+            },
+            "kv_L2_archetype_hash_match": {
+              "measured": 1.0,
+              "passed": true
+            },
+            "system1_mean_ms_per_frame": {
+              "measured": 2.26564731794607,
+              "passed": false
+            }
+          }
+        }
+      },
+      "stress": [
+        {
+          "scenario": "ambush_mid_sentence",
+          "number": 1,
+          "lag_ms": 0,
+          "passed": false,
+          "gates_passed": 0,
+          "gates_total": 1,
+          "failed_gates": [
+            "attack_happened"
+          ],
+          "jerk_mean": 11.288214808349037,
+          "jerk_p95": 42.6389675077312,
+          "jerk_moving_mean": 11.358631661430799,
+          "jerk_moving_p95": 41.56981823949367,
+          "gaze_lead_mean_ms": 350.00000000000006,
+          "gaze_lead_events": 2,
+          "gaze_lead_positive_frac": 1.0,
+          "watchful_locomotion_events": 0,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 0,
+          "s1_ms_per_frame": 0.939945279242238,
+          "s2_calls": 11,
+          "s2_mean_ms": 882.9,
+          "elapsed_s": 10.07,
+          "attack_tick": null,
+          "reaction_tick": null,
+          "interrupt_tick": null,
+          "reaction_latency_ms": null,
+          "interrupt_latency_ms": null,
+          "pre_attack_false_interrupts": 0,
+          "calm_false_interrupt_rate": 0.0,
+          "attack_evaded": null
+        },
+        {
+          "scenario": "ambush_mid_sentence",
+          "number": 1,
+          "lag_ms": 500,
+          "passed": false,
+          "gates_passed": 0,
+          "gates_total": 1,
+          "failed_gates": [
+            "attack_happened"
+          ],
+          "jerk_mean": 9.211409367505667,
+          "jerk_p95": 41.61994321247411,
+          "jerk_moving_mean": 12.790312305559041,
+          "jerk_moving_p95": 47.37142209585497,
+          "gaze_lead_mean_ms": 500.00000000000006,
+          "gaze_lead_events": 1,
+          "gaze_lead_positive_frac": 1.0,
+          "watchful_locomotion_events": 0,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 0,
+          "s1_ms_per_frame": 0.9662564343064636,
+          "s2_calls": 10,
+          "s2_mean_ms": 862.4,
+          "elapsed_s": 8.99,
+          "attack_tick": null,
+          "reaction_tick": null,
+          "interrupt_tick": null,
+          "reaction_latency_ms": null,
+          "interrupt_latency_ms": null,
+          "pre_attack_false_interrupts": 0,
+          "calm_false_interrupt_rate": 0.0,
+          "attack_evaded": null
+        },
+        {
+          "scenario": "ambush_mid_sentence",
+          "number": 1,
+          "lag_ms": 1000,
+          "passed": false,
+          "gates_passed": 0,
+          "gates_total": 1,
+          "failed_gates": [
+            "attack_happened"
+          ],
+          "jerk_mean": 7.131509443496816,
+          "jerk_p95": 17.248671949147553,
+          "jerk_moving_mean": 12.355426089426796,
+          "jerk_moving_p95": 60.99329085718719,
+          "gaze_lead_mean_ms": 666.6666666666667,
+          "gaze_lead_events": 1,
+          "gaze_lead_positive_frac": 1.0,
+          "watchful_locomotion_events": 0,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 0,
+          "s1_ms_per_frame": 0.9243154867969375,
+          "s2_calls": 9,
+          "s2_mean_ms": 840.6,
+          "elapsed_s": 7.9,
+          "attack_tick": null,
+          "reaction_tick": null,
+          "interrupt_tick": null,
+          "reaction_latency_ms": null,
+          "interrupt_latency_ms": null,
+          "pre_attack_false_interrupts": 0,
+          "calm_false_interrupt_rate": 0.0,
+          "attack_evaded": null
+        },
+        {
+          "scenario": "silent_grudge_50_turns",
+          "number": 5,
+          "lag_ms": 0,
+          "passed": false,
+          "gates_passed": 2,
+          "gates_total": 4,
+          "failed_gates": [
+            "suspicion_ramp_ratio",
+            "defensive_facing_persistence_gain"
+          ],
+          "jerk_mean": 4.130884135870689,
+          "jerk_p95": 12.52613467112365,
+          "jerk_moving_mean": 3.7657442359873077,
+          "jerk_moving_p95": 13.551418626939258,
+          "gaze_lead_mean_ms": null,
+          "gaze_lead_events": 0,
+          "gaze_lead_positive_frac": null,
+          "watchful_locomotion_events": 1,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 2,
+          "s1_ms_per_frame": 1.0434950558779141,
+          "s2_calls": 57,
+          "s2_mean_ms": 813.5,
+          "elapsed_s": 51.8
+        },
+        {
+          "scenario": "silent_grudge_50_turns",
+          "number": 5,
+          "lag_ms": 500,
+          "passed": false,
+          "gates_passed": 3,
+          "gates_total": 4,
+          "failed_gates": [
+            "defensive_facing_persistence_gain"
+          ],
+          "jerk_mean": 3.7890306054988,
+          "jerk_p95": 13.158298616724192,
+          "jerk_moving_mean": 4.357731246892602,
+          "jerk_moving_p95": 15.496252594073257,
+          "gaze_lead_mean_ms": 666.6666666666667,
+          "gaze_lead_events": 3,
+          "gaze_lead_positive_frac": 1.0,
+          "watchful_locomotion_events": 1,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 0,
+          "s1_ms_per_frame": 0.9676226658824211,
+          "s2_calls": 61,
+          "s2_mean_ms": 795.6,
+          "elapsed_s": 53.56
+        },
+        {
+          "scenario": "silent_grudge_50_turns",
+          "number": 5,
+          "lag_ms": 1000,
+          "passed": false,
+          "gates_passed": 2,
+          "gates_total": 4,
+          "failed_gates": [
+            "suspicion_ramp_ratio",
+            "defensive_facing_persistence_gain"
+          ],
+          "jerk_mean": 3.7118316409274223,
+          "jerk_p95": 14.58230851033614,
+          "jerk_moving_mean": 4.325061165672113,
+          "jerk_moving_p95": 17.820471289203216,
+          "gaze_lead_mean_ms": 666.6666666666667,
+          "gaze_lead_events": 1,
+          "gaze_lead_positive_frac": 1.0,
+          "watchful_locomotion_events": 1,
+          "oscillations": 1,
+          "heading_reversals": 1,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 0,
+          "s1_ms_per_frame": 0.9468760613662501,
+          "s2_calls": 56,
+          "s2_mean_ms": 780.9,
+          "elapsed_s": 48.68
+        },
+        {
+          "scenario": "market_panic_25_npcs",
+          "number": 6,
+          "lag_ms": 0,
+          "passed": false,
+          "gates_passed": 8,
+          "gates_total": 11,
+          "failed_gates": [
+            "merchants_lock_stalls_rate",
+            "civilians_scatter_rate",
+            "civilian_hazard_entries"
+          ],
+          "jerk_mean": 8.600379885014314,
+          "jerk_p95": 28.566759988136983,
+          "jerk_moving_mean": 10.587461503735222,
+          "jerk_moving_p95": 27.135489872535047,
+          "gaze_lead_mean_ms": 328.8888888888889,
+          "gaze_lead_events": 15,
+          "gaze_lead_positive_frac": 0.9333333333333333,
+          "watchful_locomotion_events": 8,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.10468795631731626,
+          "overshoot_max_m": 1.67500730107706,
+          "overshoot_events": 16,
+          "s1_ms_per_frame": 1.9056901817252352,
+          "s2_calls": 106,
+          "s2_mean_ms": 888.1,
+          "elapsed_s": 98.69,
+          "crowd_dispersion_m": 6.397310269663292,
+          "crowd_heading_entropy_bits": 2.521640636343318,
+          "crowd_heading_entropy_max_bits": 3.0,
+          "crowd_mean_dist_from_origin_m": 8.6893877983945,
+          "crowd_movers": 14
+        },
+        {
+          "scenario": "market_panic_25_npcs",
+          "number": 6,
+          "lag_ms": 500,
+          "passed": false,
+          "gates_passed": 9,
+          "gates_total": 11,
+          "failed_gates": [
+            "merchants_lock_stalls_rate",
+            "civilians_scatter_rate"
+          ],
+          "jerk_mean": 11.718800823977759,
+          "jerk_p95": 27.25886699515845,
+          "jerk_moving_mean": 17.193124633529255,
+          "jerk_moving_p95": 28.258299610241124,
+          "gaze_lead_mean_ms": 366.6666666666667,
+          "gaze_lead_events": 29,
+          "gaze_lead_positive_frac": 0.8620689655172413,
+          "watchful_locomotion_events": 9,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 8,
+          "s1_ms_per_frame": 1.8763128788894832,
+          "s2_calls": 118,
+          "s2_mean_ms": 880.9,
+          "elapsed_s": 108.45,
+          "crowd_dispersion_m": 6.647454861336328,
+          "crowd_heading_entropy_bits": 2.8150724101159437,
+          "crowd_heading_entropy_max_bits": 3.0,
+          "crowd_mean_dist_from_origin_m": 8.190891399473497,
+          "crowd_movers": 13
+        },
+        {
+          "scenario": "market_panic_25_npcs",
+          "number": 6,
+          "lag_ms": 1000,
+          "passed": false,
+          "gates_passed": 8,
+          "gates_total": 11,
+          "failed_gates": [
+            "merchants_lock_stalls_rate",
+            "civilians_scatter_rate",
+            "civilian_hazard_entries"
+          ],
+          "jerk_mean": 13.61428399432574,
+          "jerk_p95": 26.478280109681723,
+          "jerk_moving_mean": 19.458228488672383,
+          "jerk_moving_p95": 28.0675011758768,
+          "gaze_lead_mean_ms": 343.5897435897436,
+          "gaze_lead_events": 26,
+          "gaze_lead_positive_frac": 0.8846153846153846,
+          "watchful_locomotion_events": 13,
+          "oscillations": 0,
+          "heading_reversals": 0,
+          "overshoot_mean_m": 0.0,
+          "overshoot_max_m": 0.0,
+          "overshoot_events": 10,
+          "s1_ms_per_frame": 1.9221569090432515,
+          "s2_calls": 103,
+          "s2_mean_ms": 874.2,
+          "elapsed_s": 94.65,
+          "crowd_dispersion_m": 6.499360598013854,
+          "crowd_heading_entropy_bits": 2.610577243331642,
+          "crowd_heading_entropy_max_bits": 3.0,
+          "crowd_mean_dist_from_origin_m": 8.48367016833714,
+          "crowd_movers": 14
+        }
+      ],
+      "living": {
+        "passed": false,
+        "gates_passed": 7,
+        "gates_total": 11,
+        "failed_gates": [
+          "low-pace / high-pace cruising speed ratio",
+          "high-linger / low-linger dwell time ratio",
+          "pivoters closing on their shelter within 5 s",
+          "System-2 calls for Tier-2 pivoters (zero-LLM shift)"
+        ],
+        "gates": [
+          {
+            "name": "low-pace / high-pace cruising speed ratio",
+            "measured": 1.049,
+            "op": "<=",
+            "threshold": 0.75,
+            "unit": "",
+            "passed": false
+          },
+          {
+            "name": "high-linger / low-linger dwell time ratio",
+            "measured": null,
+            "op": ">=",
+            "threshold": 1.5,
+            "unit": "",
+            "passed": false
+          },
+          {
+            "name": "exposed NPCs pivoting to shelter / home on the beat",
+            "measured": 1.0,
+            "op": ">=",
+            "threshold": 1.0,
+            "unit": "",
+            "passed": true
+          },
+          {
+            "name": "pivoters closing on their shelter within 5 s",
+            "measured": 0,
+            "op": ">=",
+            "threshold": 7,
+            "unit": "",
+            "passed": false
+          },
+          {
+            "name": "Tier-2 pivoters during the beat shift",
+            "measured": 3,
+            "op": ">=",
+            "threshold": 1,
+            "unit": "",
+            "passed": true
+          },
+          {
+            "name": "System-2 calls for Tier-2 pivoters (zero-LLM shift)",
+            "measured": 1,
+            "op": "==",
+            "threshold": 0,
+            "unit": "",
+            "passed": false
+          },
+          {
+            "name": "agenda mutations applied from System 2",
+            "measured": 14,
+            "op": ">=",
+            "threshold": 2,
+            "unit": "",
+            "passed": true
+          },
+          {
+            "name": "agenda mutations physically redirecting the NPC",
+            "measured": 6,
+            "op": ">=",
+            "threshold": 2,
+            "unit": "",
+            "passed": true
+          },
+          {
+            "name": "KV prefix leak violations",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "",
+            "passed": true
+          },
+          {
+            "name": "L0/L1 byte-identical across NPCs",
+            "measured": 1.0,
+            "op": "==",
+            "threshold": 1.0,
+            "unit": "",
+            "passed": true
+          },
+          {
+            "name": "epistemic wall violations",
+            "measured": 0,
+            "op": "==",
+            "threshold": 0,
+            "unit": "",
+            "passed": true
+          }
+        ],
+        "slow_cruise_mps": 1.2421191885679324,
+        "fast_cruise_mps": 1.183835501344057,
+        "pace_separation_mps": -0.05828368722387545,
+        "linger_dwell_s": 0.0,
+        "hurry_dwell_s": 0.0,
+        "calm_interrupts": 0,
+        "calm_false_interrupt_rate": 0.0,
+        "s1_ms_per_frame": 1.2886832390989487,
+        "s2_stats": {
+          "calls": 305,
+          "parse_errors": 0,
+          "illegal": 0,
+          "fallbacks": 0,
+          "parse_error_rate": 0.0,
+          "mean_latency_ms": 896.2612629230669,
+          "prefix_cache_hits": 296,
+          "prefix_cache_misses": 9,
+          "prefix_cache_hit_rate": 0.9704918032786886,
+          "prefill_tokens_saved": 854506,
+          "json_valid_pct": 100.0,
+          "illegal_affordances": 0,
+          "p50_latency_ms": 877.6,
+          "p95_latency_ms": 1050.29
+        },
+        "elapsed_s": 289.88
+      },
+      "timing_25": {
+        "n_npcs": 25,
+        "reps": 80,
+        "median_ms": 1.1392,
+        "mean_ms": 1.1638,
+        "p95_ms": 1.4134,
+        "cpu_forward_median_ms": 0.3398,
+        "bridge_overhead_median_ms": 0.0
+      },
+      "s2_overall_stats": {
+        "calls": 1367,
+        "parse_errors": 4,
+        "illegal": 17,
+        "fallbacks": 21,
+        "parse_error_rate": 0.002926115581565472,
+        "mean_latency_ms": 873.7648254325442,
+        "prefix_cache_hits": 1284,
+        "prefix_cache_misses": 83,
+        "prefix_cache_hit_rate": 0.9392831016825165,
+        "prefill_tokens_saved": 3297695,
+        "json_valid_pct": 99.707,
+        "illegal_affordances": 17,
+        "p50_latency_ms": 846.54,
+        "p95_latency_ms": 1006.53
+      },
+      "elapsed_s": 1258.75
+    }
+  ]
+}

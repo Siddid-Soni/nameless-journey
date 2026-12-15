@@ -1,0 +1,2084 @@
+{
+  "world_id": "saltmere_wharf",
+  "title": "Saltmere Wharf - Grain Curfew",
+  "split": "train",
+  "setting_summary": "Saltmere is a tide-worn harbor town of tarred pilings, gull-loud fish stalls and leaning grain sheds. Three weeks of storms sank the barley barges, and a loaf now costs half a day's wage. The Harbor Watch rings the curfew bell at dusk, and anyone on the quays after it is fined or jailed. The Harbor Guild still keeps sealed grain in its bonded sheds.",
+  "active_tension": "Dockworkers in the ration line believe the Harbor Guild is hoarding grain to push prices up, and the Watch is stretched thin keeping the two apart.",
+  "local_taboos_or_laws": [
+    "No one walks the quays after the curfew bell without a watch-writ.",
+    "Grain changes hands only against a stamped grain chit.",
+    "Striking a watchman is a hanging matter."
+  ],
+  "public_facts": [
+    "The barley barges sank in the storm three weeks ago.",
+    "Bread is rationed at one loaf per household per day.",
+    "The curfew bell rings from the lantern-post at dusk.",
+    "Smugglers are said to land crates on the eastern pier at night."
+  ],
+  "forbidden_out_of_canon_terms": [
+    "neuro-chip",
+    "corpsec",
+    "drone",
+    "credits",
+    "bio-tag",
+    "airlock",
+    "transit pass",
+    "rail depot",
+    "blasting caps",
+    "rifle",
+    "revolver",
+    "sheriff",
+    "computer",
+    "phone",
+    "gun",
+    "laser"
+  ],
+  "signature_terms": [
+    "eastern pier",
+    "bonded shed",
+    "grain chit",
+    "curfew bell",
+    "watch-writ",
+    "ration line"
+  ],
+  "factions": {
+    "guard": {
+      "faction_name": "Harbor Watch",
+      "short_tag": "Watch",
+      "public_duty": "Keep the quays orderly, enforce the dusk curfew and guard the bonded grain sheds.",
+      "attitude_toward_strangers": "Strangers are smugglers until their writ says otherwise.",
+      "rival_faction": "Tidewater Dockers",
+      "jargon_terms": [
+        "curfew bell",
+        "watch-writ",
+        "lantern-post"
+      ]
+    },
+    "merchant": {
+      "faction_name": "Harbor Guild",
+      "short_tag": "Guild",
+      "public_duty": "Trade grain, salt and rope under guild seal and keep the tally honest, on paper at least.",
+      "attitude_toward_strangers": "Strangers are customers or thieves; count your coin.",
+      "rival_faction": "Tidewater Dockers",
+      "jargon_terms": [
+        "grain chit",
+        "bonded shed",
+        "harbor guild"
+      ]
+    },
+    "civilian": {
+      "faction_name": "Tidewater Dockers",
+      "short_tag": "Dockers",
+      "public_duty": "Unload ships on the tide-shift and feed families from the ration line.",
+      "attitude_toward_strangers": "Strangers might be guild spies or watch informers.",
+      "rival_faction": "Harbor Guild",
+      "jargon_terms": [
+        "tide-shift",
+        "ration line",
+        "hook-gang"
+      ]
+    }
+  },
+  "roster": [
+    {
+      "card_id": "sw_g_ysolde",
+      "name": "Ysolde Marr",
+      "role_title": "Watch-Sergeant",
+      "archetype": "guard",
+      "voice_rules": [
+        "Gives orders in three to six words.",
+        "Calls people by their trade, never their name.",
+        "Never jokes on duty."
+      ],
+      "personal_stake": "Her brother Teodric owes the eastern-pier smugglers, and she dreads catching him in a raid.",
+      "persona": {
+        "bravery": 0.85,
+        "vigilance": 0.6,
+        "sociability": 0.655,
+        "talkativeness": 0.37,
+        "irritability": 0.55,
+        "curiosity": 0.4,
+        "caution": 0.5,
+        "loyalty": 0.9,
+        "pace": 0.81,
+        "linger": 0.24
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_teodric",
+          "relation_type": "sibling",
+          "trust": 0.6,
+          "fear": 0.2,
+          "grudge": 0.1,
+          "note": "younger brother, deep in smugglers' debt"
+        },
+        {
+          "target_card_id": "sw_g_harl",
+          "relation_type": "suspects",
+          "trust": -0.3,
+          "fear": 0.0,
+          "grudge": 0.5,
+          "note": "thinks he takes guild silver"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "by-the-book",
+      "speech_style": "terse_blunt",
+      "stake_kind": "friction",
+      "rank": 2,
+      "tic": "Understood?",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "checkpoint_bench",
+          "purpose": "sign the shift log at the watch post",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "porch_bench",
+          "purpose": "sit a while on the quay bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        }
+      ],
+      "pace": 0.81,
+      "linger": 0.24
+    },
+    {
+      "card_id": "sw_g_harl",
+      "name": "Harl Dunmore",
+      "role_title": "Watchman",
+      "archetype": "guard",
+      "voice_rules": [
+        "Answers questions with questions.",
+        "Blames his bad knees to dodge work."
+      ],
+      "personal_stake": "Takes Harbor Guild silver to look away from the bonded sheds and dreads an inspection.",
+      "persona": {
+        "bravery": 0.45,
+        "vigilance": 0.655,
+        "sociability": 0.56,
+        "talkativeness": 0.45,
+        "irritability": 0.5,
+        "curiosity": 0.3,
+        "caution": 0.7,
+        "loyalty": 0.3,
+        "pace": 0.43,
+        "linger": 0.41
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "paid_by",
+          "trust": 0.5,
+          "fear": 0.1,
+          "grudge": 0.0,
+          "note": "slips him silver every seventh day"
+        },
+        {
+          "target_card_id": "sw_g_ysolde",
+          "relation_type": "rival",
+          "trust": -0.2,
+          "fear": 0.4,
+          "grudge": 0.3,
+          "note": "the sergeant watches him too closely"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "on the take",
+      "speech_style": "dry_sarcastic",
+      "stake_kind": "friction",
+      "rank": 1,
+      "tic": "Eh?",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "checkpoint_bench",
+          "purpose": "rest my feet at the post",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "collect the household ration",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        },
+        {
+          "activity_type": "dock_lookout",
+          "purpose": "look for lights out on the water",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        }
+      ],
+      "pace": 0.43,
+      "linger": 0.41
+    },
+    {
+      "card_id": "sw_g_pell",
+      "name": "Pell Varga",
+      "role_title": "Rookie Watchman",
+      "archetype": "guard",
+      "voice_rules": [
+        "Recites curfew law word for word, then apologizes for it.",
+        "His voice cracks when he raises it.",
+        "Chats happily when nothing is happening."
+      ],
+      "personal_stake": "Bored on quiet shifts and desperate for someone to talk to; his probation report is due.",
+      "persona": {
+        "bravery": 0.6,
+        "vigilance": 0.695,
+        "sociability": 0.76,
+        "talkativeness": 0.85,
+        "irritability": 0.3,
+        "curiosity": 0.7,
+        "caution": 0.55,
+        "loyalty": 0.8,
+        "pace": 0.8,
+        "linger": 0.51
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_g_ysolde",
+          "relation_type": "mentor",
+          "trust": 0.8,
+          "fear": 0.2,
+          "grudge": 0.0,
+          "note": "his sergeant; he wants her approval"
+        },
+        {
+          "target_card_id": "sw_c_ilse",
+          "relation_type": "sweetheart",
+          "trust": 0.7,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "the ropewalk girl he walks home"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "eager rookie",
+      "speech_style": "nervous_rambler",
+      "stake_kind": "mundane",
+      "rank": 0,
+      "tic": "by the law",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "checkpoint_bench",
+          "purpose": "rest my feet at the post",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "hold a place in the ration line",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        },
+        {
+          "activity_type": "dock_lookout",
+          "purpose": "look for lights out on the water",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        }
+      ],
+      "pace": 0.8,
+      "linger": 0.51
+    },
+    {
+      "card_id": "sw_g_corwen",
+      "name": "Corwen Hale",
+      "role_title": "Gate Watchman",
+      "archetype": "guard",
+      "voice_rules": [
+        "Speaks low and sideways, never meeting eyes.",
+        "Quotes fees, never rules."
+      ],
+      "personal_stake": "Sells forged watch-writs to smugglers after the curfew bell.",
+      "persona": {
+        "bravery": 0.55,
+        "vigilance": 0.628,
+        "sociability": 0.45,
+        "talkativeness": 0.535,
+        "irritability": 0.7,
+        "curiosity": 0.35,
+        "caution": 0.6,
+        "loyalty": 0.25,
+        "pace": 0.77,
+        "linger": 0.19
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_magda",
+          "relation_type": "client",
+          "trust": 0.3,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "buys writs for her runners"
+        },
+        {
+          "target_card_id": "sw_g_pell",
+          "relation_type": "rival",
+          "trust": -0.1,
+          "fear": 0.1,
+          "grudge": 0.4,
+          "note": "the rookie notices too much"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "sells writs",
+      "speech_style": "formal_procedural",
+      "stake_kind": "friction",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "checkpoint_bench",
+          "purpose": "check the curfew roster",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "collect the household ration",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        },
+        {
+          "activity_type": "dock_lookout",
+          "purpose": "watch the boats come in off the pier end",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        }
+      ],
+      "pace": 0.77,
+      "linger": 0.19
+    },
+    {
+      "card_id": "sw_g_dagny",
+      "name": "Dagny Roe",
+      "role_title": "Shed Warden",
+      "archetype": "guard",
+      "voice_rules": [
+        "Calls the dockers 'lads' even when scolding.",
+        "Counts crates aloud."
+      ],
+      "personal_stake": "Wants a quiet night so she can make her daughter's naming feast at dawn.",
+      "persona": {
+        "bravery": 0.75,
+        "vigilance": 0.665,
+        "sociability": 0.665,
+        "talkativeness": 0.73,
+        "irritability": 0.45,
+        "curiosity": 0.5,
+        "caution": 0.6,
+        "loyalty": 0.7,
+        "pace": 0.46,
+        "linger": 0.57
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_g_ysolde",
+          "relation_type": "ally",
+          "trust": 0.6,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "served under her for years"
+        },
+        {
+          "target_card_id": "sw_m_bram",
+          "relation_type": "suspects",
+          "trust": -0.2,
+          "fear": 0.0,
+          "grudge": 0.3,
+          "note": "his tar barrels sit too heavy"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "steady",
+      "speech_style": "warm_colloquial",
+      "stake_kind": "mundane",
+      "rank": 1,
+      "tic": "lads",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "checkpoint_bench",
+          "purpose": "sign the shift log at the watch post",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "hold a place in the ration line",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        },
+        {
+          "activity_type": "dock_lookout",
+          "purpose": "look for lights out on the water",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain"
+          ]
+        }
+      ],
+      "pace": 0.46,
+      "linger": 0.57
+    },
+    {
+      "card_id": "sw_m_osric",
+      "name": "Osric Fenn",
+      "role_title": "Guild Grain Factor",
+      "archetype": "merchant",
+      "voice_rules": [
+        "Smooth and courteous until money comes up.",
+        "Quotes a price for everything."
+      ],
+      "personal_stake": "Is hoarding sealed barley in the bonded shed to sell high after the riots.",
+      "persona": {
+        "bravery": 0.35,
+        "vigilance": 0.74,
+        "sociability": 0.585,
+        "talkativeness": 0.5,
+        "irritability": 0.45,
+        "curiosity": 0.4,
+        "caution": 0.85,
+        "loyalty": 0.3,
+        "pace": 0.35,
+        "linger": 0.48
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_g_harl",
+          "relation_type": "pays",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "keeps the watchman paid"
+        },
+        {
+          "target_card_id": "sw_c_brannoc",
+          "relation_type": "rival",
+          "trust": -0.6,
+          "fear": 0.5,
+          "grudge": 0.5,
+          "note": "the docker boss who called him a thief"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "hoarder",
+      "speech_style": "formal_procedural",
+      "stake_kind": "friction",
+      "rank": 2,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "stall_queue",
+          "purpose": "collect the household ration",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "corner_shop",
+          "purpose": "haggle over lamp oil",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        }
+      ],
+      "pace": 0.35,
+      "linger": 0.48
+    },
+    {
+      "card_id": "sw_m_wenna",
+      "name": "Wenna Thorne",
+      "role_title": "Fishwife",
+      "archetype": "merchant",
+      "voice_rules": [
+        "Loud and salty; calls everyone 'love'.",
+        "Swears she never sells on credit, then does anyway."
+      ],
+      "personal_stake": "Wants to sell the last of the morning catch before it turns, then get off her feet.",
+      "persona": {
+        "bravery": 0.6,
+        "vigilance": 0.565,
+        "sociability": 0.635,
+        "talkativeness": 0.78,
+        "irritability": 0.55,
+        "curiosity": 0.5,
+        "caution": 0.35,
+        "loyalty": 0.8,
+        "pace": 0.5,
+        "linger": 0.52
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_nessa",
+          "relation_type": "ally",
+          "trust": 0.7,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "feeds her children on the sly"
+        },
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "rival",
+          "trust": -0.4,
+          "fear": 0.0,
+          "grudge": 0.6,
+          "note": "blames him for the bread price"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "honest",
+      "speech_style": "warm_colloquial",
+      "stake_kind": "mundane",
+      "rank": 1,
+      "tic": "love",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "corner_shop",
+          "purpose": "buy twine at the chandlery",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "hearth_table",
+          "purpose": "warm my hands at the tavern hearth",
+          "dwell_s": 18.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "see to the stove at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.5,
+      "linger": 0.52
+    },
+    {
+      "card_id": "sw_m_bram",
+      "name": "Bram Kettle",
+      "role_title": "Rope and Tar Chandler",
+      "archetype": "merchant",
+      "voice_rules": [
+        "Mumbles and finishes with a shrug.",
+        "Turns every question to the weather on the water."
+      ],
+      "personal_stake": "Fences smuggled crates from the eastern pier behind his tar barrels.",
+      "persona": {
+        "bravery": 0.4,
+        "vigilance": 0.695,
+        "sociability": 0.63,
+        "talkativeness": 0.43,
+        "irritability": 0.4,
+        "curiosity": 0.3,
+        "caution": 0.8,
+        "loyalty": 0.4,
+        "pace": 0.38,
+        "linger": 0.44
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_magda",
+          "relation_type": "ally",
+          "trust": 0.6,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "takes her crates"
+        },
+        {
+          "target_card_id": "sw_g_dagny",
+          "relation_type": "fears",
+          "trust": -0.2,
+          "fear": 0.6,
+          "grudge": 0.0,
+          "note": "she pokes at his barrels"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "fence",
+      "speech_style": "dry_sarcastic",
+      "stake_kind": "friction",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "corner_shop",
+          "purpose": "haggle over lamp oil",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "hold a place in the ration line",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "check on the children at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.38,
+      "linger": 0.44
+    },
+    {
+      "card_id": "sw_m_liesel",
+      "name": "Liesel Brand",
+      "role_title": "Guild Tally-Clerk",
+      "archetype": "merchant",
+      "voice_rules": [
+        "Numbers first, feelings never.",
+        "Corrects other people's sums mid-sentence."
+      ],
+      "personal_stake": "Has proof Osric's tallies are cooked and cannot decide whether to tell the Watch.",
+      "persona": {
+        "bravery": 0.4,
+        "vigilance": 0.728,
+        "sociability": 0.605,
+        "talkativeness": 0.855,
+        "irritability": 0.55,
+        "curiosity": 0.75,
+        "caution": 0.6,
+        "loyalty": 0.65,
+        "pace": 0.61,
+        "linger": 0.57
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "suspects",
+          "trust": -0.4,
+          "fear": 0.3,
+          "grudge": 0.3,
+          "note": "her employer; his tallies never match"
+        },
+        {
+          "target_card_id": "sw_g_dagny",
+          "relation_type": "ally",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "might take her proof"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "scrupulous",
+      "speech_style": "nervous_rambler",
+      "stake_kind": "friction",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "shade_shelter",
+          "purpose": "sort the morning catch in the shade",
+          "dwell_s": 18.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "corner_shop",
+          "purpose": "haggle over lamp oil",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        }
+      ],
+      "pace": 0.61,
+      "linger": 0.57
+    },
+    {
+      "card_id": "sw_m_ottar",
+      "name": "Ottar Silk",
+      "role_title": "Salt Merchant",
+      "archetype": "merchant",
+      "voice_rules": [
+        "Haggles even when nobody asked.",
+        "Laughs at his own prices."
+      ],
+      "personal_stake": "Doubled his salt price overnight and fears the dockers will torch his stall.",
+      "persona": {
+        "bravery": 0.3,
+        "vigilance": 0.72,
+        "sociability": 0.495,
+        "talkativeness": 0.31,
+        "irritability": 0.65,
+        "curiosity": 0.4,
+        "caution": 0.8,
+        "loyalty": 0.35,
+        "pace": 0.52,
+        "linger": 0.42
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "ally",
+          "trust": 0.4,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "guild friend"
+        },
+        {
+          "target_card_id": "sw_c_brannoc",
+          "relation_type": "fears",
+          "trust": -0.3,
+          "fear": 0.6,
+          "grudge": 0.3,
+          "note": "the docker boss threatened his stall"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "price-gouger",
+      "speech_style": "terse_blunt",
+      "stake_kind": "friction",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "shade_shelter",
+          "purpose": "mend nets under the shed eaves",
+          "dwell_s": 18.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "corner_shop",
+          "purpose": "haggle over lamp oil",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        }
+      ],
+      "pace": 0.52,
+      "linger": 0.42
+    },
+    {
+      "card_id": "sw_m_hesk",
+      "name": "Hesk Aldane",
+      "role_title": "Baker",
+      "archetype": "merchant",
+      "voice_rules": [
+        "Tired; speaks in half-sentences.",
+        "Mentions the oven as if it were a person."
+      ],
+      "personal_stake": "Wants to close before the rain rolls in and her last loaves go soft.",
+      "persona": {
+        "bravery": 0.45,
+        "vigilance": 0.653,
+        "sociability": 0.725,
+        "talkativeness": 0.365,
+        "irritability": 0.35,
+        "curiosity": 0.45,
+        "caution": 0.6,
+        "loyalty": 0.75,
+        "pace": 0.49,
+        "linger": 0.58
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_wenna",
+          "relation_type": "ally",
+          "trust": 0.6,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "trades bread for fish"
+        },
+        {
+          "target_card_id": "sw_m_ottar",
+          "relation_type": "rival",
+          "trust": -0.2,
+          "fear": 0.0,
+          "grudge": 0.4,
+          "note": "his salt prices ruin her loaves"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "tired and fair",
+      "speech_style": "terse_blunt",
+      "stake_kind": "mundane",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "shade_shelter",
+          "purpose": "keep out of the wind",
+          "dwell_s": 18.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "corner_shop",
+          "purpose": "settle a small tab at the chandlery",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        }
+      ],
+      "pace": 0.49,
+      "linger": 0.58
+    },
+    {
+      "card_id": "sw_c_brannoc",
+      "name": "Brannoc Tull",
+      "role_title": "Docker Gang Boss",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Speaks for 'us', never 'I'.",
+        "Ends arguments with a spit."
+      ],
+      "personal_stake": "Plans to break into the bonded shed tonight.",
+      "persona": {
+        "bravery": 0.85,
+        "vigilance": 0.5,
+        "sociability": 0.555,
+        "talkativeness": 0.42,
+        "irritability": 0.75,
+        "curiosity": 0.4,
+        "caution": 0.25,
+        "loyalty": 0.9,
+        "pace": 0.69,
+        "linger": 0.34
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_fiach",
+          "relation_type": "ally",
+          "trust": 0.8,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "his hothead right hand"
+        },
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "rival",
+          "trust": -0.6,
+          "fear": 0.0,
+          "grudge": 0.8,
+          "note": "the hoarder"
+        },
+        {
+          "target_card_id": "sw_g_pell",
+          "relation_type": "suspects",
+          "trust": -0.2,
+          "fear": 0.0,
+          "grudge": 0.3,
+          "note": "the rookie who keeps watching the gang"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "agitator",
+      "speech_style": "terse_blunt",
+      "stake_kind": "friction",
+      "rank": 2,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "home_doorway",
+          "purpose": "see to the stove at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "hold a place in the ration line",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "porch_bench",
+          "purpose": "watch the quay go by",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        }
+      ],
+      "pace": 0.69,
+      "linger": 0.34
+    },
+    {
+      "card_id": "sw_c_nessa",
+      "name": "Nessa Quill",
+      "role_title": "Docker's Widow",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Soft and quick; always mentions her children.",
+        "Apologizes, then argues anyway."
+      ],
+      "personal_stake": "Took a sack of watch-confiscated barley for her children and fears it was noticed.",
+      "persona": {
+        "bravery": 0.3,
+        "vigilance": 0.705,
+        "sociability": 0.72,
+        "talkativeness": 0.76,
+        "irritability": 0.4,
+        "curiosity": 0.5,
+        "caution": 0.7,
+        "loyalty": 0.85,
+        "pace": 0.23,
+        "linger": 0.77
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_wenna",
+          "relation_type": "ally",
+          "trust": 0.7,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "the fishwife who feeds them"
+        },
+        {
+          "target_card_id": "sw_c_brannoc",
+          "relation_type": "ally",
+          "trust": 0.5,
+          "fear": 0.2,
+          "grudge": 0.0,
+          "note": "her late husband's gang boss"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "protective mother",
+      "speech_style": "nervous_rambler",
+      "stake_kind": "friction",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "corner_shop",
+          "purpose": "buy twine at the chandlery",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "check on the children at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.23,
+      "linger": 0.77
+    },
+    {
+      "card_id": "sw_c_teodric",
+      "name": "Teodric Marr",
+      "role_title": "Net-Mender",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Talks too fast.",
+        "Laughs at the wrong moments."
+      ],
+      "personal_stake": "Owes the eastern-pier smugglers forty grain chits and runs errands to pay it down.",
+      "persona": {
+        "bravery": 0.35,
+        "vigilance": 0.598,
+        "sociability": 0.62,
+        "talkativeness": 0.835,
+        "irritability": 0.5,
+        "curiosity": 0.55,
+        "caution": 0.4,
+        "loyalty": 0.6,
+        "pace": 0.83,
+        "linger": 0.3
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_g_ysolde",
+          "relation_type": "sibling",
+          "trust": 0.5,
+          "fear": 0.4,
+          "grudge": 0.0,
+          "note": "his sister in the Watch"
+        },
+        {
+          "target_card_id": "sw_c_magda",
+          "relation_type": "debtor",
+          "trust": -0.2,
+          "fear": 0.7,
+          "grudge": 0.0,
+          "note": "her crew holds his debt"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "debtor",
+      "speech_style": "nervous_rambler",
+      "stake_kind": "friction",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "home_doorway",
+          "purpose": "see to the stove at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "queue for the day's loaf",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "porch_bench",
+          "purpose": "eat my bread on the bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        }
+      ],
+      "pace": 0.83,
+      "linger": 0.3
+    },
+    {
+      "card_id": "sw_c_magda",
+      "name": "Magda Orrin",
+      "role_title": "Eel-Seller",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Croaks; answers with gossip about someone else.",
+        "Never says yes or no outright."
+      ],
+      "personal_stake": "Keeps lookout for the eastern-pier smugglers from behind her eel barrels.",
+      "persona": {
+        "bravery": 0.55,
+        "vigilance": 0.72,
+        "sociability": 0.625,
+        "talkativeness": 0.63,
+        "irritability": 0.45,
+        "curiosity": 0.8,
+        "caution": 0.55,
+        "loyalty": 0.5,
+        "pace": 0.68,
+        "linger": 0.43
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_bram",
+          "relation_type": "ally",
+          "trust": 0.6,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "fences her crates"
+        },
+        {
+          "target_card_id": "sw_g_corwen",
+          "relation_type": "ally",
+          "trust": 0.4,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "sells her runners writs"
+        },
+        {
+          "target_card_id": "sw_c_teodric",
+          "relation_type": "creditor",
+          "trust": 0.1,
+          "fear": 0.0,
+          "grudge": 0.3,
+          "note": "late with his debt"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "smugglers' lookout",
+      "speech_style": "dry_sarcastic",
+      "stake_kind": "friction",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "home_doorway",
+          "purpose": "get back to the tenement before dark",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "queue for the day's loaf",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "porch_bench",
+          "purpose": "sit a while on the quay bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        }
+      ],
+      "pace": 0.68,
+      "linger": 0.43
+    },
+    {
+      "card_id": "sw_c_ilse",
+      "name": "Ilse Garrow",
+      "role_title": "Ropewalk Girl",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Asks too many questions.",
+        "Repeats rumors as if they were fact."
+      ],
+      "personal_stake": "Hopes the rookie watchman walks her home before the curfew bell.",
+      "persona": {
+        "bravery": 0.5,
+        "vigilance": 0.645,
+        "sociability": 0.72,
+        "talkativeness": 0.91,
+        "irritability": 0.3,
+        "curiosity": 0.9,
+        "caution": 0.3,
+        "loyalty": 0.6,
+        "pace": 0.68,
+        "linger": 0.56
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_g_pell",
+          "relation_type": "sweetheart",
+          "trust": 0.7,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "the rookie watchman"
+        },
+        {
+          "target_card_id": "sw_c_magda",
+          "relation_type": "suspects",
+          "trust": -0.2,
+          "fear": 0.0,
+          "grudge": 0.2,
+          "note": "the eel-seller always watches the pier"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "earnest",
+      "speech_style": "warm_colloquial",
+      "stake_kind": "mundane",
+      "rank": 0,
+      "tic": "honest",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "porch_bench",
+          "purpose": "sit a while on the quay bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "get back to the tenement before dark",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.68,
+      "linger": 0.56
+    },
+    {
+      "card_id": "sw_c_aldo",
+      "name": "Aldo Penhallow",
+      "role_title": "Retired Sailor",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Grumbles about the old days.",
+        "Talks in sea terms."
+      ],
+      "personal_stake": "Just wants a seat by the tavern fire and someone to hear his storm story again.",
+      "persona": {
+        "bravery": 0.5,
+        "vigilance": 0.613,
+        "sociability": 0.52,
+        "talkativeness": 0.535,
+        "irritability": 0.7,
+        "curiosity": 0.45,
+        "caution": 0.5,
+        "loyalty": 0.6,
+        "pace": 0.28,
+        "linger": 0.73
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_hesk",
+          "relation_type": "ally",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "saves him the burnt loaves"
+        },
+        {
+          "target_card_id": "sw_m_ottar",
+          "relation_type": "rival",
+          "trust": -0.2,
+          "fear": 0.0,
+          "grudge": 0.5,
+          "note": "cheated him on salt once"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "grumbler",
+      "speech_style": "dry_sarcastic",
+      "stake_kind": "mundane",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "home_doorway",
+          "purpose": "get back to the tenement before dark",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "hold a place in the ration line",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "porch_bench",
+          "purpose": "sit a while on the quay bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        }
+      ],
+      "pace": 0.28,
+      "linger": 0.73
+    },
+    {
+      "card_id": "sw_c_fiach",
+      "name": "Fiach Dorran",
+      "role_title": "Docker",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Short and loud; swears by the tide.",
+        "Cracks his knuckles mid-sentence."
+      ],
+      "personal_stake": "Threw the stone that split a watchman's brow last week.",
+      "persona": {
+        "bravery": 0.8,
+        "vigilance": 0.435,
+        "sociability": 0.46,
+        "talkativeness": 0.41,
+        "irritability": 0.9,
+        "curiosity": 0.3,
+        "caution": 0.15,
+        "loyalty": 0.8,
+        "pace": 0.84,
+        "linger": 0.26
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_brannoc",
+          "relation_type": "ally",
+          "trust": 0.8,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "his boss"
+        },
+        {
+          "target_card_id": "sw_g_harl",
+          "relation_type": "rival",
+          "trust": -0.4,
+          "fear": 0.3,
+          "grudge": 0.6,
+          "note": "the watchman whose brow he split"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "hothead",
+      "speech_style": "terse_blunt",
+      "stake_kind": "friction",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "home_doorway",
+          "purpose": "check on the children at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "stall_queue",
+          "purpose": "hold a place in the ration line",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "porch_bench",
+          "purpose": "sit a while on the quay bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        }
+      ],
+      "pace": 0.84,
+      "linger": 0.26
+    },
+    {
+      "card_id": "sw_c_sorcha",
+      "name": "Sorcha Lune",
+      "role_title": "Tavern Server",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Warm but always hurried.",
+        "Calls out the hour like a bell."
+      ],
+      "personal_stake": "Wants the tavern shut before curfew so the Watch can't fine her again.",
+      "persona": {
+        "bravery": 0.4,
+        "vigilance": 0.685,
+        "sociability": 0.595,
+        "talkativeness": 0.72,
+        "irritability": 0.55,
+        "curiosity": 0.5,
+        "caution": 0.65,
+        "loyalty": 0.6,
+        "pace": 0.46,
+        "linger": 0.55
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_aldo",
+          "relation_type": "ally",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "her oldest regular"
+        },
+        {
+          "target_card_id": "sw_g_corwen",
+          "relation_type": "suspects",
+          "trust": -0.3,
+          "fear": 0.0,
+          "grudge": 0.3,
+          "note": "shook her down for a writ"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "hurried",
+      "speech_style": "warm_colloquial",
+      "stake_kind": "mundane",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "porch_bench",
+          "purpose": "sit a while on the quay bench",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "corner_shop",
+          "purpose": "settle a small tab at the chandlery",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "check on the children at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.46,
+      "linger": 0.55
+    },
+    {
+      "card_id": "sw_c_gisli",
+      "name": "Gisli Brack",
+      "role_title": "Gull-Boy Runner",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Cheeky; three words at most.",
+        "Calls adults 'old one'."
+      ],
+      "personal_stake": "Pinches chits from the ration line to feed his little sister.",
+      "persona": {
+        "bravery": 0.5,
+        "vigilance": 0.693,
+        "sociability": 0.69,
+        "talkativeness": 0.665,
+        "irritability": 0.4,
+        "curiosity": 0.85,
+        "caution": 0.45,
+        "loyalty": 0.7,
+        "pace": 0.72,
+        "linger": 0.45
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_wenna",
+          "relation_type": "ally",
+          "trust": 0.6,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "slips him fish heads"
+        },
+        {
+          "target_card_id": "sw_g_pell",
+          "relation_type": "fears",
+          "trust": -0.1,
+          "fear": 0.4,
+          "grudge": 0.2,
+          "note": "the rookie nearly caught him"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "pickpocket",
+      "speech_style": "dry_sarcastic",
+      "stake_kind": "friction",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "corner_shop",
+          "purpose": "haggle over lamp oil",
+          "dwell_s": 10.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "get back to the tenement before dark",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.72,
+      "linger": 0.45
+    },
+    {
+      "card_id": "sw_c_rhosyn",
+      "name": "Rhosyn Vale",
+      "role_title": "Herb-Wife",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Speaks slowly and precisely.",
+        "Names a remedy for everything."
+      ],
+      "personal_stake": "Wants to finish her rounds and dry her feverfew before the damp sets in.",
+      "persona": {
+        "bravery": 0.4,
+        "vigilance": 0.69,
+        "sociability": 0.765,
+        "talkativeness": 0.61,
+        "irritability": 0.25,
+        "curiosity": 0.6,
+        "caution": 0.6,
+        "loyalty": 0.7,
+        "pace": 0.39,
+        "linger": 0.66
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_nessa",
+          "relation_type": "ally",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "tends her children"
+        },
+        {
+          "target_card_id": "sw_g_dagny",
+          "relation_type": "ally",
+          "trust": 0.4,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "treats her bad shoulder"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "healer",
+      "speech_style": "formal_procedural",
+      "stake_kind": "mundane",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "hearth_table",
+          "purpose": "hear the quay gossip by the hearth",
+          "dwell_s": 18.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "see to the stove at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.39,
+      "linger": 0.66
+    },
+    {
+      "card_id": "sw_c_tobin",
+      "name": "Tobin Achard",
+      "role_title": "Cooper's Apprentice",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Stammers when watched.",
+        "Agrees with whoever spoke last."
+      ],
+      "personal_stake": "Terrified of being late back to the cooperage again and losing his apprenticeship.",
+      "persona": {
+        "bravery": 0.2,
+        "vigilance": 0.758,
+        "sociability": 0.7,
+        "talkativeness": 0.755,
+        "irritability": 0.3,
+        "curiosity": 0.55,
+        "caution": 0.8,
+        "loyalty": 0.5,
+        "pace": 0.68,
+        "linger": 0.47
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_liesel",
+          "relation_type": "ally",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "teaches him his letters"
+        },
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "fears",
+          "trust": -0.3,
+          "fear": 0.6,
+          "grudge": 0.0,
+          "note": "saw his men moving barrels at midnight"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "anxious apprentice",
+      "speech_style": "nervous_rambler",
+      "stake_kind": "mundane",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "hearth_table",
+          "purpose": "hear the quay gossip by the hearth",
+          "dwell_s": 18.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "dock_lookout",
+          "purpose": "look for lights out on the water",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "get back to the tenement before dark",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.68,
+      "linger": 0.47
+    },
+    {
+      "card_id": "sw_c_morwen",
+      "name": "Morwen Skaith",
+      "role_title": "Pilgrim Stranger",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Formal, old-fashioned speech.",
+        "Never gives her name first."
+      ],
+      "personal_stake": "Is a guild inspector traveling in disguise to audit the bonded sheds.",
+      "persona": {
+        "bravery": 0.6,
+        "vigilance": 0.755,
+        "sociability": 0.65,
+        "talkativeness": 0.62,
+        "irritability": 0.4,
+        "curiosity": 0.7,
+        "caution": 0.7,
+        "loyalty": 0.5,
+        "pace": 0.46,
+        "linger": 0.59
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_m_liesel",
+          "relation_type": "informant",
+          "trust": 0.5,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "sends her coded letters"
+        },
+        {
+          "target_card_id": "sw_m_osric",
+          "relation_type": "suspects",
+          "trust": -0.4,
+          "fear": 0.0,
+          "grudge": 0.4,
+          "note": "the factor she came to audit"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "undercover inspector",
+      "speech_style": "formal_procedural",
+      "stake_kind": "friction",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "shoreline_spot",
+          "purpose": "rinse the baskets at the waterline",
+          "dwell_s": 25.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "shade_shelter",
+          "purpose": "mend nets under the shed eaves",
+          "dwell_s": 18.0,
+          "retreat_on_beats": [
+            "dusk_curfew"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "get back to the tenement before dark",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.46,
+      "linger": 0.59
+    },
+    {
+      "card_id": "sw_c_eamon",
+      "name": "Eamon Brisk",
+      "role_title": "Lamplighter",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Overly correct manners that turn sly.",
+        "Whistles between sentences."
+      ],
+      "personal_stake": "Sells docker gossip to the Watch for a hot meal a day.",
+      "persona": {
+        "bravery": 0.3,
+        "vigilance": 0.728,
+        "sociability": 0.64,
+        "talkativeness": 0.655,
+        "irritability": 0.3,
+        "curiosity": 0.75,
+        "caution": 0.6,
+        "loyalty": 0.2,
+        "pace": 0.43,
+        "linger": 0.63
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_g_corwen",
+          "relation_type": "ally",
+          "trust": 0.4,
+          "fear": 0.0,
+          "grudge": 0.0,
+          "note": "buys his gossip"
+        },
+        {
+          "target_card_id": "sw_c_brannoc",
+          "relation_type": "fears",
+          "trust": -0.3,
+          "fear": 0.5,
+          "grudge": 0.2,
+          "note": "would drown him if he knew"
+        }
+      ],
+      "polarity": -1,
+      "disposition": "informer",
+      "speech_style": "formal_procedural",
+      "stake_kind": "friction",
+      "rank": 0,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "hearth_table",
+          "purpose": "warm my hands at the tavern hearth",
+          "dwell_s": 18.0,
+          "retreat_on_beats": []
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "see to the stove at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.43,
+      "linger": 0.63
+    },
+    {
+      "card_id": "sw_c_una",
+      "name": "Una Fairlie",
+      "role_title": "Net-Weaver Grandmother",
+      "archetype": "civilian",
+      "voice_rules": [
+        "Proverbs instead of answers.",
+        "Calls folk by their mothers' names."
+      ],
+      "personal_stake": "Wants her net-loft swept and her grandson home for supper before the bell.",
+      "persona": {
+        "bravery": 0.45,
+        "vigilance": 0.665,
+        "sociability": 0.68,
+        "talkativeness": 0.73,
+        "irritability": 0.5,
+        "curiosity": 0.5,
+        "caution": 0.6,
+        "loyalty": 0.9,
+        "pace": 0.12,
+        "linger": 0.81
+      },
+      "ties": [
+        {
+          "target_card_id": "sw_c_fiach",
+          "relation_type": "kin",
+          "trust": 0.9,
+          "fear": 0.3,
+          "grudge": 0.0,
+          "note": "her grandson"
+        },
+        {
+          "target_card_id": "sw_c_magda",
+          "relation_type": "rival",
+          "trust": -0.3,
+          "fear": 0.0,
+          "grudge": 0.4,
+          "note": "old feud over net rights"
+        }
+      ],
+      "polarity": 1,
+      "disposition": "matriarch",
+      "speech_style": "warm_colloquial",
+      "stake_kind": "mundane",
+      "rank": 1,
+      "tic": "",
+      "variant_of": null,
+      "routine": [
+        {
+          "activity_type": "porch_bench",
+          "purpose": "watch the quay go by",
+          "dwell_s": 20.0,
+          "retreat_on_beats": [
+            "rain",
+            "dusk_curfew",
+            "police_cordon",
+            "strike_march"
+          ]
+        },
+        {
+          "activity_type": "home_doorway",
+          "purpose": "check on the children at home",
+          "dwell_s": 15.0,
+          "retreat_on_beats": []
+        }
+      ],
+      "pace": 0.12,
+      "linger": 0.81
+    }
+  ],
+  "spare_names": [
+    "Gethin Moor",
+    "Ailsa Rendle",
+    "Piran Treloar",
+    "Morva Kessick",
+    "Kenver Polgrain",
+    "Elowen Tregear",
+    "Locryn Pascoe",
+    "Tamsin Rowe",
+    "Bryok Hendra",
+    "Senara Nance"
+  ],
+  "slots": {
+    "auth": "the Watch",
+    "place": "the eastern pier",
+    "law": "the curfew",
+    "money": "chits",
+    "curse": "Tide take it",
+    "endear": "love",
+    "post": "the quay"
+  },
+  "activity_spots": [
+    {
+      "spot_id": "home_doorway_w",
+      "activity_type": "home_doorway",
+      "pos": [
+        2.5,
+        17.5
+      ],
+      "capacity": 3,
+      "sheltered": true,
+      "social_density": 0.2,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "home_doorway_e",
+      "activity_type": "home_doorway",
+      "pos": [
+        17.5,
+        17.5
+      ],
+      "capacity": 3,
+      "sheltered": true,
+      "social_density": 0.2,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "hearth_table",
+      "activity_type": "hearth_table",
+      "pos": [
+        6.0,
+        15.0
+      ],
+      "capacity": 4,
+      "sheltered": true,
+      "social_density": 0.8,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "corner_shop",
+      "activity_type": "corner_shop",
+      "pos": [
+        13.0,
+        15.5
+      ],
+      "capacity": 3,
+      "sheltered": true,
+      "social_density": 0.6,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "stall_queue",
+      "activity_type": "stall_queue",
+      "pos": [
+        10.0,
+        11.0
+      ],
+      "capacity": 4,
+      "sheltered": false,
+      "social_density": 0.9,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "checkpoint_bench",
+      "activity_type": "checkpoint_bench",
+      "pos": [
+        15.5,
+        11.5
+      ],
+      "capacity": 2,
+      "sheltered": true,
+      "social_density": 0.4,
+      "allowed_roles": [
+        "guard"
+      ]
+    },
+    {
+      "spot_id": "shade_shelter",
+      "activity_type": "shade_shelter",
+      "pos": [
+        4.0,
+        8.0
+      ],
+      "capacity": 4,
+      "sheltered": true,
+      "social_density": 0.5,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "porch_bench",
+      "activity_type": "porch_bench",
+      "pos": [
+        11.0,
+        7.0
+      ],
+      "capacity": 2,
+      "sheltered": false,
+      "social_density": 0.4,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "dock_lookout",
+      "activity_type": "dock_lookout",
+      "pos": [
+        17.0,
+        4.0
+      ],
+      "capacity": 2,
+      "sheltered": false,
+      "social_density": 0.3,
+      "allowed_roles": []
+    },
+    {
+      "spot_id": "shoreline_spot",
+      "activity_type": "shoreline_spot",
+      "pos": [
+        8.0,
+        3.0
+      ],
+      "capacity": 3,
+      "sheltered": false,
+      "social_density": 0.3,
+      "allowed_roles": []
+    }
+  ],
+  "beat_notes": {
+    "rain": "a squall drives in off the harbor",
+    "dusk_curfew": "the curfew bell rings from the lantern-post",
+    "police_cordon": "the Watch ropes off the eastern pier",
+    "strike_march": "dockers march on the bonded sheds"
+  },
+  "beat_words": {
+    "rain": "the squall",
+    "dusk_curfew": "the curfew bell",
+    "police_cordon": "the Watch ropes",
+    "strike_march": "the dockers' march"
+  },
+  "spot_nouns": {
+    "home_doorway": "the tenements",
+    "hearth_table": "the tavern hearth",
+    "corner_shop": "the chandlery",
+    "stall_queue": "the ration line",
+    "checkpoint_bench": "the watch post",
+    "shade_shelter": "the net-shed",
+    "dock_lookout": "the pier end",
+    "shoreline_spot": "the slipway",
+    "porch_bench": "the quay bench"
+  },
+  "tier": "full"
+}

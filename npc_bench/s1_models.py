@@ -153,13 +153,23 @@ class GRUFiLMPolicy(_NormMixin):
     def initial_state(self, batch: int, device: Any = None) -> Tensor:
         return torch.zeros(batch, self.hidden, device=device)
 
-    def step(self, obs: Tensor, cond: Tensor, state: State = None) -> tuple[Tensor, Tensor, State]:
+    def step(self, obs: Tensor, cond: Tensor, state: State = None,
+             film_deltas: Optional[tuple[Tensor, Tensor, Tensor, Tensor]] = None) -> tuple[Tensor, Tensor, State]:
         o, c = self._norm(obs, cond)
         if state is None:
             state = self.initial_state(o.shape[0], o.device)
-        x = self.film_in(self.inp(o), c)
-        h = self.cell(x, state)
-        z = self.film_out(h, c)
+        h_in = self.inp(o)
+        if film_deltas is None:
+            x = self.film_in(h_in, c)
+            h = self.cell(x, state)
+            z = self.film_out(h, c)
+        else:
+            dg_in, db_in, dg_out, db_out = film_deltas
+            g_in, b_in = self.film_in.proj(c).chunk(2, dim=-1)
+            x = (1.0 + g_in + dg_in) * h_in + (b_in + db_in)
+            h = self.cell(x, state)
+            g_out, b_out = self.film_out.proj(c).chunk(2, dim=-1)
+            z = (1.0 + g_out + dg_out) * h + (b_out + db_out)
         first = self.step_head(z).unsqueeze(1)
         rest = self.chunk_head(z).reshape(-1, self.chunk_len - 1, self.action_dim)
         return torch.cat([first, rest], dim=1), self.interrupt(z), h
@@ -319,6 +329,54 @@ class ExportWrapper(nn.Module):
         return (chunk, logit) if h is None else (chunk, logit, h)
 
 
+class BridgedGRUExportWrapper(nn.Module):
+    """ONNX-friendly bridged GRU step: ``(obs, cond, state, film_deltas[B, 4*hidden]) -> (chunk, logit, state')``.
+
+    ``film_deltas`` packs the WP5 bridge's additive residual FiLM deltas ``(dg_in, db_in, dg_out, db_out)`` along
+    the last axis, so one ORT session serves both bridged NPCs and unbridged ones (all-zero rows)."""
+
+    def __init__(self, model: nn.Module) -> None:
+        super().__init__()
+        if getattr(model, "arch", None) != "gru":
+            raise ValueError(f"BridgedGRUExportWrapper needs a GRUFiLMPolicy, got arch={getattr(model, 'arch', None)!r}")
+        self.model = model
+
+    def forward(self, obs: Tensor, cond: Tensor, state: Tensor, film_deltas: Tensor) -> tuple[Tensor, Tensor, Tensor]:
+        dg_in, db_in, dg_out, db_out = film_deltas.chunk(4, dim=-1)
+        chunk, logit, new_state = self.model.step(obs, cond, state,  # type: ignore[operator]
+                                                  film_deltas=(dg_in, db_in, dg_out, db_out))
+        return chunk, logit, new_state
+
+
+def export_bridged_gru_onnx(model_or_ckpt: nn.Module | str | Path, out_path: str | Path, opset: int = 17) -> Path:
+    """Export :class:`BridgedGRUExportWrapper` (inputs ``obs, cond, state, film_deltas``; outputs ``chunk,
+    beta_logit, next_state``; dynamic batch axis 0) with the legacy TorchScript exporter (``dynamo=False``)."""
+    if isinstance(model_or_ckpt, (str, Path)):
+        model, _ = load_checkpoint(model_or_ckpt, map_location="cpu")
+    else:
+        model = model_or_ckpt
+    was_training = model.training
+    orig_device = next(model.parameters()).device
+    model = model.to("cpu").eval()
+    try:
+        wrap = BridgedGRUExportWrapper(model).eval()
+        b, hid = 4, int(model.hidden)  # type: ignore[attr-defined]
+        inputs = (torch.zeros(b, model.obs_dim), torch.zeros(b, model.cond_dim),  # type: ignore[attr-defined]
+                  torch.zeros(b, hid), torch.zeros(b, 4 * hid))
+        names_in = ["obs", "cond", "state", "film_deltas"]
+        names_out = ["chunk", "beta_logit", "next_state"]
+        axes = {n: {0: "npcs"} for n in names_in + names_out}
+        out = Path(out_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with torch.no_grad():
+            torch.onnx.export(wrap, inputs, str(out), input_names=names_in, output_names=names_out,
+                              dynamic_axes=axes, opset_version=opset, dynamo=False)
+    finally:
+        model.to(orig_device)
+        model.train(was_training)
+    return out
+
+
 # --------------------------------------------------------------------------
 # Factory / checkpoints
 # --------------------------------------------------------------------------
@@ -376,7 +434,7 @@ def normalization_stats(obs: np.ndarray, cond: np.ndarray) -> dict[str, np.ndarr
             "cond_mean": cond.mean(0).astype(np.float32), "cond_std": np.maximum(cond.std(0), 1e-3).astype(np.float32)}
 
 
-__all__ = ["ARCHS", "CHECKPOINT_FORMAT", "HAS_NCPS", "ClosedFormCfCCell", "CfCACTFiLMPolicy", "ExportWrapper",
+__all__ = ["ARCHS", "BridgedGRUExportWrapper", "CHECKPOINT_FORMAT", "HAS_NCPS", "ClosedFormCfCCell", "CfCACTFiLMPolicy", "ExportWrapper",
            "FiLMModulator", "FlowMatchingACTFiLMPolicy", "GRUFiLMPolicy", "InterruptHead", "MODEL_CLASSES",
-           "build_s1_model", "count_params", "load_checkpoint", "normalization_stats", "save_checkpoint",
+           "build_s1_model", "count_params", "export_bridged_gru_onnx", "load_checkpoint", "normalization_stats", "save_checkpoint",
            "sinusoidal_embedding"]

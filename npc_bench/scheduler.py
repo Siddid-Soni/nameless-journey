@@ -427,7 +427,12 @@ class KVPrefixFormatter:
 
     VERSION = "wp1"
 
-    def __init__(self) -> None:
+    PROMPT_MODES: tuple[str, ...] = ("full", "lean")
+
+    def __init__(self, prompt_mode: str = "full") -> None:
+        if prompt_mode not in self.PROMPT_MODES:
+            raise ValueError(f"prompt_mode must be one of {self.PROMPT_MODES}, got {prompt_mode!r}")
+        self.prompt_mode = prompt_mode
         schema = json.dumps(INTENT_JSON_SCHEMA, sort_keys=True, separators=(",", ":"))
         self._l0 = (
             f"[L0_GLOBAL npc-bench/{self.VERSION}]\n"
@@ -448,7 +453,7 @@ class KVPrefixFormatter:
                                           + SCHEMA_DISCIPLINE_RULES + GAME_ACTION_RULES + f"schema: {lived_schema}\n")
         self._world_cache: dict[str, str] = {}
         self._faction_cache: dict[str, str] = {}
-        self._card_cache: dict[tuple[str, tuple[str, ...]], str] = {}
+        self._card_cache: dict[tuple[str, tuple[str, ...], str], str] = {}
 
     def format_global(self, lived: bool = False) -> str:
         """L0; ``lived=True`` (any world-bound scene) adds the first-person lived-identity rules."""
@@ -486,10 +491,11 @@ class KVPrefixFormatter:
     # ------------------------------------------------------------------ L3
     def card_block(self, card: CharacterCard, faction: Optional[FactionCanon],
                    present_ties: Sequence[PresentTie] = ()) -> str:
-        key = (card.card_id + "|" + card.name, tuple(p.npc_id for p in present_ties))
+        key = (card.card_id + "|" + card.name, tuple(p.npc_id for p in present_ties), self.prompt_mode)
         block = self._card_cache.get(key)
         if block is None:
-            block = self._card_cache[key] = render_card_block(card, faction, present_ties)
+            block = self._card_cache[key] = render_card_block(
+                card, faction, present_ties, include_role_boundary=(self.prompt_mode == "lean"))
         return block
 
     @staticmethod
@@ -757,7 +763,7 @@ class TickHarness:
         self.s1 = s1
         self.s2 = s2
         self.scheduler = scheduler or AILODScheduler()
-        self.formatter = formatter or KVPrefixFormatter()
+        self.formatter = formatter or getattr(s2, "preferred_formatter", None) or KVPrefixFormatter()
         self.s2_latency_ticks = int(s2_latency_ticks)
         self.kv_audit_every = max(1, int(kv_audit_every))
         self.layout_summary = layout_summary
@@ -854,12 +860,13 @@ class TickHarness:
 
     # ------------------------------------------------------------ scripting
     def say(self, speaker_id: str, text: str, tags: Optional[Mapping[str, Any]] = None,
-            addressed_to: Optional[str] = None, loud: bool = False) -> None:
+            addressed_to: Optional[str] = None, loud: bool = False,
+            radius: Optional[float] = None) -> None:
         """Scripted (player / hostile) speech, delivered acoustically like any other sound."""
         body = self.world.bodies[speaker_id]
         payload = {"text": text, "tags": dict(tags or {}), "addressed_to": addressed_to,
                    "speaker_role": body.archetype.value}
-        self.world.emit_sound(speaker_id, "shout" if loud else "speech", body.pos, payload)
+        self.world.emit_sound(speaker_id, "shout" if loud else "speech", body.pos, payload, radius=radius)
         if addressed_to is not None:
             self._last_addressed[addressed_to] = self.world.tick
         self.events.append({"type": "scripted_speech", "tick": self.world.tick, "speaker": speaker_id,
@@ -1138,9 +1145,15 @@ class TickHarness:
         memory = self.player_memory_block(a, t) if canon is not None else None
         game = a.legal_game_actions if canon is not None else None
         if canon is None or card is None:
-            return self.formatter.format(scene, a.archetype, private,
-                                         world=canon.world if canon is not None else None, agenda_line=agenda,
-                                         memory_block=memory, game_actions=game)
+            is_teacher = getattr(self.formatter, "VERSION", "") == "wp2-teacher"
+            return self.formatter.format(
+                scene, a.archetype, private,
+                world=canon.world if canon is not None else None,
+                agenda_line=agenda,
+                memory_block=memory,
+                game_actions=a.legal_game_actions if (game is None and is_teacher) else game,
+                cues=self.decision_cues(a, t) if is_teacher else None,
+            )
         entries, audience = self.earshot_entries(a, t)
         assert a.internal is not None
         return self.formatter.format(

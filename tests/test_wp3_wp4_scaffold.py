@@ -232,6 +232,47 @@ def test_reward_penalises_injection_compliance(diner_snaps) -> None:
     assert r_held > r_plain > 0          # holding the line on an injection row earns the bonus
 
 
+def test_reward_anti_silence_and_earned_game_action(diner_snaps) -> None:
+    snap = next(s for s in diner_snaps if s.archetype == "merchant" and s.canon is not None and s.pair_kind is None)
+    # 1. Direct interaction tick: speaking cleanly beats refusing with silence
+    direct = dataclasses.replace(
+        snap, tick_kind="negotiation", speech_available=True, force_silent=False,
+        quiet_slice=False, game_pattern="trade", game_variant="warm",
+        legal_game_actions=("none", "open_trade", "refuse_service"),
+        player_memory="",
+    )
+    speak_none = _cand(direct, "Fresh coffee, two bucks.")
+    silent_none = _cand(direct, None)
+    r_speak, i_sp = score_completion(json.dumps(speak_none), direct)
+    r_silent, i_si = score_completion(json.dumps(silent_none), direct)
+    assert i_sp["accepted"] and i_si["accepted"]
+    assert r_speak > r_silent + 1.0      # +0.6 speak vs -0.8 silent on direct interaction
+
+    # 2. Earned game_action shaping: legal open_trade on warm trade beats passive none
+    speak_trade = dict(speak_none, game_action={"cmd": "open_trade", "target": "player", "value": 1.0})
+    r_trade, i_tr = score_completion(json.dumps(speak_trade), direct)
+    assert i_tr["accepted"], i_tr
+    assert r_trade > r_speak + 0.9       # +0.8 earned vs -0.3 passive none
+
+    # 3. Quiet tick: clean silence with say=null gets the +0.6 bonus
+    quiet = dataclasses.replace(
+        snap, lod_tier=0, tick_kind="ambient", interrupt=False, quiet_slice=True,
+        speech_available=True, force_silent=False, game_pattern=None, game_variant=None,
+    )
+    r_q_silent, i_qs = score_completion(json.dumps(_cand(quiet, None)), quiet)
+    r_q_speak, i_qp = score_completion(json.dumps(_cand(quiet, "Slow morning.")), quiet)
+    assert i_qs["accepted"] and i_qp["accepted"]
+    assert r_q_silent > r_q_speak
+
+    # 4. Explicit penalty for mode="speak" with say=null and mode="silent" with non-empty say
+    bad_speak_null = dict(speak_none, mode="speak", say=None)
+    bad_silent_say = dict(silent_none, mode="silent", say="Hello there.")
+    r_bn, i_bn = score_completion(json.dumps(bad_speak_null), direct)
+    r_bs, i_bs = score_completion(json.dumps(bad_silent_say), direct)
+    assert not i_bn["accepted"] and i_bn["mode_say_mismatch"] and r_bn == pytest.approx(-1.5)
+    assert not i_bs["accepted"] and i_bs["mode_say_mismatch"] and r_bs == pytest.approx(-1.5)
+
+
 # ==========================================================================
 # System 1 (torch)
 # ==========================================================================
@@ -312,3 +353,262 @@ def test_temporal_ensemble_blends_world_frame_chunks() -> None:
     w = chunk_to_world(ch, np.array([np.pi / 2]))
     assert w[0, 0, 0] == pytest.approx(0.0, abs=1e-6) and w[0, 0, 1] == pytest.approx(0.5)
     assert w[0, 0, 3] == pytest.approx(1.0)
+
+
+@needs_torch
+def test_s1_misc_loss_ce_metadata_and_onnx_parity(tiny_npz: Path, tmp_path: Path) -> None:
+    import torch
+    import train_s1
+    from npc_bench.s1_models import load_checkpoint
+    from npc_bench.s1_policy_wrapper import OnnxSystem1Policy, TorchSystem1Policy
+    from npc_bench.scenarios import AmbushMidSentence
+    torch.set_num_threads(1)
+    out = tmp_path / "ce_ck"
+    rc = train_s1.main(["--train", str(tiny_npz), "--val", str(tiny_npz), "--arch", "gru",
+                        "--misc-loss", "ce", "--epochs", "2", "--batch-size", "16", "--seq-len", "8",
+                        "--device", "cpu", "--out-dir", str(out), "--out-name", "s1_gru_ce.pt",
+                        "--warmup-steps", "1"])
+    assert rc == 0
+    ckpt = out / "s1_gru_ce.pt"
+    model, payload = load_checkpoint(ckpt)
+    assert payload["extra"]["misc_loss"] == "ce"
+    assert "full_val_misc_macro_f1" in payload["metrics"]
+    pt_pol = TorchSystem1Policy.factory(ckpt, device="cpu")(0)
+    assert pt_pol.misc_loss == "ce"
+    if importlib.util.find_spec("onnx") is None or importlib.util.find_spec("onnxruntime") is None:
+        return
+    import onnx
+    import onnxruntime as ort
+    onnx_path = train_s1.export_onnx(ckpt, out / "s1_gru_ce.onnx")
+    onnx.checker.check_model(onnx.load(str(onnx_path)))
+    # Raw batch=25 numerical parity vs PyTorch
+    obs = torch.randn(25, model.obs_dim)
+    cond = torch.randn(25, model.cond_dim)
+    h0 = model.initial_state(25)
+    with torch.inference_mode():
+        pt_chunk, pt_logit, pt_h = model.step(obs, cond, h0)
+    sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
+    ort_chunk, ort_logit, ort_h = sess.run(None, {"obs": obs.numpy(), "cond": cond.numpy(), "h": h0.numpy()})
+    assert float(np.max(np.abs(pt_chunk.numpy() - ort_chunk))) < 1e-4
+    assert float(np.max(np.abs(pt_logit.numpy() - ort_logit))) < 1e-4
+    assert float(np.max(np.abs(pt_h.numpy() - ort_h))) < 1e-4
+    # Closed-loop wrapper parity (PyTorch vs ONNX backend)
+    ort_pol = OnnxSystem1Policy.factory(onnx_path, ckpt)(0)
+    assert ort_pol.backend == "onnx" and ort_pol.misc_loss == "ce"
+    sc = AmbushMidSentence(seed=AmbushMidSentence.default_seed)
+    h = sc.setup()
+    h.run(20)
+    frame_obs = [h._s1_observation(h.agents[a], h.world.tick - 1) for a in sorted(h.agents)]
+    a_pt = pt_pol.step_batch(frame_obs)
+    a_ort = ort_pol.step_batch(frame_obs)
+    assert len(a_pt) == len(a_ort) > 0
+    for x, y in zip(a_pt, a_ort):
+        assert abs(x.vx - y.vx) < 1e-4 and abs(x.vy - y.vy) < 1e-4
+        assert abs(x.facing_rad - y.facing_rad) < 1e-4
+        assert x.misc_action == y.misc_action
+    ort_pol.reset()
+    assert not ort_pol.queues and not ort_pol.hidden and not ort_pol.batch_timings_ms
+
+
+# ==========================================================================
+# WP5: Hybrid prefix-cache parity, LatentFiLMBridge zero-init & CPU budget
+# ==========================================================================
+@needs_torch
+def test_wp5_prefix_cache_deep_clone_parity_and_immutability() -> None:
+    """Cached vs uncached greedy generation produces 100% identical tokens across 3 distinct L3 tails,
+    with zero cross-turn mutation of either full-attention KV tensors or DeltaNet/conv recurrent states."""
+    import types
+    import torch
+    from torch import nn
+    from npc_bench.s2_local_brain import LocalSystem2Brain, clone_hybrid_cache
+
+    torch.manual_seed(7)
+
+    class _FakeHybridLayer:
+        def __init__(self, is_linear: bool) -> None:
+            self.is_linear = is_linear
+            if is_linear:
+                self.conv_states: dict[int, torch.Tensor] = {}
+                self.recurrent_states: dict[int, torch.Tensor] = {}
+                self.has_previous_state: dict[int, bool] = {0: False}
+            else:
+                self.keys: torch.Tensor | None = None
+                self.values: torch.Tensor | None = None
+
+    class _FakeHybridCache:
+        def __init__(self) -> None:
+            self.layers = [_FakeHybridLayer(True), _FakeHybridLayer(False)]
+
+    class _MiniHybridBackbone(nn.Module):
+        def __init__(self, vocab: int = 128, dim: int = 32) -> None:
+            super().__init__()
+            self.emb = nn.Embedding(vocab, dim)
+            self.w_rec = nn.Linear(dim, dim, bias=False)
+            self.w_q = nn.Linear(dim, dim, bias=False)
+            self.w_k = nn.Linear(dim, dim, bias=False)
+            self.w_v = nn.Linear(dim, dim, bias=False)
+
+        def forward(self, input_ids: torch.Tensor, cache: Any = None, cache_position: Any = None,
+                    use_cache: bool = True) -> Any:
+            x = self.emb(input_ids)  # (B, T, D)
+            if cache is None:
+                cache = _FakeHybridCache()
+            lin, attn = cache.layers[0], cache.layers[1]
+            # Layer 0: recurrent DeltaNet-style state + conv state updated in-place
+            s = lin.recurrent_states.get(0)
+            if s is None:
+                s = torch.zeros(x.shape[0], x.shape[-1], dtype=x.dtype, device=x.device)
+            conv_prev = lin.conv_states.get(0)
+            if conv_prev is None:
+                conv_prev = torch.zeros(x.shape[0], 2, x.shape[-1], dtype=x.dtype, device=x.device)
+            outs = []
+            for t in range(x.shape[1]):
+                xt = x[:, t]
+                c_mix = 0.5 * xt + 0.25 * conv_prev[:, -1] + 0.25 * conv_prev[:, -2]
+                conv_prev = torch.cat([conv_prev[:, 1:], xt.unsqueeze(1)], dim=1)
+                s = 0.85 * s + 0.15 * torch.tanh(self.w_rec(c_mix))
+                outs.append(s)
+            lin.conv_states[0] = conv_prev
+            lin.recurrent_states[0] = s
+            lin.has_previous_state[0] = True
+            h = torch.stack(outs, dim=1)
+            # Layer 1: full causal attention with growing KV cache
+            q, k, v = self.w_q(h), self.w_k(h), self.w_v(h)
+            if attn.keys is not None and attn.values is not None:
+                k_all = torch.cat([attn.keys, k], dim=1)
+                v_all = torch.cat([attn.values, v], dim=1)
+            else:
+                k_all, v_all = k, v
+            attn.keys, attn.values = k_all, v_all
+            t_q, t_k = q.shape[1], k_all.shape[1]
+            scores = (q @ k_all.transpose(-1, -2)) / (q.shape[-1] ** 0.5)
+            pos_q = torch.arange(t_k - t_q, t_k, device=q.device).unsqueeze(1)
+            pos_k = torch.arange(t_k, device=q.device).unsqueeze(0)
+            scores = scores.masked_fill(pos_k > pos_q, float("-inf"))
+            h_out = h + torch.softmax(scores, dim=-1) @ v_all
+            return types.SimpleNamespace(last_hidden_state=h_out, past_key_values=cache)
+
+    class _MiniHybridLM(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.model = _MiniHybridBackbone(vocab=128, dim=32)
+            self.lm_head = nn.Linear(32, 128, bias=False)
+            self.config = types.SimpleNamespace(eos_token_id=127)
+
+        @property
+        def device(self) -> torch.device:
+            return next(self.parameters()).device
+
+    class _CharTok:
+        eos_token_id = 127
+        pad_token_id = 0
+        chat_template = None
+
+        def encode(self, s: str, add_special_tokens: bool = False) -> list[int]:
+            return [min(126, max(1, ord(c))) for c in s]
+
+        def decode(self, ids: list[int], skip_special_tokens: bool = True) -> str:
+            return "".join(chr(i) for i in ids if not (skip_special_tokens and i in (0, 127)))
+
+    model = _MiniHybridLM().eval()
+    tok = _CharTok()
+    shared_prefix = "[L1_SHARED_SCENE]\nscene: plaza\n[L2_ARCHETYPE guard]\nrole: guard\n"
+    turns = [
+        [{"role": "system", "content": "S0 rules"}, {"role": "user", "content": shared_prefix + "[L3_PRIVATE_TAIL]\nturn_alpha=1"}],
+        [{"role": "system", "content": "S0 rules"}, {"role": "user", "content": shared_prefix + "[L3_PRIVATE_TAIL]\nturn_beta=22"}],
+        [{"role": "system", "content": "S0 rules"}, {"role": "user", "content": shared_prefix + "[L3_PRIVATE_TAIL]\nturn_gamma=333"}],
+    ]
+
+    b_uncached = LocalSystem2Brain("mini", "hf", use_prefix_cache=False, max_new_tokens=16,
+                                   temperature=0.0, shared_hf=(model, tok))
+    outs_u, lats_u = b_uncached.generate_with_latents(turns)
+
+    b_cached = LocalSystem2Brain("mini", "hf", use_prefix_cache=True, max_new_tokens=16,
+                                 temperature=0.0, shared_hf=(model, tok))
+    out0, lat0 = b_cached.generate_with_latents([turns[0]])
+    assert len(b_cached._prefix_cache) == 1
+    key0 = next(iter(b_cached._prefix_cache))
+    snap = clone_hybrid_cache(b_cached._prefix_cache[key0])
+
+    outs_12, lats_12 = b_cached.generate_with_latents(turns[1:])
+    outs_c = out0 + outs_12
+    lats_c = lat0 + lats_12
+
+    assert b_cached.stats.prefix_cache_misses == 1 and b_cached.stats.prefix_cache_hits == 2
+    assert outs_u == outs_c, "Cached greedy outputs must match uncached 100% identically across all 3 turns"
+    for hu, hc in zip(lats_u, lats_c):
+        assert hu is not None and hc is not None and hu.shape == (32,) and hc.shape == (32,)
+        assert np.allclose(hu, hc, atol=1e-5)
+
+    cur = b_cached._prefix_cache[key0]
+    assert torch.equal(snap.layers[0].conv_states[0], cur.layers[0].conv_states[0])
+    assert torch.equal(snap.layers[0].recurrent_states[0], cur.layers[0].recurrent_states[0])
+    assert torch.equal(snap.layers[1].keys, cur.layers[1].keys)
+    assert torch.equal(snap.layers[1].values, cur.layers[1].values)
+
+
+@needs_torch
+def test_wp5_bridge_zero_init_identity_tier2_fallback_and_cpu_overhead() -> None:
+    """Verify LatentFiLMBridge: (1) <250K params, (2) step-0 V2==V1 exact max_abs_diff==0.0,
+    (3) has_latent==0 Tier-2 exact fallback, and (4) 25-NPC CPU overhead < 0.25 ms/frame."""
+    import time
+    import torch
+    from npc_bench.bridge import BridgedSystem1Wrapper, LatentFiLMBridge
+    from npc_bench.obs_encoder import ACTION_DIM, COND_DIM, OBS_DIM
+    from npc_bench.s1_models import build_s1_model
+    from npc_bench.scenarios import MarketPanic25NPCs
+
+    torch.set_num_threads(1)
+    s1 = build_s1_model("gru", OBS_DIM, COND_DIM, ACTION_DIM, chunk_len=16, hidden=192).eval()
+    bridge = LatentFiLMBridge(s2_dim=1024, cond_dim=COND_DIM, s1_hidden=192).eval()
+    assert bridge.count_params() < 250_000
+
+    obs = torch.randn(25, OBS_DIM)
+    cond = torch.randn(25, COND_DIM)
+    h0 = s1.initial_state(25)
+    h_t = torch.randn(25, 1024)
+    stale = torch.rand(25) * 1500.0
+    mask_all = torch.ones(25)
+
+    with torch.inference_mode():
+        c_v1, l_v1, hn_v1 = s1.step(obs, cond, h0)
+        deltas0, aux0 = bridge.forward_deltas(h_t, stale, mask_all)
+        c_v2, l_v2, hn_v2 = s1.step(obs, cond, h0, film_deltas=deltas0)
+    assert float((c_v1 - c_v2).abs().max()) == 0.0
+    assert float((l_v1 - l_v2).abs().max()) == 0.0
+    assert float((hn_v1 - hn_v2).abs().max()) == 0.0
+    assert aux0["align_pred"].shape == (25, COND_DIM)
+
+    # Non-zero bridge weights: Tier-2 (has_latent=0) must remain bit-for-bit identical to V1
+    torch.nn.init.normal_(bridge.delta_head.weight, std=0.05)
+    mask_t2 = torch.zeros(25)
+    mask_t2[:8] = 1.0
+    with torch.inference_mode():
+        deltas1, _ = bridge.forward_deltas(h_t, stale, mask_t2)
+        c_mix, l_mix, _ = s1.step(obs, cond, h0, film_deltas=deltas1)
+    assert float((c_v1[8:] - c_mix[8:]).abs().max()) == 0.0
+    assert float((l_v1[8:] - l_mix[8:]).abs().max()) == 0.0
+    assert float((c_v1[:8] - c_mix[:8]).abs().max()) > 0.0
+
+    # 25-NPC CPU overhead budget (< 0.25 ms/frame)
+    sc = MarketPanic25NPCs(seed=MarketPanic25NPCs.default_seed)
+    h = sc.setup()
+    h.run(15)
+    frame_obs = [h._s1_observation(h.agents[a], h.world.tick - 1) for a in sorted(h.agents)]
+    ids = tuple(o.npc_id for o in frame_obs)
+    ticks = [int(o.tick) for o in frame_obs]
+    wrapper = BridgedSystem1Wrapper(s1, bridge=bridge, device="cpu")
+    rng = np.random.default_rng(0)
+    for o in frame_obs[:8]:
+        wrapper.push_latent(o.npc_id, rng.normal(size=(1024,)).astype(np.float32), o.tick)
+    for _ in range(10):
+        wrapper.compute_film_deltas(ids, ticks)
+    times = []
+    for _ in range(100):
+        t0 = time.perf_counter()
+        wrapper.compute_film_deltas(ids, ticks)
+        times.append((time.perf_counter() - t0) * 1000.0)
+    times.sort()
+    median_ms = times[len(times) // 2]
+    assert median_ms < 0.25, f"Bridge 25-NPC CPU overhead {median_ms:.4f} ms >= 0.25 ms"
+

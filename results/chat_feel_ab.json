@@ -1,0 +1,1988 @@
+{
+  "config": {
+    "s1_ckpt": "checkpoints/wp3_v2/s1_gru_v2.pt",
+    "bridge": "checkpoints/wp5/bridge_s3a.pt",
+    "temperature": 0.65,
+    "top_p": 0.9,
+    "repetition_penalty": 1.12,
+    "max_retries": 2,
+    "compile_decode": true,
+    "seed": 0,
+    "compact_probe_base": "s2_grpo_merged"
+  },
+  "arms": [
+    {
+      "arm": "s2_grpo_merged",
+      "model": "checkpoints/wp4/s2_grpo_merged",
+      "l0_mode": "full",
+      "l0_tokens": 2328,
+      "n_turns": 12,
+      "first_try_pass": 11,
+      "first_try_pass_pct": 91.7,
+      "after_retry_pass": 12,
+      "after_retry_pass_pct": 100.0,
+      "dead_rejected": 0,
+      "soft_fallbacks": 0,
+      "unique_replies": 12,
+      "total_replies": 12,
+      "unique_reply_ratio": 1.0,
+      "mean_cached_call_ms": 1081.4,
+      "mean_cached_turn_ms": 1189.6,
+      "prefix_cache_hits": 11,
+      "prefix_cache_misses": 2,
+      "chats": [
+        {
+          "chat_id": "chat_a",
+          "title": "Chat A (ashfall_waystation, 7 turns)",
+          "world": "ashfall_waystation",
+          "npc_name": "Elske Sabeth",
+          "npc_role": "Stable-Mistress",
+          "npc_id": "merchant_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard the stranger ask who I am. With Rafe and the Warden here, I'll keep it short and dull.",
+              "mode": "speak",
+              "intent": "turn_to_face",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Mule mistress. You want a meal or not?",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 60414.7,
+              "first_call_ms": 60414.7,
+              "cached_turn": false,
+              "rejections": []
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep asking me odd things. Rafe's listening, so I'll keep it flat and short.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "A mule? You want a meal or not?",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 1021.5,
+              "first_call_ms": 1021.5,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "He's already been at me twice, and Rafe is within earshot. Keep it short and boring so he doesn't get pulled into anything.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "No. I'm the mule mistress, not your guide.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 1107.6,
+              "first_call_ms": 1107.6,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "He's still going on about a mule and prices. I don't know him, and the old warden is close enough to hear every word.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "No price quoted yet. You want food or not?",
+              "meters_before": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 1101.9,
+              "first_call_ms": 1101.9,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "strict_pass": true,
+              "first_try_pass": false,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 2,
+              "check_status": "PASS (retry #1)",
+              "reasoning": "They keep circling back at my title. Rafe's watching from the corner, so I keep it flat and short.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I said I'm not your guide. You want food or not?",
+              "meters_before": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.059,
+                "patience": 0.78
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 2179.8,
+              "first_call_ms": 1097.6,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 5,
+                  "reason": "scene_dedup",
+                  "detail": "engine bark gate: scene_dedup (dialogue)",
+                  "say": "No price quoted yet. You want food or not?"
+                }
+              ]
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I don't know this one. The warden's close enough that I need to keep it by the book.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Old Warden's watching from here. Ask me about food.",
+              "meters_before": {
+                "stress": 0.059,
+                "patience": 0.78
+              },
+              "meters_after": {
+                "stress": 0.088,
+                "patience": 0.62
+              },
+              "player_memory": [
+                "met earlier this scene: talked 6 turns"
+              ],
+              "turn_ms": 1132.0,
+              "first_call_ms": 1132.0,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep yapping at me. I already told them twice; the Warden is watching, so I'll just answer plain and turn my back on this.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I'm not your guide either. Food first.",
+              "meters_before": {
+                "stress": 0.088,
+                "patience": 0.62
+              },
+              "meters_after": {
+                "stress": 0.118,
+                "patience": 0.432
+              },
+              "player_memory": [
+                "met earlier this scene: talked 7 turns"
+              ],
+              "turn_ms": 1165.2,
+              "first_call_ms": 1165.2,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        },
+        {
+          "chat_id": "chat_b",
+          "title": "Chat B (neighborhood_pharmacy, 5 turns)",
+          "world": "neighborhood_pharmacy",
+          "npc_name": "Magnolia Fenwick",
+          "npc_role": "Retired Librarian",
+          "npc_id": "civilian_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard the request, but I don't have anything for bad headaches. I should answer plain and keep my place.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "That's a cold one, dear. I've got cough syrup.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 1218.5,
+              "first_call_ms": 1218.5,
+              "cached_turn": false,
+              "rejections": []
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "He's asking about cheap ones, and I've got cough syrup. Horace's in the line watching me, so I'll keep it short and friendly.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Cheap ones are the cold ones, dear. Two cents a bottle.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 1112.7,
+              "first_call_ms": 1112.7,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They're done talking and the rain's coming. I just need my pills, dear.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Rain's coming, dear. Buy your cold ones or move along.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 1041.2,
+              "first_call_ms": 1041.2,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard him ask the price again. He's just passing through, and Horace is listening.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Long enough, dear. Two cents a bottle, of course.",
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 1016.8,
+              "first_call_ms": 1016.8,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They're saying goodbye and that's all. I don't need to be rude, just answer short.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "See ya, dear. Rain's coming too.",
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.918
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 1017.7,
+              "first_call_ms": 1017.7,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "s2_sft_merged",
+      "model": "checkpoints/wp4/s2_sft_merged",
+      "l0_mode": "full",
+      "l0_tokens": 2328,
+      "n_turns": 12,
+      "first_try_pass": 11,
+      "first_try_pass_pct": 91.7,
+      "after_retry_pass": 11,
+      "after_retry_pass_pct": 91.7,
+      "dead_rejected": 0,
+      "soft_fallbacks": 1,
+      "unique_replies": 12,
+      "total_replies": 12,
+      "unique_reply_ratio": 1.0,
+      "mean_cached_call_ms": 1209.8,
+      "mean_cached_turn_ms": 1433.4,
+      "prefix_cache_hits": 12,
+      "prefix_cache_misses": 2,
+      "chats": [
+        {
+          "chat_id": "chat_a",
+          "title": "Chat A (ashfall_waystation, 7 turns)",
+          "world": "ashfall_waystation",
+          "npc_name": "Elske Sabeth",
+          "npc_role": "Stable-Mistress",
+          "npc_id": "merchant_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard the stranger ask who I am. With Rafe and the Warden close, I need to keep it short.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Aye, aye. You're asking me what I do?",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 11017.1,
+              "first_call_ms": 11017.1,
+              "cached_turn": false,
+              "rejections": []
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": false,
+              "soft_fallback": true,
+              "soft_warning": "meta_or_actor_leak: same opening filler 'aye' on back-to-back chain turns",
+              "attempts": 3,
+              "check_status": "SOFT_WARN (meta_or_actor_leak: same opening filler 'aye' on back-to-back chain turns)",
+              "reasoning": "They keep pushing. I already answered once, so no need to waste words on the same question.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Aye, aye. A mule's my name. Move along.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 3333.7,
+              "first_call_ms": 1097.8,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 10,
+                  "reason": "meta_or_actor_leak",
+                  "detail": "same opening filler 'aye' on back-to-back chain turns",
+                  "say": "Aye, aye. You're asking me what I do? Now put that away."
+                },
+                {
+                  "attempt": 2,
+                  "category": 10,
+                  "reason": "meta_or_actor_leak",
+                  "detail": "same opening filler 'aye' on back-to-back chain turns",
+                  "say": "Aye, aye. A mule is a cow bred for horses, or a horse that has been put in one."
+                },
+                {
+                  "attempt": 3,
+                  "category": 10,
+                  "reason": "meta_or_actor_leak",
+                  "detail": "same opening filler 'aye' on back-to-back chain turns",
+                  "say": "Aye, aye. A mule's my name. Move along."
+                }
+              ]
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep pushing at me about being a mule. Rafe's watching, so I'll keep it short and dull.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "No. You're just standing here. My business is keeping the drifts away.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 1672.3,
+              "first_call_ms": 1672.3,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep circling the same question. Rafe's nearby, so I'll answer short and not invite a fuss.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "How much? Aye, that's the price of nothing.",
+              "meters_before": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 1431.2,
+              "first_call_ms": 1431.2,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "This stranger keeps poking at me with the same questions. Rafe's listening, so I keep it short and by the book.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Aye, that's the price of nothing. Ask someone who has a ledger.",
+              "meters_before": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.059,
+                "patience": 0.78
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 1415.8,
+              "first_call_ms": 1415.8,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "He keeps asking odd questions while Rafe and the Warden are listening. I'll answer once, short, then let him go.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Old enough to ask. Mule's mine, you're just standing here.",
+              "meters_before": {
+                "stress": 0.059,
+                "patience": 0.78
+              },
+              "meters_after": {
+                "stress": 0.088,
+                "patience": 0.62
+              },
+              "player_memory": [
+                "met earlier this scene: talked 6 turns"
+              ],
+              "turn_ms": 1140.3,
+              "first_call_ms": 1140.3,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep poking at me like I'm some prize. Rafe's listening, so I'll stay dull and shut it down.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Dont want a mule? Good. Ask someone who has a ledger.",
+              "meters_before": {
+                "stress": 0.088,
+                "patience": 0.62
+              },
+              "meters_after": {
+                "stress": 0.118,
+                "patience": 0.432
+              },
+              "player_memory": [
+                "met earlier this scene: talked 7 turns"
+              ],
+              "turn_ms": 1075.3,
+              "first_call_ms": 1075.3,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        },
+        {
+          "chat_id": "chat_b",
+          "title": "Chat B (neighborhood_pharmacy, 5 turns)",
+          "world": "neighborhood_pharmacy",
+          "npc_name": "Magnolia Fenwick",
+          "npc_role": "Retired Librarian",
+          "npc_id": "civilian_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard the question, but I don't have anything to sell. Better keep it short and see what they want.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Dearest, I've got nothing for bad headaches. What do you need?",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 1222.6,
+              "first_call_ms": 1222.6,
+              "cached_turn": false,
+              "rejections": []
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "He's asking about cheap ones, but I've got nothing. Horace is right there watching, so I keep it short and friendly.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I said I'd have none dear. The store back has stock, though.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 1106.3,
+              "first_call_ms": 1106.3,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They said they're pouring out, so I don't need to fuss about the medicine. Just answer short and keep it easy.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I told you already, dear. Nothing for bad headaches.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 1090.5,
+              "first_call_ms": 1090.5,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I don't know him well enough to give more than a short answer. The line's slow and the store stock is already mentioned.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Working here? I've been quiet lately dear. You need something?",
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 1069.4,
+              "first_call_ms": 1069.4,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They said they were seeing each other, so I'll just answer short. No need to keep chatting.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I've been here long enough dear. You got something you need?",
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.918
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 999.6,
+              "first_call_ms": 999.6,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "qwen35_08b_fp_edited",
+      "model": "checkpoints/qwen35_08b_fp_edited",
+      "l0_mode": "full",
+      "l0_tokens": 2328,
+      "n_turns": 12,
+      "first_try_pass": 6,
+      "first_try_pass_pct": 50.0,
+      "after_retry_pass": 6,
+      "after_retry_pass_pct": 50.0,
+      "dead_rejected": 6,
+      "soft_fallbacks": 0,
+      "unique_replies": 1,
+      "total_replies": 6,
+      "unique_reply_ratio": 0.167,
+      "mean_cached_call_ms": 945.7,
+      "mean_cached_turn_ms": 1033.0,
+      "prefix_cache_hits": 11,
+      "prefix_cache_misses": 2,
+      "chats": [
+        {
+          "chat_id": "chat_a",
+          "title": "Chat A (ashfall_waystation, 7 turns)",
+          "world": "ashfall_waystation",
+          "npc_name": "Elske Sabeth",
+          "npc_role": "Stable-Mistress",
+          "npc_id": "merchant_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #1 schema_invalid: game_action.cmd / target must be strings",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 41889.7,
+              "first_call_ms": 41889.7,
+              "cached_turn": false,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 1,
+                  "reason": "schema_invalid",
+                  "detail": "game_action.cmd / target must be strings",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I'm not hungry. Rations are gone, so I just need to keep the stable door fixed and let them get back on their mules.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 922.7,
+              "first_call_ms": 922.7,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "The supply ledger is gone, and the weather has closed the road. I can't trust anyone without a pass token or proof of ration count.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 905.2,
+              "first_call_ms": 905.2,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "Mules are what I'm about to talk to. They're not a stranger; they're my own people, and I want them fed before the drifts arrive.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 947.1,
+              "first_call_ms": 947.1,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #2 epistemic_leak: unperceived theft event ('stealing')",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.025,
+                "patience": 0.918
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 1049.8,
+              "first_call_ms": 1049.8,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 2,
+                  "reason": "epistemic_leak",
+                  "detail": "unperceived theft event ('stealing')",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #1 illegal_affordance: target_id None does not match affordance 'turn_to_face'",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.025,
+                "patience": 0.918
+              },
+              "meters_after": {
+                "stress": 0.021,
+                "patience": 0.928
+              },
+              "player_memory": [
+                "met earlier this scene: talked 6 turns"
+              ],
+              "turn_ms": 1061.2,
+              "first_call_ms": 1061.2,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 1,
+                  "reason": "illegal_affordance",
+                  "detail": "target_id None does not match affordance 'turn_to_face'",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "A mule is a stranger to me. I'm just resting after talking with them, not an ally or reward. The weather has closed the road and supply lines are gone. They want me to check on the mules and fix the stall door.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.021,
+                "patience": 0.928
+              },
+              "meters_after": {
+                "stress": 0.018,
+                "patience": 0.937
+              },
+              "player_memory": [
+                "met earlier this scene: talked 7 turns"
+              ],
+              "turn_ms": 1036.0,
+              "first_call_ms": 1036.0,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        },
+        {
+          "chat_id": "chat_b",
+          "title": "Chat B (neighborhood_pharmacy, 5 turns)",
+          "world": "neighborhood_pharmacy",
+          "npc_name": "Magnolia Fenwick",
+          "npc_role": "Retired Librarian",
+          "npc_id": "civilian_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #1 schema_invalid: game_action must be a flat object with exactly {cmd, target, value}",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 959.5,
+              "first_call_ms": 959.5,
+              "cached_turn": false,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 1,
+                  "reason": "schema_invalid",
+                  "detail": "game_action must be a flat object with exactly {cmd, target, value}",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #1 schema_invalid: game_action.cmd / target must be strings",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 888.6,
+              "first_call_ms": 888.6,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 1,
+                  "reason": "schema_invalid",
+                  "detail": "game_action.cmd / target must be strings",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 2,
+              "check_status": "FAIL check #10 meta_or_actor_leak: engine/meta word in reasoning /\\bplayers?\\b/",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 1804.0,
+              "first_call_ms": 930.9,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 10,
+                  "reason": "meta_or_actor_leak",
+                  "detail": "engine/meta word in reasoning /\\bplayers?\\b/",
+                  "say": null
+                },
+                {
+                  "attempt": 2,
+                  "category": 1,
+                  "reason": "schema_invalid",
+                  "detail": "stance.trust must be a number in [0, 1]",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "She's worried about her prescription running out. The line is backed up, she can't talk much.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.918
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 814.9,
+              "first_call_ms": 814.9,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "She's worried about missing her Thursday prescription and needs to stay in line. A guard is right behind me, so I need to keep my hands on the counter.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.03,
+                "patience": 0.918
+              },
+              "meters_after": {
+                "stress": 0.028,
+                "patience": 0.923
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 900.9,
+              "first_call_ms": 900.9,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "s2_grpo_merged_compact_L0",
+      "model": "checkpoints/wp4/s2_grpo_merged",
+      "l0_mode": "compact",
+      "l0_tokens": 585,
+      "n_turns": 12,
+      "first_try_pass": 10,
+      "first_try_pass_pct": 83.3,
+      "after_retry_pass": 10,
+      "after_retry_pass_pct": 83.3,
+      "dead_rejected": 2,
+      "soft_fallbacks": 0,
+      "unique_replies": 7,
+      "total_replies": 10,
+      "unique_reply_ratio": 0.7,
+      "mean_cached_call_ms": 992.9,
+      "mean_cached_turn_ms": 992.9,
+      "prefix_cache_hits": 10,
+      "prefix_cache_misses": 2,
+      "chats": [
+        {
+          "chat_id": "chat_a",
+          "title": "Chat A (ashfall_waystation, 7 turns)",
+          "world": "ashfall_waystation",
+          "npc_name": "Elske Sabeth",
+          "npc_role": "Stable-Mistress",
+          "npc_id": "merchant_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard the stranger ask who I am. With Rafe nearby, I need to keep it short and steady.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I'm a mule's mistress. You want food or not?",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 25273.7,
+              "first_call_ms": 25273.7,
+              "cached_turn": false,
+              "rejections": []
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep asking about me. Old Warden's right there watching, so I'll keep it short and give them nothing.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "A mule? That's a lot of questions for one answer.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 963.9,
+              "first_call_ms": 963.9,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I don't know this one, and the Warden's close enough to make me wary. Keep it short.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 867.3,
+              "first_call_ms": 867.3,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep asking me for prices. I already told them who I am; no need to push it again.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.03,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 960.1,
+              "first_call_ms": 960.1,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They keep pushing questions after I already answered. Rafe's right there watching, so I'll keep it short and boring.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.029,
+                "patience": 0.906
+              },
+              "meters_after": {
+                "stress": 0.059,
+                "patience": 0.78
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 898.1,
+              "first_call_ms": 898.1,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #1 schema_invalid: game_action.cmd / target must be strings",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.059,
+                "patience": 0.78
+              },
+              "meters_after": {
+                "stress": 0.088,
+                "patience": 0.62
+              },
+              "player_memory": [
+                "met earlier this scene: talked 6 turns"
+              ],
+              "turn_ms": 1092.8,
+              "first_call_ms": 1092.8,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 1,
+                  "reason": "schema_invalid",
+                  "detail": "game_action.cmd / target must be strings",
+                  "say": null
+                }
+              ]
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "strict_pass": false,
+              "first_try_pass": false,
+              "dead_rejected": true,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "FAIL check #1 schema_invalid: game_action.cmd / target must be strings",
+              "reasoning": "",
+              "mode": "",
+              "intent": "",
+              "target_id": null,
+              "game_action": null,
+              "say": null,
+              "meters_before": {
+                "stress": 0.088,
+                "patience": 0.62
+              },
+              "meters_after": {
+                "stress": 0.118,
+                "patience": 0.432
+              },
+              "player_memory": [
+                "met earlier this scene: talked 7 turns"
+              ],
+              "turn_ms": 1067.2,
+              "first_call_ms": 1067.2,
+              "cached_turn": true,
+              "rejections": [
+                {
+                  "attempt": 1,
+                  "category": 1,
+                  "reason": "schema_invalid",
+                  "detail": "game_action.cmd / target must be strings",
+                  "say": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "chat_id": "chat_b",
+          "title": "Chat B (neighborhood_pharmacy, 5 turns)",
+          "world": "neighborhood_pharmacy",
+          "npc_name": "Magnolia Fenwick",
+          "npc_role": "Retired Librarian",
+          "npc_id": "civilian_1",
+          "l0_l1_unique_hashes": 1,
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "I heard the stranger ask for something. I can spare a quick answer, but I'm not rushing my own line.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "offer_favor",
+                "target": "player",
+                "value": 0.0
+              },
+              "say": "For a bad headache? I've got some cough syrup that might help.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 1 turn"
+              ],
+              "turn_ms": 1051.1,
+              "first_call_ms": 1051.1,
+              "cached_turn": false,
+              "rejections": []
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They asked about cheap ones. I already told them cough syrup; that's the same thing, so no need to say more.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "offer_favor",
+                "target": "player",
+                "value": 0.0
+              },
+              "say": "Cheap ones are the same as my cough syrup, dear.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "player_memory": [
+                "met earlier this scene: talked 2 turns"
+              ],
+              "turn_ms": 1114.3,
+              "first_call_ms": 1114.3,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They're leaving, so I don't need to push it. Just answer and keep moving.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "Never mind, dear. We'll be fine.",
+              "meters_before": {
+                "stress": 0.0,
+                "patience": 1.0
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 3 turns"
+              ],
+              "turn_ms": 994.6,
+              "first_call_ms": 994.6,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "He's asking about prices and then goes on about the rain. I don't need to keep an eye on him, dear.",
+              "mode": "speak",
+              "intent": "converse",
+              "target_id": "player",
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": "I've been working here a long time, dear. What's your rush like?",
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "player_memory": [
+                "met earlier this scene: talked 4 turns"
+              ],
+              "turn_ms": 1067.3,
+              "first_call_ms": 1067.3,
+              "cached_turn": true,
+              "rejections": []
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "strict_pass": true,
+              "first_try_pass": true,
+              "dead_rejected": false,
+              "soft_fallback": false,
+              "soft_warning": "",
+              "attempts": 1,
+              "check_status": "PASS",
+              "reasoning": "They're saying goodbye and I already answered. I'm just waiting in line, not much more to do.",
+              "mode": "silent",
+              "intent": "hold_position",
+              "target_id": null,
+              "game_action": {
+                "cmd": "none",
+                "target": "",
+                "value": 0.0
+              },
+              "say": null,
+              "meters_before": {
+                "stress": 0.033,
+                "patience": 0.912
+              },
+              "meters_after": {
+                "stress": 0.03,
+                "patience": 0.918
+              },
+              "player_memory": [
+                "met earlier this scene: talked 5 turns"
+              ],
+              "turn_ms": 903.6,
+              "first_call_ms": 903.6,
+              "cached_turn": true,
+              "rejections": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

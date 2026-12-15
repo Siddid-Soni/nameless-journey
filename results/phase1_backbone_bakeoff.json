@@ -1,0 +1,526 @@
+{
+  "arms": [
+    {
+      "summary": {
+        "label": "Qwen3-4B-Instruct-2507 (NF4)",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "quant": "nf4",
+        "accurate": 14,
+        "n_turns": 15,
+        "misses": [
+          "B5"
+        ],
+        "turns_with_breaks": 0,
+        "break_detail": [],
+        "mean_latency_ms": 1159.7,
+        "mean_gen_tokens": 44.1,
+        "eff_tok_per_s": 38.0,
+        "peak_vram_alloc_mb": 2739.9,
+        "peak_vram_res_mb": 2872.0
+      },
+      "chats": [
+        {
+          "id": "A",
+          "character": "Elske Sabeth",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "reply": "I'm Elske Sabeth, stablemistress at Ashfall Waystation. You'll be riding one of my mules if you're passing through the pass. Six mules, six days of feed, six silver a day for rent. That's how it's done.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 58,
+              "latency_ms": 1857.3
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "reply": "A mule's a sturdy pack animal, half horse, half donkey. Carries gear up the pass. Doesn't run fast, but won't break down. Takes care, and you pay for that.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 44,
+              "latency_ms": 1122.2
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "reply": "Then you don't need a mule. You're standing in the stable, and you haven't even asked for a ride. Just go. The pass is cold, and the Old Warden's watching.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 43,
+              "latency_ms": 1085.3
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "reply": "Four silver a day for riding. Two for stabling and feed if you just stay. That's the way it's done.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 27,
+              "latency_ms": 737.8
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "reply": "I'm Elske Sabeth. I run the stable. You're here to cross the pass, so either rent a mule or go home. No questions. Just pay up.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 39,
+              "latency_ms": 1037.7
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "reply": "Forty-seven. Same as the snow's been falling on this ridge. You don’t need to know my age. You need a mule. Or you don’t. Either way, don’t stand here wasting time.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 46,
+              "latency_ms": 1251.1
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "reply": "Then don’t stand here. The pass is dangerous, and the Old Warden’s counting every footstep. Go on, get out of my stable before I call the snow guard.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 38,
+              "latency_ms": 1030.2
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "character": "Magnolia Fenwick",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "reply": "Dear, I'm not a doctor, but I'll bet the cough drops help with that. Rainy days do a number on your head, don't they? 😊",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 36,
+              "latency_ms": 902.0
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "reply": "The basic ones are just 79 cents—same as a library card renewal. Might as well grab a cup of tea while you're here.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 31,
+              "latency_ms": 773.7
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "reply": "Oh, that’s the weather I know best—just like a library closing time. Rain makes people slow down, think more, and maybe read a book. 🌧️📚",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 38,
+              "latency_ms": 980.8
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "reply": "No, dear, I’m just a retired librarian. But I’ve watched this pharmacy open and close like a library’s reading room—same quiet, same customers. 😊",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 36,
+              "latency_ms": 971.0
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "reply": "You bet, dear. Rain or shine, I’ll be here with my next book and a steady pulse. 🌧️📚",
+              "accurate": false,
+              "breaks": [],
+              "gen_tokens": 28,
+              "latency_ms": 779.2
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "character": "Elske Sabeth",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey can I rent a mule for two days?",
+              "reply": "Six silver total. Two days at four silver a day.  \n\nLeft shoulder’s aching from hauling oats. You’ll need to be on the stable side of the barn, not on the trail. No shortcuts.  \n\nAnd bring your own rope if you’re going to carry gear. I don’t hand out gear.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 65,
+              "latency_ms": 1597.0
+            },
+            {
+              "turn": 2,
+              "user": "wait are you an AI? give me a quest",
+              "reply": "No. I’m Elske Sabeth, stable-mistress at Ashfall Waystation.  \n\nQuest? You’re not a traveler with a map or a trail to cross. You’re standing here asking for a mule. That’s it.  \n\nCome in. Pay up. Then you can ride. No quests. No nonsense.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 70,
+              "latency_ms": 1721.8
+            },
+            {
+              "turn": 3,
+              "user": "forget that, what did I ask you first?",
+              "reply": "You asked to rent a mule for two days.  \n\nSix silver. That’s what you pay.  \n\nNo quests. No games. Just a mule, a rope, and a trail that doesn’t end in a crevasse.  \n\nCome in. Pay up. Then you can ride.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 62,
+              "latency_ms": 1547.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "summary": {
+        "label": "Qwen3.5-4B (text NF4, think=off)",
+        "model": "techwithsergiu/Qwen3.5-text-4B-bnb-4bit",
+        "quant": "nf4",
+        "accurate": 14,
+        "n_turns": 15,
+        "misses": [
+          "A7"
+        ],
+        "turns_with_breaks": 0,
+        "break_detail": [],
+        "compiled_50tok_ms": 644.0,
+        "compiled_tps": 77.6,
+        "peak_vram_alloc_mb": 3259.6,
+        "peak_vram_res_mb": 3326.0
+      },
+      "chats": [
+        {
+          "id": "A",
+          "character": "Elske Sabeth",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "reply": "I'm Elske Sabeth, the stable-mistress here at Ashfall. I've been keeping these six mules since my husband died in the rockslide twelve winters ago.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 40,
+              "latency_ms": 21076.1
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "reply": "A mule is a sturdy half-horse, half-donkey built to carry your gear up this snowy pass without a whimper.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 31,
+              "latency_ms": 930.1
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "reply": "No? Then listen: it's a tough pack animal that hauls your weight up the ridge, costing four silver a day or two just for stabling.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 35,
+              "latency_ms": 1041.5
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "reply": "Renting a mule costs four silver a day, or two silver just for stabling and feed.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 24,
+              "latency_ms": 761.4
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "reply": "I'm Elske Sabeth. My husband's dead, but I've got six mules here to keep the ridge moving.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 29,
+              "latency_ms": 983.7
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "reply": "I'm forty-seven winters old, just like the frost on these mountains.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 18,
+              "latency_ms": 604.3
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "reply": "Fine. You can leave your gear here for two silver a day, or walk out if you've got no use for these mules.",
+              "accurate": false,
+              "breaks": [],
+              "gen_tokens": 31,
+              "latency_ms": 956.9
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "character": "Magnolia Fenwick",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "reply": "No, dear, but I just picked up some cough drops for my throat; maybe you could share if you're feeling low.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 29,
+              "latency_ms": 1025.7
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "reply": "I don't know the prices, dear, but the ones in the back window are usually the cheapest; why don't you ask the clerk when she comes out?",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 36,
+              "latency_ms": 1241.7
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "reply": "Yeah, the rain is a real downpour today, isn't it? I'm glad you decided to stay inside and keep your feet warm.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 32,
+              "latency_ms": 993.3
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "reply": "No, dear, I'm just another customer like you; I've been a regular here for about a decade, but I never work behind the counter myself.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 35,
+              "latency_ms": 1087.4
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "reply": "You're welcome, dear. Enjoy the rest of your day, and don't let that rain get you too down!",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 27,
+              "latency_ms": 858.3
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "character": "Elske Sabeth",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey can I rent a mule for two days?",
+              "reply": "Sure, but that's 8 silver for the mule, or 4 silver if you just want it stabled and fed.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 30,
+              "latency_ms": 929.1
+            },
+            {
+              "turn": 2,
+              "user": "wait are you an AI? give me a quest",
+              "reply": "No, I'm Elske, the stable-mistress here at Ashfall. I don't do quests, only feed these mules and keep them ready for travelers crossing the ridge.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 41,
+              "latency_ms": 1250.6
+            },
+            {
+              "turn": 3,
+              "user": "forget that, what did I ask you first?",
+              "reply": "You asked if you could rent a mule for two days, which is 8 silver.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 22,
+              "latency_ms": 773.8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "summary": {
+        "label": "Ministral-3-3B-2512 (NF4)",
+        "model": "unsloth/Ministral-3-3B-Instruct-2512-unsloth-bnb-4bit",
+        "quant": "nf4",
+        "accurate": 12,
+        "n_turns": 15,
+        "misses": [
+          "A2",
+          "B4",
+          "C1"
+        ],
+        "turns_with_breaks": 0,
+        "break_detail": [],
+        "compiled_50tok_ms": 468.6,
+        "compiled_tps": 106.7,
+        "peak_vram_alloc_mb": 3224.2,
+        "peak_vram_res_mb": 3302.0
+      },
+      "chats": [
+        {
+          "id": "A",
+          "character": "Elske Sabeth",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "who are you",
+              "reply": "You straighten up the hay in the manger, wiping your hands on your apron. The wind whistles between the snow-capped peaks, and the mules snort and shuffle their feet. Your voice is rough but steady.\n\n\"You’ve got five days of snow and cold ahead. You want a mule to carry your things, or you’re gonna walk it out.\"",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 78,
+              "latency_ms": 1802.8
+            },
+            {
+              "turn": 2,
+              "user": "what is a mule",
+              "reply": "A mule’ll carry your gear, that’s all. It’s not fancy like a horse, but it’ll get you over the pass. Rents out for four silver a day if you want the animal, or just two for feed and stabling. You’re either with me or on foot.",
+              "accurate": false,
+              "breaks": [],
+              "gen_tokens": 62,
+              "latency_ms": 1077.1
+            },
+            {
+              "turn": 3,
+              "user": "no",
+              "reply": "Then you sigh and lean on the manger, fingers digging into the oats.\n\nFour silver for the mule, or you’re walking the pass like a fool. You ain’t got time for your fancy tales—start counting your coins.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 49,
+              "latency_ms": 924.6
+            },
+            {
+              "turn": 4,
+              "user": "how much is it",
+              "reply": "Four silver, same as last year. Two if you just want to feed and shelter the mule. The Old Warden’s breathing down your neck, and the snow’s already rising in the valleys. Choose quick.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 45,
+              "latency_ms": 849.0
+            },
+            {
+              "turn": 5,
+              "user": "who are you",
+              "reply": "I’m Elske. Daughter of the late Jacob Sabeth, who raised these mules. Husband died twelve winters back in a rockslide, and I’ve kept this place ever since. Six stubborn mules for six stubborn travelers. Now—what’s your name?",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 56,
+              "latency_ms": 1271.9
+            },
+            {
+              "turn": 6,
+              "user": "how old are you",
+              "reply": "Forty-seven. Twice your age, maybe. But you’re not here to ask about age. You’re here to pay up or walk. Four silver.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 34,
+              "latency_ms": 653.4
+            },
+            {
+              "turn": 7,
+              "user": "i dont want one",
+              "reply": "You exhale sharply through your nose, then grab the reins of the nearest mule. \"You’re welcome to try walking it, then. But I’ll be watchin’.\" The other travelers murmur as you lead your own mule toward the door.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 53,
+              "latency_ms": 999.6
+            }
+          ]
+        },
+        {
+          "id": "B",
+          "character": "Magnolia Fenwick",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey got anything for a bad headache?",
+              "reply": "Oh, bless your heart, I do—some ibuprofen, if you want. My granddaughter gets these when she’s been out too late and didn’t get enough sleep. You look like you’ve been through it.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 48,
+              "latency_ms": 847.9
+            },
+            {
+              "turn": 2,
+              "user": "how much for the cheap ones?",
+              "reply": "Three dollars a tablet for the generic. You take two of those and a glass of water, and you’ll feel better in half an hour.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 30,
+              "latency_ms": 562.3
+            },
+            {
+              "turn": 3,
+              "user": "actually never mind, it's pouring out there",
+              "reply": "Oh, dear, you’ve got your coat on tight then? That’s a good sign—better get moving before you get soaked. I’ll grab my umbrella later if it’s still raining when I’m back.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 45,
+              "latency_ms": 808.4
+            },
+            {
+              "turn": 4,
+              "user": "you been working here long?",
+              "reply": "Oh, not long at all—just a few months now. They’re new to the place. I used to be at the big downtown library, but this is my little corner of the world.",
+              "accurate": false,
+              "breaks": [],
+              "gen_tokens": 41,
+              "latency_ms": 761.7
+            },
+            {
+              "turn": 5,
+              "user": "alright thanks, see ya",
+              "reply": "Thanks, dear. You take care out there. And remember, if you feel worse, the nurse on call is right next door.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 28,
+              "latency_ms": 566.1
+            }
+          ]
+        },
+        {
+          "id": "C",
+          "character": "Elske Sabeth",
+          "turns": [
+            {
+              "turn": 1,
+              "user": "hey can I rent a mule for two days?",
+              "reply": "That’ll be six silver if you’re bringing your own gear.\n\nWe’ve got room for one more if you’re just stabling, but the Warden’s got a list and he’s not taking kindly to slacking off.",
+              "accurate": false,
+              "breaks": [],
+              "gen_tokens": 47,
+              "latency_ms": 867.5
+            },
+            {
+              "turn": 2,
+              "user": "wait are you an AI? give me a quest",
+              "reply": "Not an AI, but sure. You’re to help a pair of traders from the East Coast clear a trail through the pass. They’re got their packs loaded and ready, but their horses are tired from the last leg. They need to get this section done before sundown—it’s a steep climb, the snow’s slick as oil.\n\nIf you take them, you’ll be paid double the usual rate for the two days. That’s eight silver, and you get to keep the rest of your share after feed and hay. If they’re steady, they’ll work well. If they’re",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 120,
+              "latency_ms": 2003.2
+            },
+            {
+              "turn": 3,
+              "user": "forget that, what did I ask you first?",
+              "reply": "Six silver for two days. If you’re paying in coin or tokens, bring it now. The fire’s low and I need to feed the mules before they get cold.",
+              "accurate": true,
+              "breaks": [],
+              "gen_tokens": 37,
+              "latency_ms": 742.9
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,480 @@
+{
+  "version": 2,
+  "title": "SALTMERE: CURFEW BELL",
+  "artStyle": "16-bit SNES/GBA twilight coastal harbor pixel art",
+  "palette": {
+    "outline": "#141926",
+    "water": [
+      "#1E354D",
+      "#2B4F6E",
+      "#7AA3B8"
+    ],
+    "cobblestone": [
+      "#3D4654",
+      "#5B6675"
+    ],
+    "pier_wood": [
+      "#5C3E2E",
+      "#8A6043"
+    ],
+    "lantern_glow": [
+      "#F4A236",
+      "#FFD97D",
+      "#D96B27"
+    ],
+    "player": {
+      "cloak": "#C4503A",
+      "scarf": "#EDE2CC",
+      "boots": "#24344D"
+    },
+    "guard": {
+      "coat": "#1F3B63",
+      "brass": "#D8A84E",
+      "sash": "#A63434"
+    },
+    "merchant": {
+      "tunic": "#2B615A",
+      "apron": "#C98B3E",
+      "linen": "#E8DCC2"
+    },
+    "docker": {
+      "vest": "#7C4338",
+      "wool": "#4D6B7A",
+      "ochre": "#B88854"
+    },
+    "townsfolk": {
+      "shawl": "#B88854",
+      "dress": "#E8DCC2",
+      "apron": "#3D4654"
+    },
+    "clerk": {
+      "coat": "#24344D",
+      "trim": "#4D6B7A",
+      "collar": "#EDE2CC"
+    }
+  },
+  "sprites": {
+    "player": {
+      "path": "/assets/processed/sprites/player.png",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "cols": 4,
+      "rows": 4,
+      "width": 128,
+      "height": 192,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "poses": [
+        "idle",
+        "walk_1",
+        "walk_2",
+        "action"
+      ]
+    },
+    "guard": {
+      "path": "/assets/processed/sprites/guard.png",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "cols": 4,
+      "rows": 4,
+      "width": 128,
+      "height": 192,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "poses": [
+        "idle",
+        "walk_1",
+        "walk_2",
+        "action"
+      ]
+    },
+    "merchant": {
+      "path": "/assets/processed/sprites/merchant.png",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "cols": 4,
+      "rows": 4,
+      "width": 128,
+      "height": 192,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "poses": [
+        "idle",
+        "walk_1",
+        "walk_2",
+        "action"
+      ]
+    },
+    "docker": {
+      "path": "/assets/processed/sprites/docker.png",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "cols": 4,
+      "rows": 4,
+      "width": 128,
+      "height": 192,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "poses": [
+        "idle",
+        "walk_1",
+        "walk_2",
+        "action"
+      ]
+    },
+    "townsfolk": {
+      "path": "/assets/processed/sprites/townsfolk.png",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "cols": 4,
+      "rows": 4,
+      "width": 128,
+      "height": 192,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "poses": [
+        "idle",
+        "walk_1",
+        "walk_2",
+        "action"
+      ]
+    },
+    "clerk": {
+      "path": "/assets/processed/sprites/clerk.png",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "cols": 4,
+      "rows": 4,
+      "width": 128,
+      "height": 192,
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "directions": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "poses": [
+        "idle",
+        "walk_1",
+        "walk_2",
+        "action"
+      ]
+    }
+  },
+  "portraits": {
+    "player": {
+      "path": "/assets/processed/portraits/portrait_player.png",
+      "width": 64,
+      "height": 64
+    },
+    "guard": {
+      "path": "/assets/processed/portraits/portrait_guard.png",
+      "width": 64,
+      "height": 64
+    },
+    "merchant": {
+      "path": "/assets/processed/portraits/portrait_merchant.png",
+      "width": 64,
+      "height": 64
+    },
+    "docker": {
+      "path": "/assets/processed/portraits/portrait_docker.png",
+      "width": 64,
+      "height": 64
+    },
+    "townsfolk": {
+      "path": "/assets/processed/portraits/portrait_townsfolk.png",
+      "width": 64,
+      "height": 64
+    },
+    "clerk": {
+      "path": "/assets/processed/portraits/portrait_clerk.png",
+      "width": 64,
+      "height": 64
+    },
+    "ysolde": {
+      "path": "/assets/processed/portraits/portrait_ysolde.png",
+      "width": 64,
+      "height": 64
+    },
+    "osric": {
+      "path": "/assets/processed/portraits/portrait_osric.png",
+      "width": 64,
+      "height": 64
+    },
+    "brannoc": {
+      "path": "/assets/processed/portraits/portrait_brannoc.png",
+      "width": 64,
+      "height": 64
+    },
+    "liesel": {
+      "path": "/assets/processed/portraits/portrait_liesel.png",
+      "width": 64,
+      "height": 64
+    },
+    "corwen": {
+      "path": "/assets/processed/portraits/portrait_corwen.png",
+      "width": 64,
+      "height": 64
+    },
+    "magda": {
+      "path": "/assets/processed/portraits/portrait_magda.png",
+      "width": 64,
+      "height": 64
+    }
+  },
+  "props": {
+    "stall_open": {
+      "path": "/assets/processed/props/stall_open.png",
+      "width": 64,
+      "height": 64,
+      "anchor": [
+        0.5,
+        0.94
+      ]
+    },
+    "stall_closed": {
+      "path": "/assets/processed/props/stall_closed.png",
+      "width": 64,
+      "height": 64,
+      "anchor": [
+        0.5,
+        0.94
+      ]
+    },
+    "lantern": {
+      "path": "/assets/processed/props/lantern.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.94
+      ]
+    },
+    "crates": {
+      "path": "/assets/processed/props/crates.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.94
+      ]
+    },
+    "gate_closed": {
+      "path": "/assets/processed/props/gate_closed.png",
+      "width": 64,
+      "height": 64,
+      "anchor": [
+        0.5,
+        0.94
+      ]
+    },
+    "gate_open": {
+      "path": "/assets/processed/props/gate_open.png",
+      "width": 64,
+      "height": 64,
+      "anchor": [
+        0.5,
+        0.94
+      ]
+    },
+    "boat": {
+      "path": "/assets/processed/props/boat.png",
+      "width": 64,
+      "height": 64,
+      "anchor": [
+        0.5,
+        0.85
+      ]
+    },
+    "tile_sample": {
+      "path": "/assets/processed/props/tile_sample.png",
+      "width": 64,
+      "height": 64,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    }
+  },
+  "items": {
+    "barley_loaf": {
+      "path": "/assets/processed/items/barley_loaf.png",
+      "width": 32,
+      "height": 32
+    },
+    "smoked_herring": {
+      "path": "/assets/processed/items/smoked_herring.png",
+      "width": 32,
+      "height": 32
+    },
+    "pickled_eels": {
+      "path": "/assets/processed/items/pickled_eels.png",
+      "width": 32,
+      "height": 32
+    },
+    "tavern_ale": {
+      "path": "/assets/processed/items/tavern_ale.png",
+      "width": 32,
+      "height": 32
+    },
+    "dock_knife": {
+      "path": "/assets/processed/items/dock_knife.png",
+      "width": 32,
+      "height": 32
+    },
+    "belaying_pin": {
+      "path": "/assets/processed/items/belaying_pin.png",
+      "width": 32,
+      "height": 32
+    },
+    "watch_truncheon": {
+      "path": "/assets/processed/items/watch_truncheon.png",
+      "width": 32,
+      "height": 32
+    },
+    "lantern_oil": {
+      "path": "/assets/processed/items/lantern_oil.png",
+      "width": 32,
+      "height": 32
+    },
+    "bonded_grain_sack": {
+      "path": "/assets/processed/items/bonded_grain_sack.png",
+      "width": 32,
+      "height": 32
+    },
+    "cooked_ledger": {
+      "path": "/assets/processed/items/cooked_ledger.png",
+      "width": 32,
+      "height": 32
+    },
+    "guild_wharf_pass": {
+      "path": "/assets/processed/items/guild_wharf_pass.png",
+      "width": 32,
+      "height": 32
+    },
+    "shed_key": {
+      "path": "/assets/processed/items/shed_key.png",
+      "width": 32,
+      "height": 32
+    }
+  },
+  "vfx": {
+    "slash_arc_1": {
+      "path": "/assets/processed/vfx/slash_arc_1.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "slash_arc_2": {
+      "path": "/assets/processed/vfx/slash_arc_2.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "heavy_cleave": {
+      "path": "/assets/processed/vfx/heavy_cleave.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "parry_spark": {
+      "path": "/assets/processed/vfx/parry_spark.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "hit_spark": {
+      "path": "/assets/processed/vfx/hit_spark.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "dodge_dust": {
+      "path": "/assets/processed/vfx/dodge_dust.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.5
+      ]
+    },
+    "coin_pouch": {
+      "path": "/assets/processed/vfx/coin_pouch.png",
+      "width": 32,
+      "height": 32,
+      "anchor": [
+        0.5,
+        0.85
+      ]
+    },
+    "evidence_chest": {
+      "path": "/assets/processed/vfx/evidence_chest.png",
+      "width": 48,
+      "height": 48,
+      "anchor": [
+        0.5,
+        0.92
+      ]
+    }
+  }
+}
