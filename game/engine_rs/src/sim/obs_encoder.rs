@@ -107,6 +107,7 @@ impl EgocentricObsEncoder {
             .map(|o| o.box_tuple())
             .collect();
 
+        #[allow(clippy::needless_range_loop)] // frozen v2 encoder: keep byte-for-byte parity
         for k in 0..N_RAYS {
             let ang = sf + TAU * (k as f64) / (N_RAYS as f64);
             let dx = ang.cos();
@@ -169,13 +170,12 @@ impl EgocentricObsEncoder {
         let mut threat: Option<[f64; 2]> = None;
         let mut best_d = f64::INFINITY;
         let mut best_tid = String::new();
-        if let Some(ref att) = agent.beliefs.attacked {
-            if tick - att.tick <= 45 {
+        if let Some(ref att) = agent.beliefs.attacked
+            && tick - att.tick <= 45 {
                 let p_att = agent.beliefs.entity_pos(&att.attacker_id).unwrap_or(att.position);
                 threat = Some(p_att);
                 best_d = (p_att[0] - px).hypot(p_att[1] - py);
             }
-        }
         let mut neigh: Vec<(f64, &str)> = Vec::new();
         for (eid, e) in &agent.beliefs.entities {
             if eid == &agent.npc_id {
@@ -189,13 +189,12 @@ impl EgocentricObsEncoder {
             if age <= 10 && d <= SOCIAL_RANGE_M {
                 neigh.push((d, eid.as_str()));
             }
-            if e.is_hostile() || agent.beliefs.suspicion.get(eid).copied().unwrap_or(0.0) >= 0.5 {
-                if d < best_d || ((d - best_d).abs() < 1e-9 && (best_tid.is_empty() || eid.as_str() < best_tid.as_str())) {
+            if (e.is_hostile() || agent.beliefs.suspicion.get(eid).copied().unwrap_or(0.0) >= 0.5)
+                && (d < best_d || ((d - best_d).abs() < 1e-9 && (best_tid.is_empty() || eid.as_str() < best_tid.as_str()))) {
                     best_d = d;
                     best_tid = eid.clone();
                     threat = Some(e.position);
                 }
-            }
         }
 
         let b0 = 22;
@@ -345,13 +344,11 @@ fn intent_target(agent: &NpcAgent, tick: i64) -> Option<[f64; 2]> {
     if agent.intent_staleness_ms(tick) > 8000.0 {
         return None;
     }
-    if let Some(ref tid) = it.target_id {
-        if let Some(e) = agent.beliefs.entities.get(tid) {
-            if tick - e.last_seen_tick <= 30 {
+    if let Some(ref tid) = it.target_id
+        && let Some(e) = agent.beliefs.entities.get(tid)
+            && tick - e.last_seen_tick <= 30 {
                 return Some(e.position);
             }
-        }
-    }
     it.target_pos
 }
 
@@ -385,17 +382,14 @@ fn nearest_cover(world: &World, pos: [f64; 2], threat: Option<[f64; 2]>) -> Opti
 }
 
 fn focal_rel(agent: &NpcAgent) -> crate::sim::mind::RelState {
-    if let Some(ref it) = agent.current_intent {
-        if let Some(ref tid) = it.target_id {
-            if let Some(r) = agent.relationships.get(tid) {
+    if let Some(ref it) = agent.current_intent
+        && let Some(ref tid) = it.target_id
+            && let Some(r) = agent.relationships.get(tid) {
                 return r.clone();
             }
-        }
-    }
-    if let Some(ref att) = agent.beliefs.attacked {
-        if let Some(r) = agent.relationships.get(&att.attacker_id) {
+    if let Some(ref att) = agent.beliefs.attacked
+        && let Some(r) = agent.relationships.get(&att.attacker_id) {
             return r.clone();
         }
-    }
     agent.rel_player()
 }

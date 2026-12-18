@@ -282,7 +282,7 @@ def main() -> None:
         REPO_ROOT / "checkpoints" / "exp_qwen3_4b_v4_cal" / "persona_bank_v4.pt",
         OUT_DIR / "persona_bank_v4.bin",
     )
-    export_canon(OUT_DIR / "saltmere_canon.json")
+    export_canon(OUT_DIR / "(game/content/*.json)")
 
 
 if __name__ == "__main__":

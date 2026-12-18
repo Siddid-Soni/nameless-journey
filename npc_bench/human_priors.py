@@ -1057,9 +1057,331 @@ class HumanPriorSystem1(BaseSystem1Policy):
         return None
 
 
+# ==========================================================================
+# System 1 v3 Teacher (16-way discrete actions + dual gate beta_interrupt/beta_initiate)
+# ==========================================================================
+@dataclass
+class _V3TeacherState:
+    pickpocket_phase: str = "idle"      # "idle" | "approach" | "escape"
+    pickpocket_cd_until: int = -1
+    pickpocket_escape_until: int = -1
+    last_initiate_tick: int = -999
+
+
+class HumanPriorSystem1V3(HumanPriorSystem1):
+    """System 1 v3 expert teacher extending :class:`HumanPriorSystem1`.
+
+    Preserves all v2 biomechanical priors (inertia, startle, gaze-before-body,
+    social forces, pace/linger separation) while additionally teaching:
+    1. Autonomous routine stops (`work`, `patrol`, `tavern`, `sleep`, `shop`) using
+       ``activity.target_pos`` with ``sit_or_drink`` / ``interact_prop`` / ``hold_guard``.
+    2. Witness-to-guard long-range sprint & ``report_guard`` using the ``guard_post``
+       landmark vector (fixing S3 blind-alley) and ``safe_exit`` ``flee_sprint`` (S6).
+    3. Silent socializing (``sit_or_drink``, ``emote_social``, ``whisper_icon``,
+       ``glance_suspicious``) in calm tavern / market / routine spots.
+    4. Stealth opportunistic ``pickpocket`` when ``player_looking_at_me == 0`` in crowds
+       or outdoors at night, followed by brisk walk-away toward ``safe_exit``.
+    5. Earned ``beta_initiate`` wakeup labels (positive ONLY when proximity + facing +
+       active bounty/debt/favor/tavern-invite warrants waking System 2; calm FPR < 1%).
+    """
+
+    def __init__(self, seed: int = 0) -> None:
+        super().__init__(seed)
+        self._v3_state: dict[str, _V3TeacherState] = {}
+        self.last_v3_action: dict[str, str] = {}
+        self.last_v3_action_idx: dict[str, int] = {}
+        self.last_v3_initiate: dict[str, float] = {}
+        self.last_v3_ctx: dict[str, Any] = {}
+
+    def _v3st(self, npc_id: str) -> _V3TeacherState:
+        st = self._v3_state.get(npc_id)
+        if st is None:
+            st = _V3TeacherState()
+            self._v3_state[npc_id] = st
+        return st
+
+    def _compute_pickpocket_override(
+        self,
+        obs: System1Observation,
+        st: _V3TeacherState,
+        player_looking: float,
+        crowd_density: float,
+        is_night: bool,
+    ) -> Optional[tuple[MotorAction, str]]:
+        """Opportunistic stealth pickpocket trajectory for rogue/low-loyalty NPCs."""
+        from .s1_v3_contract import _nearest_safe_exit_v3
+
+        eligible = (obs.archetype is Archetype.HOSTILE) or (
+            obs.archetype is Archetype.CIVILIAN
+            and obs.profile.persona.loyalty < 0.30
+            and obs.profile.persona.caution >= 0.35
+        )
+        if not eligible or obs.activity.tier >= SalienceTier.CRISIS_SOCIAL:
+            st.pickpocket_phase = "idle"
+            return None
+        t = obs.tick
+        pos = obs.self_pos
+        # Escape phase: briskly walk away toward safe_exit
+        if st.pickpocket_phase == "escape":
+            if t >= st.pickpocket_escape_until:
+                st.pickpocket_phase = "idle"
+                return None
+            exit_pt = _nearest_safe_exit_v3(obs, None, None) or (1.5, 1.5)
+            dx, dy = exit_pt[0] - pos[0], exit_pt[1] - pos[1]
+            d = math.hypot(dx, dy)
+            if d > 0.3:
+                spd = min(obs.max_speed, 2.6)
+                vx, vy = (dx / d) * spd, (dy / d) * spd
+                facing = math.atan2(vy, vx)
+            else:
+                vx, vy, facing = 0.0, 0.0, obs.self_facing
+            return MotorAction(vx, vy, facing, "none", None), "none"
+
+        if t < st.pickpocket_cd_until:
+            return None
+        # Need perceived player within 5.5 m, NOT looking at us, in crowd or at night
+        player_e = None
+        for eid, e in obs.beliefs.entities.items():
+            if e.archetype == "player" and (obs.beliefs.tick - e.last_seen_tick) <= 6:
+                player_e = e
+                break
+        if player_e is None:
+            st.pickpocket_phase = "idle"
+            return None
+        if player_looking > 0.5 or not (crowd_density >= 0.15 or is_night):
+            st.pickpocket_phase = "idle"
+            return None
+        px, py = player_e.position
+        dx, dy = px - pos[0], py - pos[1]
+        d = math.hypot(dx, dy)
+        if d > 6.5:
+            st.pickpocket_phase = "idle"
+            return None
+        toward = math.atan2(dy, dx)
+        if d <= 1.85:
+            # 6-tick clean pickpocket execution window before escaping toward safe_exit
+            if st.pickpocket_phase != "steal":
+                st.pickpocket_phase = "steal"
+                st.pickpocket_escape_until = t + 6
+            if t < st.pickpocket_escape_until:
+                return MotorAction(0.0, 0.0, toward, "use_affordance", None), "pickpocket"
+            st.pickpocket_phase = "escape"
+            st.pickpocket_escape_until = t + 45
+            st.pickpocket_cd_until = t + 180
+            return MotorAction(0.0, 0.0, toward, "use_affordance", None), "pickpocket"
+        # Approach smoothly
+        st.pickpocket_phase = "approach"
+        spd = min(obs.max_speed, 2.35)
+        vx, vy = (dx / d) * spd, (dy / d) * spd
+        return MotorAction(vx, vy, toward, "none", None), "none"
+
+    @staticmethod
+    def _compute_beta_initiate(
+        obs: System1Observation,
+        st: _V3TeacherState,
+        act_kind: Optional[str],
+        player_looking: float,
+        base_interrupt: bool,
+    ) -> float:
+        """Earned proactive S2 wakeup label (pure function of current obs; rising-edge handled by runtime)."""
+        if base_interrupt or obs.speaking or obs.activity.tier >= SalienceTier.CRISIS_SOCIAL:
+            return 0.0
+        player_e = None
+        player_id = None
+        for eid, e in obs.beliefs.entities.items():
+            if e.archetype == "player" and (obs.beliefs.tick - e.last_seen_tick) <= 6:
+                player_e = e
+                player_id = eid
+                break
+        if player_e is None or player_id is None:
+            return 0.0
+        dx = player_e.position[0] - obs.self_pos[0]
+        dy = player_e.position[1] - obs.self_pos[1]
+        dist = math.hypot(dx, dy)
+        if dist > 3.6:
+            return 0.0
+        toward = math.atan2(dy, dx)
+        if abs(angle_diff(toward, obs.self_facing)) > math.radians(45.0):
+            return 0.0
+        mods = obs.modifiers.get(player_id)
+        susp = obs.beliefs.suspicion.get(player_id, 0.0)
+        # Trigger 1: Guard facing bounty / grudge / stolen-carrying / high-suspicion player
+        if obs.archetype is Archetype.GUARD and (
+            susp >= 0.40 or player_e.carrying_stolen or (mods is not None and mods.grudge >= 0.25)
+        ):
+            return 1.0
+        # Trigger 2: Active grudge/debt or strong trust/favor relationship
+        if mods is not None and (mods.grudge >= 0.35 or (mods.trust >= 0.35 and dist <= 3.0)):
+            return 1.0
+        # Trigger 3: Tavern social invite (sociable NPC at tavern when player faces them close-up)
+        if (
+            act_kind == "tavern"
+            and obs.profile.persona.sociability >= 0.55
+            and dist <= 3.0
+            and player_looking > 0.5
+        ):
+            return 1.0
+        return 0.0
+
+    def step(self, obs: System1Observation) -> MotorAction:
+        from .s1_v3_contract import (
+            DAY_CYCLE_TICKS,
+            S1_V3_ACTION_INDEX,
+            SOCIAL_RANGE_M,
+            _player_looking_at_me_v3,
+            _zone_danger_v3,
+            infer_activity_kind,
+        )
+
+        st = self._v3st(obs.npc_id)
+        ctx = self.last_v3_ctx.get(obs.npc_id)
+        act_kind = infer_activity_kind(obs, ctx.activity_kind if ctx is not None else None)
+        player_looking = _player_looking_at_me_v3(obs, ctx)
+        zone_danger = _zone_danger_v3(obs, ctx)
+        tod = ctx.time_of_day if (ctx is not None and ctx.time_of_day is not None) else (
+            (obs.tick % DAY_CYCLE_TICKS) / float(DAY_CYCLE_TICKS)
+        )
+        is_night = (tod >= 0.78) or (tod <= 0.18)
+        n_near = sum(
+            1
+            for eid, e in obs.beliefs.entities.items()
+            if eid != obs.npc_id
+            and (obs.beliefs.tick - e.last_seen_tick) <= 10
+            and v_dist(obs.self_pos, e.position) <= SOCIAL_RANGE_M
+        )
+        crowd_density = clamp(n_near / 6.0, 0.0, 1.0)
+
+        # Check stealth pickpocket override first
+        pk = self._compute_pickpocket_override(obs, st, player_looking, crowd_density, is_night)
+        if pk is not None:
+            act, v3_name = pk
+            self.last_v3_action[obs.npc_id] = v3_name
+            self.last_v3_action_idx[obs.npc_id] = S1_V3_ACTION_INDEX[v3_name]
+            self.last_v3_initiate[obs.npc_id] = 0.0
+            return act
+
+        # Base human-prior step (handles all v2 reflexes, inertia, startle, pace/linger, S3/S5/S6/S8)
+        act = super().step(obs)
+        spd = math.hypot(act.vx, act.vy)
+        v3_name = "none"
+
+        # Map legacy misc + v3 semantic state into crisp 16-way S1_V3_ACTIONS label
+        misc = act.misc_action
+        intent_name = obs.intent.intent if obs.intent is not None else ""
+        stance = obs.intent.stance if obs.intent is not None else {}
+        fear = float(stance.get("fear", 0.0))
+        aggr = float(stance.get("aggression", 0.0))
+
+        if misc == "dodge":
+            v3_name = "dodge"
+        elif misc == "report_witness" or (
+            obs.archetype is not Archetype.HOSTILE
+            and obs.report_count == 0
+            and (intent_name == "call_guards" or obs.activity.activity_id in ("report_witness", "call_guards") or bool(obs.beliefs.recent_crimes()))
+            and any(
+                e.archetype == "guard" and (obs.beliefs.tick - e.last_seen_tick) <= 30 and v_dist(obs.self_pos, e.position) <= 7.5
+                for eid, e in obs.beliefs.entities.items()
+                if eid != obs.npc_id
+            )
+        ):
+            v3_name = "report_guard"
+        elif misc == "lock_stall":
+            v3_name = "lock_stall"
+        elif misc == "draw_weapon":
+            # Differentiate draw_weapon vs aim_warning vs shove_or_brawl by range/aggression
+            closest_th_d = math.inf
+            for eid in obs.beliefs.visible_now:
+                e = obs.beliefs.entities[eid]
+                if is_hostile(e) or obs.beliefs.suspicion.get(eid, 0.0) >= 0.5:
+                    closest_th_d = min(closest_th_d, v_dist(obs.self_pos, e.position))
+            if closest_th_d <= 2.5 and (aggr >= 0.35 or obs.profile.persona.irritability >= 0.55):
+                v3_name = "shove_or_brawl"
+            elif 2.5 < closest_th_d <= 6.5 and intent_name in ("warn", "confront"):
+                v3_name = "aim_warning"
+            else:
+                v3_name = "draw_weapon"
+        elif intent_name == "stand_down" or (
+            fear >= 0.55 and zone_danger >= 0.70 and obs.profile.persona.bravery < 0.40 and spd < 0.5
+        ):
+            v3_name = "surrender"
+        elif (
+            obs.archetype in (Archetype.GUARD, Archetype.HOSTILE)
+            and zone_danger >= 0.65
+            and any(
+                v_dist(obs.self_pos, obs.beliefs.entities[eid].position) <= 2.2
+                and (is_hostile(obs.beliefs.entities[eid]) or obs.beliefs.suspicion.get(eid, 0.0) >= 0.6)
+                for eid in obs.beliefs.visible_now
+            )
+            and (aggr >= 0.45 or obs.profile.persona.irritability >= 0.60)
+        ):
+            v3_name = "shove_or_brawl"
+        elif misc == "seek_cover" or (
+            zone_danger >= 0.6
+            and spd >= 1.8
+            and (
+                obs.activity.activity_id in ("flee", "flee_hazard", "seek_cover")
+                or intent_name in ("flee", "seek_cover")
+            )
+        ):
+            v3_name = "flee_sprint"
+        elif misc == "investigate" or (
+            any(obs.beliefs.suspicion.get(eid, 0.0) >= 0.25 for eid in obs.beliefs.visible_now)
+            and zone_danger < 0.75
+            and obs.tick % 9 == 0
+        ):
+            v3_name = "glance_suspicious"
+        elif misc == "use_affordance":
+            v3_name = "sit_or_drink" if act_kind in ("tavern", "sleep") else "interact_prop"
+        else:
+            # Calm autonomous routine & silent socializing actions
+            performing = (
+                routine_kind(obs.activity.activity_id) in ("perform", "shelter")
+                or (obs.activity.target_pos is not None and v_dist(obs.self_pos, obs.activity.target_pos) <= 1.2)
+            )
+            if zone_danger < 0.25 and spd < 0.45:
+                near_ally = False
+                near_peer = False
+                for eid, e in obs.beliefs.entities.items():
+                    if eid == obs.npc_id or (obs.beliefs.tick - e.last_seen_tick) > 10:
+                        continue
+                    if e.archetype == "hostile":
+                        continue
+                    if v_dist(obs.self_pos, e.position) <= 3.2:
+                        near_peer = True
+                        m = obs.modifiers.get(eid)
+                        if m is not None and m.trust >= 0.15:
+                            near_ally = True
+                if act_kind == "patrol" and obs.archetype is Archetype.GUARD and performing:
+                    v3_name = "hold_guard"
+                elif act_kind == "tavern" and performing:
+                    if near_peer and obs.profile.persona.curiosity >= 0.55 and (obs.tick % 12 < 3):
+                        v3_name = "whisper_icon"
+                    elif near_ally and (obs.tick % 12 < 5):
+                        v3_name = "emote_social"
+                    else:
+                        v3_name = "sit_or_drink"
+                elif act_kind in ("work", "shop") and performing:
+                    if near_peer and obs.profile.persona.sociability >= 0.6 and (obs.tick % 15 < 3):
+                        v3_name = "emote_social"
+                    elif near_peer and obs.profile.persona.curiosity >= 0.65 and (obs.tick % 15 < 5):
+                        v3_name = "whisper_icon"
+                    else:
+                        v3_name = "interact_prop"
+                elif act_kind == "sleep" and performing:
+                    v3_name = "sit_or_drink"
+
+        beta_init = self._compute_beta_initiate(
+            obs, st, act_kind, player_looking, act.interrupt_triggered is not None
+        )
+        self.last_v3_action[obs.npc_id] = v3_name
+        self.last_v3_action_idx[obs.npc_id] = S1_V3_ACTION_INDEX[v3_name]
+        self.last_v3_initiate[obs.npc_id] = beta_init
+        return act
+
+
 __all__ = [
-    "GAZE_LEAD_MS", "HumanPriorSystem1", "MAX_DV_PER_TICK", "MAX_HEAD_RATE", "MotorLimits", "ROUTINE_LIMITS",
-    "pace_limits", "pace_speed_factor",
+    "GAZE_LEAD_MS", "HumanPriorSystem1", "HumanPriorSystem1V3", "MAX_DV_PER_TICK", "MAX_HEAD_RATE", "MotorLimits",
+    "ROUTINE_LIMITS", "pace_limits", "pace_speed_factor",
     "STARTLE_WINDOWS_MS", "TacticalModes", "TacticalPlanner", "URGENT_LIMITS", "limit_velocity", "sample_modes",
     "turn_head",
 ]

@@ -1,68 +1,31 @@
-//! Rich 16-bit pixel-art harbor world: procedural ground & architecture, Y-sorted Nano Banana
-//! sprites, snapshot-interpolated NPC animation, atmosphere (beat tint, lantern glow, rain,
-//! embers, dust), Gizmos acoustic rings / F1 debug cones, world-anchored speech overlays and
-//! click-to-focus.
+//! Characters and combat presentation: Y-sorted manifest sprite sheets (Nano Banana art or
+//! generated fallbacks), snapshot-interpolated NPC animation, combat VFX, pickups, Gizmos acoustic
+//! rings / F2 debug cones, world-anchored speech overlays and click-to-focus. The static zone
+//! (ground, buildings, props, lighting) and the wilds live in [`crate::zone_render`].
 
 use crate::interp::{NpcVisualFilter, PlayerPredictor, SnapshotBuffer, wrap_angle};
 use crate::pixelart::*;
-use crate::protocol::{HeatState, LayoutMeta, NpcState, icon_key};
+use crate::protocol::{HeatState, NpcState, icon_key};
 use crate::sfx::{Sfx, SfxQueue};
 use crate::state::{
-    CoreSet, FLOAT_LIFE_S, Fx, HarborFx, LANTERN_FLARE_S, MAX_FLOATERS, PICKUP_RANGE_M, Session,
-    StoryUi, UiAction, UiActionMsg, UiState, VfxKind, pretty_id,
+    CombatClient, CoreSet, FLOAT_LIFE_S, Fx, WorldFx, MAX_FLOATERS, PICKUP_RANGE_M, Session, StoryUi,
+    UiAction, UiActionMsg, UiState, VfxKind, delivery_recipient_in_reach, lmb_swings, nearest_merchant,
+    pretty_id, ready_node_in_reach,
 };
-use crate::ui::BlocksWorld;
+use crate::ui::{BlocksWorld, UiButton};
+use crate::zone_art::{ArtSource, ZoneArt};
 use bevy::prelude::*;
-use bevy::sprite::{Anchor, SpriteImageMode};
+use bevy::sprite::Anchor;
 use bevy::window::PrimaryWindow;
 use std::collections::{HashMap, HashSet};
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 
-pub const CHAR_SCALE: f32 = 1.5;
+pub const CHAR_SCALE: f32 = 1.0;
 pub const CAMERA_SCALE: f32 = 0.8;
-const FRAME_W: u32 = 32;
-const FRAME_H: u32 = 48;
-/// Sprite anchor (0.5, 0.96) from the asset manifest => feet at 4% above the bottom edge.
+/// Sprite anchor: feet at 4% above the bottom edge of the cell.
 const FEET_ANCHOR: Anchor = Anchor(Vec2::new(0.0, -0.46));
-const HEAD_HEIGHT_PX: f32 = FRAME_H as f32 * CHAR_SCALE * 0.92;
-
-pub const ARCHETYPES: [&str; 6] = [
-    "player",
-    "guard",
-    "merchant",
-    "docker",
-    "townsfolk",
-    "clerk",
-];
-
-/// Bespoke story-lead portraits (in addition to the archetype portraits).
-pub const STORY_PORTRAITS: [&str; 6] = ["ysolde", "osric", "brannoc", "liesel", "corwen", "magda"];
-
-pub const ITEM_KEYS: [&str; 12] = [
-    "barley_loaf",
-    "smoked_herring",
-    "pickled_eels",
-    "tavern_ale",
-    "dock_knife",
-    "belaying_pin",
-    "watch_truncheon",
-    "lantern_oil",
-    "bonded_grain_sack",
-    "cooked_ledger",
-    "guild_wharf_pass",
-    "shed_key",
-];
-
-pub const VFX_KEYS: [&str; 8] = [
-    "slash_arc_1",
-    "slash_arc_2",
-    "heavy_cleave",
-    "parry_spark",
-    "hit_spark",
-    "dodge_dust",
-    "coin_pouch",
-    "evidence_chest",
-];
+/// Nominal on-screen character height (px) used to place bubbles / names above heads.
+const HEAD_HEIGHT_PX: f32 = 62.0;
 
 const VFX_POOL: usize = 24;
 const AFTERIMAGES: usize = 6;
@@ -77,27 +40,14 @@ pub fn ysort_z(y_m: f32) -> f32 {
     50.0 - y_m * 0.02
 }
 
-pub fn sprite_key_for(n: &NpcState) -> &'static str {
-    let k = if n.sprite_key.is_empty() {
-        n.archetype.as_str()
-    } else {
-        n.sprite_key.as_str()
-    };
-    match k {
-        "guard" => "guard",
-        "merchant" => "merchant",
-        "docker" => "docker",
-        "clerk" => "clerk",
-        "player" => "player",
-        _ => "townsfolk",
-    }
+pub fn sprite_key_for(n: &NpcState) -> String {
+    if n.sprite_key.is_empty() { n.archetype.clone() } else { n.sprite_key.clone() }
 }
 
-/// Portrait key for an NPC: its bespoke `portrait_key` (e.g. `ysolde`) when set, else its sprite.
-pub fn portrait_key_for(n: &NpcState) -> &str {
+/// Portrait key for an NPC: its `portrait_key`, else `portrait_<sprite_key>`.
+pub fn portrait_key_for(n: &NpcState) -> String {
     let k = icon_key(n.portrait_key.trim());
-    let k = k.strip_prefix("portrait_").unwrap_or(k);
-    if k.is_empty() { sprite_key_for(n) } else { k }
+    if k.is_empty() { format!("portrait_{}", sprite_key_for(n)) } else { k.to_string() }
 }
 
 /// World-frame yaw (m) -> on-screen angle (px), accounting for the anisotropic pixel grid.
@@ -109,121 +59,33 @@ pub fn screen_angle(yaw: f32) -> f32 {
 // Resources & components
 // ---------------------------------------------------------------------------------------------
 
+/// Everything drawable: the manifest art (+ fallbacks) and a few procedural helpers.
 #[derive(Resource)]
 pub struct Art {
-    pub sheets: HashMap<&'static str, Handle<Image>>,
-    pub portraits: HashMap<&'static str, Handle<Image>>,
-    pub items: HashMap<&'static str, Handle<Image>>,
-    pub vfx: HashMap<&'static str, Handle<Image>>,
-    pub board: Handle<Image>,
-    pub atlas: Handle<TextureAtlasLayout>,
-    pub stall_open: Handle<Image>,
-    pub stall_closed: Handle<Image>,
-    pub lantern: Handle<Image>,
-    pub crates: Handle<Image>,
-    pub gate_closed: Handle<Image>,
-    pub gate_open: Handle<Image>,
-    pub boat: Handle<Image>,
+    pub zone: ZoneArt,
     pub glow: Handle<Image>,
     pub soft: Handle<Image>,
     pub white: Handle<Image>,
     pub bolt: Handle<Image>,
-    pub bell: Handle<Image>,
 }
 
 impl Art {
     pub fn portrait(&self, key: &str) -> Handle<Image> {
-        let key = icon_key(key);
-        self.portraits
-            .get(key.strip_prefix("portrait_").unwrap_or(key))
-            .or_else(|| self.portraits.get("townsfolk"))
-            .cloned()
-            .unwrap_or_default()
+        self.zone.portrait(icon_key(key))
     }
 
-    /// 32x32 item icon (`dock_knife`, `items/dock_knife.png`, ...), falling back to a coin pouch.
+    /// 32x32 item icon by manifest key (falls back to the generated stand-in).
     pub fn item_icon(&self, key: &str) -> Handle<Image> {
-        self.items
-            .get(icon_key(key))
-            .or_else(|| self.vfx.get(icon_key(key)))
-            .or_else(|| self.vfx.get("coin_pouch"))
-            .cloned()
-            .unwrap_or_default()
+        self.zone.item(icon_key(key))
     }
 
     pub fn vfx(&self, key: &str) -> Handle<Image> {
-        self.vfx.get(key).cloned().unwrap_or_default()
+        self.zone.vfx(key)
     }
 }
 
 #[derive(Component)]
 pub struct MainCamera;
-
-#[derive(Component)]
-struct StaticWorld;
-
-#[derive(Component)]
-struct GateSprite {
-    door_id: String,
-}
-
-#[derive(Component)]
-struct StallSprite {
-    stall_id: String,
-    owner_id: String,
-}
-
-#[derive(Component)]
-struct LanternGlow {
-    phase: f32,
-    base_alpha: f32,
-    base_size: Vec2,
-    /// Harbor lantern this glow belongs to (`None` = tavern window spill, always warm).
-    lantern_id: Option<String>,
-    /// Warm (lit) colour.
-    warm: Vec3,
-    /// Smoothed 0 (unlit, cool) .. 1 (lit, warm golden).
-    lit_k: f32,
-}
-
-/// Cool dim tint of an unlit lantern at calm dusk.
-const UNLIT_RGB: Vec3 = Vec3::new(0.55, 0.62, 0.78);
-
-/// 0..1 target warmth of a lantern: lit by Eamon, or every lantern once the curfew falls.
-pub fn lantern_target(lit: bool, beat: &str) -> f32 {
-    if lit || beat == "dusk_curfew" { 1.0 } else { 0.0 }
-}
-
-#[derive(Component)]
-struct BellSwing;
-
-#[derive(Component)]
-struct Bobbing {
-    base: Vec3,
-    phase: f32,
-}
-
-#[derive(Component)]
-struct WaterLayer {
-    speed: f32,
-    base: Vec3,
-}
-
-#[derive(Component)]
-struct TintOverlay;
-
-#[derive(Component)]
-struct RainDrop {
-    offset: Vec2,
-    speed: f32,
-}
-
-#[derive(Component)]
-struct Ember {
-    offset: Vec2,
-    speed: f32,
-    phase: f32,
-}
 
 #[derive(Component)]
 struct Puff {
@@ -238,13 +100,6 @@ pub struct PuffPool {
     requests: Vec<Vec2>,
 }
 
-#[derive(Resource, Default)]
-struct Weather {
-    rain: f32,
-    embers: f32,
-    tint: Vec4,
-    built_gen: u32,
-}
 
 #[derive(Resource, Default)]
 pub struct CharIndex {
@@ -255,6 +110,7 @@ pub struct CharIndex {
 pub struct CharSprite {
     pub id: String,
     pub is_player: bool,
+    pub tint: Color,
     pub dir: usize,
     pending_dir: usize,
     pending_t: f32,
@@ -371,12 +227,31 @@ struct OverlayHpFill {
     id: String,
 }
 
+/// Name tag + HP bar + windup `!` above a wilderness monster / bounty hunter.
+#[derive(Component)]
+struct WildOverlay {
+    id: String,
+}
+
+#[derive(Component)]
+struct WildOverlayAlert;
+
+#[derive(Component)]
+struct WildOverlayName;
+
+#[derive(Component)]
+struct WildOverlayHp;
+
+#[derive(Component)]
+struct WildOverlayHpFill {
+    id: String,
+}
+
 pub struct WorldRenderPlugin;
 
 impl Plugin for WorldRenderPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<PuffPool>()
-            .init_resource::<Weather>()
             .init_resource::<CharIndex>()
             .init_resource::<VfxPool>()
             .init_resource::<AfterImagePool>()
@@ -384,19 +259,18 @@ impl Plugin for WorldRenderPlugin {
             .add_systems(
                 Update,
                 (
-                    rebuild_static_world,
                     sync_characters,
                     sync_pickups_and_interactables,
                     animate_characters,
                     update_afterimages,
-                    update_props,
+                    update_stalls,
                     animate_pickups_and_interactables,
                     camera_follow,
-                    update_weather,
                     update_combat_vfx,
                     update_puffs,
                     update_overlays,
                     update_overlay_hp,
+                    sync_wild_overlays,
                     update_floaters,
                     update_interact_prompt,
                 )
@@ -417,55 +291,19 @@ impl Plugin for WorldRenderPlugin {
 pub fn setup_world(
     mut commands: Commands,
     assets: Res<AssetServer>,
+    source: Res<ArtSource>,
     mut images: ResMut<Assets<Image>>,
     mut layouts: ResMut<Assets<TextureAtlasLayout>>,
     mut puffs: ResMut<PuffPool>,
     mut vfx_pool: ResMut<VfxPool>,
     mut after_pool: ResMut<AfterImagePool>,
 ) {
-    let mut sheets = HashMap::new();
-    let mut portraits = HashMap::new();
-    for k in ARCHETYPES {
-        sheets.insert(k, assets.load(format!("sprites/{k}.png")));
-        portraits.insert(k, assets.load(format!("portraits/portrait_{k}.png")));
-    }
-    for k in STORY_PORTRAITS {
-        portraits.insert(k, assets.load(format!("portraits/portrait_{k}.png")));
-    }
-    let items: HashMap<&'static str, Handle<Image>> = ITEM_KEYS
-        .iter()
-        .map(|&k| (k, assets.load(format!("items/{k}.png"))))
-        .collect();
-    let vfx: HashMap<&'static str, Handle<Image>> = VFX_KEYS
-        .iter()
-        .map(|&k| (k, assets.load(format!("vfx/{k}.png"))))
-        .collect();
-    let atlas = layouts.add(TextureAtlasLayout::from_grid(
-        UVec2::new(FRAME_W, FRAME_H),
-        4,
-        4,
-        None,
-        None,
-    ));
     let art = Art {
-        sheets,
-        portraits,
-        items,
-        vfx,
-        board: images.add(gen_notice_board()),
-        atlas,
-        stall_open: assets.load("props/stall_open.png"),
-        stall_closed: assets.load("props/stall_closed.png"),
-        lantern: assets.load("props/lantern.png"),
-        crates: assets.load("props/crates.png"),
-        gate_closed: assets.load("props/gate_closed.png"),
-        gate_open: assets.load("props/gate_open.png"),
-        boat: assets.load("props/boat.png"),
+        zone: ZoneArt::build(&source, &assets, &mut images, &mut layouts),
         glow: images.add(gen_glow(128)),
         soft: images.add(gen_soft_ellipse(32, 16)),
         white: images.add(gen_white()),
         bolt: images.add(gen_bolt()),
-        bell: images.add(gen_bell()),
     };
 
     // Camera (native Y-up, pixel-art zoom).
@@ -479,115 +317,7 @@ pub fn setup_world(
         MainCamera,
     ));
 
-    // Ground plate (generated once).
-    let layout = LayoutMeta::default();
-    let ground = images.add(gen_ground(
-        layout.water_y,
-        (
-            layout.pier.min_x,
-            layout.pier.min_y,
-            layout.pier.max_x,
-            layout.pier.max_y,
-        ),
-    ));
-    commands.spawn((
-        Sprite {
-            image: ground,
-            ..default()
-        },
-        Anchor::BOTTOM_LEFT,
-        Transform::from_xyz(0.0, 0.0, 0.0),
-    ));
-
-    // Harbor water: deep gradient + two scrolling wave layers beneath the ground plate.
-    let water_top = layout.water_y * PX_PER_M_Y;
-    let water_h = water_top + 900.0;
-    let water_w = GROUND_W as f32 + 2400.0;
-    commands.spawn((
-        Sprite {
-            image: images.add(gen_water_gradient()),
-            custom_size: Some(Vec2::new(water_w, water_h)),
-            ..default()
-        },
-        Anchor::TOP_LEFT,
-        Transform::from_xyz(-1200.0, water_top, -2.0),
-    ));
-    for (i, (seed, speed, alpha)) in [(7u32, 9.0f32, 0.85f32), (13, -5.5, 0.6)]
-        .into_iter()
-        .enumerate()
-    {
-        let base = Vec3::new(
-            -1200.0,
-            water_top - 4.0 - i as f32 * 20.0,
-            -1.5 + i as f32 * 0.1,
-        );
-        commands.spawn((
-            Sprite {
-                image: images.add(gen_waves(seed)),
-                custom_size: Some(Vec2::new(water_w, water_h)),
-                image_mode: SpriteImageMode::Tiled {
-                    tile_x: true,
-                    tile_y: true,
-                    stretch_value: 1.0,
-                },
-                color: Color::srgba(1.0, 1.0, 1.0, alpha),
-                ..default()
-            },
-            Anchor::TOP_LEFT,
-            Transform::from_translation(base),
-            WaterLayer { speed, base },
-        ));
-    }
-
-    // Twilight tint overlay (follows the camera).
-    commands.spawn((
-        Sprite {
-            image: art.white.clone(),
-            custom_size: Some(Vec2::splat(9000.0)),
-            color: Color::srgba(0.08, 0.1, 0.22, 0.2),
-            ..default()
-        },
-        Transform::from_xyz(0.0, 0.0, 90.0),
-        TintOverlay,
-    ));
-
-    // Rain + ember particle pools (fixed size, recycled).
-    for i in 0..150 {
-        let ox = (rnd(i, 1, 99) - 0.5) * 1800.0;
-        let oy = (rnd(i, 2, 99) - 0.5) * 1200.0;
-        commands.spawn((
-            Sprite {
-                image: art.white.clone(),
-                custom_size: Some(Vec2::new(1.5, 15.0)),
-                color: Color::srgba(0.7, 0.8, 1.0, 0.0),
-                ..default()
-            },
-            Transform::from_xyz(ox, oy, 95.0).with_rotation(Quat::from_rotation_z(-0.32)),
-            RainDrop {
-                offset: Vec2::new(ox, oy),
-                speed: 820.0 + rnd(i, 3, 99) * 380.0,
-            },
-        ));
-    }
-    for i in 0..56 {
-        let ox = (rnd(i, 4, 77) - 0.5) * 1800.0;
-        let oy = (rnd(i, 5, 77) - 0.5) * 1200.0;
-        let s = 2.0 + rnd(i, 6, 77) * 2.0;
-        commands.spawn((
-            Sprite {
-                image: art.white.clone(),
-                custom_size: Some(Vec2::splat(s)),
-                color: Color::srgba(1.0, 0.55, 0.2, 0.0),
-                ..default()
-            },
-            Transform::from_xyz(ox, oy, 94.0),
-            Ember {
-                offset: Vec2::new(ox, oy),
-                speed: 30.0 + rnd(i, 7, 77) * 50.0,
-                phase: rnd(i, 8, 77) * std::f32::consts::TAU,
-            },
-        ));
-    }
+    // Dust-puff pool (footsteps).
     for _ in 0..32 {
         let e = commands
             .spawn((
@@ -634,20 +364,12 @@ pub fn setup_world(
     }
     // Dodge-roll afterimages (player sheet frames).
     for _ in 0..AFTERIMAGES {
-        let sprite = Sprite::from_atlas_image(
-            art.sheets.get("player").cloned().unwrap_or_default(),
-            TextureAtlas {
-                layout: art.atlas.clone(),
-                index: 0,
-            },
-        );
+        let sheet = art.zone.sheet(&source.player_sheet()).clone();
+        let sprite = Sprite::from_atlas_image(sheet.image.clone(), TextureAtlas { layout: sheet.atlas.clone(), index: 0 });
         let e = commands
             .spawn((
                 Sprite {
-                    custom_size: Some(Vec2::new(
-                        FRAME_W as f32 * CHAR_SCALE,
-                        FRAME_H as f32 * CHAR_SCALE,
-                    )),
+                    custom_size: Some(sheet.cell * sheet.scale * CHAR_SCALE),
                     color: Color::srgba(0.6, 0.9, 1.0, 0.0),
                     ..sprite
                 },
@@ -722,323 +444,27 @@ pub fn setup_world(
 // Static world (rebuilt on every world_meta)
 // ---------------------------------------------------------------------------------------------
 
-fn spawn_block(
-    commands: &mut Commands,
-    images: &mut Assets<Image>,
-    style: BlockStyle,
-    b: (f32, f32, f32, f32),
-    face_h: u32,
-    seed: u32,
-) {
-    let (x0, y0, x1, y1) = b;
-    let w = ((x1 - x0) * PX_PER_M_X).round().max(4.0) as u32;
-    let d = ((y1 - y0) * PX_PER_M_Y).round().max(4.0) as u32;
-    let img = images.add(gen_block(style, w, d, face_h, seed));
-    commands.spawn((
-        Sprite {
-            image: img,
-            ..default()
-        },
-        Anchor::BOTTOM_LEFT,
-        Transform::from_xyz(x0 * PX_PER_M_X, y0 * PX_PER_M_Y, ysort_z(y0)),
-        StaticWorld,
-    ));
-}
 
-#[allow(clippy::too_many_arguments)]
-fn rebuild_static_world(
-    mut commands: Commands,
-    session: Res<Session>,
-    art: Res<Art>,
-    mut images: ResMut<Assets<Image>>,
-    mut weather: ResMut<Weather>,
-    old: Query<Entity, With<StaticWorld>>,
-) {
-    if session.layout_gen == weather.built_gen {
-        return;
-    }
-    weather.built_gen = session.layout_gen;
-    for e in &old {
-        commands.entity(e).despawn();
-    }
-    let Some(layout) = session.layout.as_ref() else {
-        return;
-    };
 
-    for b in &layout.buildings {
-        match b.kind.as_str() {
-            "tavern" => {
-                spawn_block(
-                    &mut commands,
-                    &mut images,
-                    BlockStyle::Tavern,
-                    (b.min_x, b.min_y, b.max_x, b.max_y),
-                    76,
-                    3,
-                );
-                // Warm window spill on the cobbles.
-                for k in 0..3 {
-                    let x = b.min_x + (b.max_x - b.min_x) * (0.18 + k as f32 * 0.32);
-                    commands.spawn((
-                        Sprite {
-                            image: art.glow.clone(),
-                            custom_size: Some(Vec2::new(150.0, 70.0)),
-                            color: Color::srgba(1.0, 0.72, 0.3, 0.22),
-                            ..default()
-                        },
-                        Transform::from_xyz(x * PX_PER_M_X, b.min_y * PX_PER_M_Y - 8.0, 91.0),
-                        LanternGlow {
-                            phase: k as f32 * 1.7,
-                            base_alpha: 0.22,
-                            base_size: Vec2::new(150.0, 70.0),
-                            lantern_id: None,
-                            warm: Vec3::new(1.0, 0.72, 0.3),
-                            lit_k: 1.0,
-                        },
-                        StaticWorld,
-                    ));
-                }
-            }
-            "grain_shed" => {
-                // Mirror the walled obstacle set from world_builder.py, clipped to the building box.
-                let walls = [
-                    (b.min_x, b.min_y, 15.2f32.max(b.min_x), b.max_y),
-                    (15.2, 17.3, b.max_x, b.max_y),
-                    (17.7, b.min_y, b.max_x, 17.3),
-                    (16.6, b.min_y, 17.7, 14.4),
-                ];
-                for (i, w) in walls.into_iter().enumerate() {
-                    if w.2 - w.0 > 0.05 && w.3 - w.1 > 0.05 {
-                        spawn_block(
-                            &mut commands,
-                            &mut images,
-                            BlockStyle::Stone,
-                            w,
-                            56,
-                            10 + i as u32,
-                        );
-                    }
-                }
-            }
-            "net_shed" => spawn_block(
-                &mut commands,
-                &mut images,
-                BlockStyle::NetShed,
-                (b.min_x, b.min_y, b.max_x, b.max_y),
-                50,
-                5,
-            ),
-            _ => spawn_block(
-                &mut commands,
-                &mut images,
-                BlockStyle::Stone,
-                (b.min_x, b.min_y, b.max_x, b.max_y),
-                50,
-                8,
-            ),
-        }
-    }
 
-    for d in &layout.doors {
-        let w = (d.max_x - d.min_x) * PX_PER_M_X;
-        let open = session
-            .doors
-            .iter()
-            .find(|x| x.id == d.id)
-            .map(|x| x.is_open)
-            .unwrap_or(d.is_open);
-        commands.spawn((
-            Sprite {
-                image: if open {
-                    art.gate_open.clone()
-                } else {
-                    art.gate_closed.clone()
-                },
-                custom_size: Some(Vec2::new(w, w)),
-                ..default()
-            },
-            Anchor(Vec2::new(0.0, -0.44)),
-            Transform::from_xyz(
-                (d.min_x + d.max_x) * 0.5 * PX_PER_M_X,
-                d.min_y * PX_PER_M_Y,
-                ysort_z(d.min_y),
-            ),
-            GateSprite {
-                door_id: d.id.clone(),
-            },
-            StaticWorld,
-        ));
-    }
-
-    for s in &layout.stalls {
-        let w = (s.max_x - s.min_x) * PX_PER_M_X;
-        let tint = match s.theme.as_str() {
-            "fish" => Color::srgb(0.9, 0.97, 1.0),
-            "bread" => Color::srgb(1.0, 0.95, 0.85),
-            "rope" => Color::srgb(0.95, 0.9, 0.85),
-            _ => Color::srgb(1.0, 0.97, 0.88),
-        };
-        commands.spawn((
-            Sprite {
-                image: art.stall_open.clone(),
-                custom_size: Some(Vec2::new(w, w)),
-                color: tint,
-                ..default()
-            },
-            Anchor(Vec2::new(0.0, -0.44)),
-            Transform::from_xyz(
-                (s.min_x + s.max_x) * 0.5 * PX_PER_M_X,
-                s.min_y * PX_PER_M_Y,
-                ysort_z(s.min_y),
-            ),
-            StallSprite {
-                stall_id: s.id.clone(),
-                owner_id: s.owner_id.clone(),
-            },
-            StaticWorld,
-        ));
-    }
-
-    for c in &layout.crates {
-        let w = (c.max_x - c.min_x) * PX_PER_M_X * 1.05;
-        commands.spawn((
-            Sprite {
-                image: art.crates.clone(),
-                custom_size: Some(Vec2::new(w, w)),
-                ..default()
-            },
-            Anchor(Vec2::new(0.0, -0.44)),
-            Transform::from_xyz(
-                (c.min_x + c.max_x) * 0.5 * PX_PER_M_X,
-                c.min_y * PX_PER_M_Y,
-                ysort_z(c.min_y),
-            ),
-            StaticWorld,
-        ));
-    }
-
-    for l in &layout.lanterns {
-        let p = m2px(Vec2::new(l.x, l.y));
-        let size = 48.0 * 1.6;
-        let lantern = commands
-            .spawn((
-                Sprite {
-                    image: art.lantern.clone(),
-                    custom_size: Some(Vec2::splat(size)),
-                    ..default()
-                },
-                Anchor(Vec2::new(0.0, -0.44)),
-                Transform::from_xyz(p.x, p.y, ysort_z(l.y)),
-                StaticWorld,
-            ))
-            .id();
-        if l.has_bell {
-            commands.entity(lantern).with_children(|parent| {
-                parent.spawn((
-                    Sprite {
-                        image: art.bell.clone(),
-                        custom_size: Some(Vec2::splat(18.0)),
-                        ..default()
-                    },
-                    Anchor(Vec2::new(0.0, 0.5)),
-                    Transform::from_xyz(16.0, 52.0, 0.01),
-                    BellSwing,
-                ));
-            });
-        }
-        let glow_size = Vec2::new(250.0, 190.0);
-        commands.spawn((
-            Sprite {
-                image: art.glow.clone(),
-                custom_size: Some(glow_size),
-                color: Color::srgba(0.96, 0.64, 0.21, 0.3),
-                ..default()
-            },
-            Transform::from_xyz(p.x, p.y + 40.0, 91.0),
-            LanternGlow {
-                phase: l.x * 1.3 + l.y,
-                base_alpha: 0.3,
-                base_size: glow_size,
-                lantern_id: Some(l.id.clone()),
-                warm: Vec3::new(0.96, 0.64, 0.21),
-                lit_k: 0.0,
-            },
-            StaticWorld,
-        ));
-        commands.spawn((
-            Sprite {
-                image: art.glow.clone(),
-                custom_size: Some(Vec2::splat(46.0)),
-                color: Color::srgba(1.0, 0.85, 0.5, 0.55),
-                ..default()
-            },
-            Transform::from_xyz(p.x, p.y + 58.0, 92.0),
-            LanternGlow {
-                phase: l.x * 2.1,
-                base_alpha: 0.55,
-                base_size: Vec2::splat(46.0),
-                lantern_id: Some(l.id.clone()),
-                warm: Vec3::new(1.0, 0.85, 0.5),
-                lit_k: 0.0,
-            },
-            StaticWorld,
-        ));
-    }
-
-    for (i, b) in layout.boats.iter().enumerate() {
-        let p = m2px(Vec2::new(b.x, b.y));
-        let base = Vec3::new(p.x, p.y, ysort_z(b.y));
-        commands.spawn((
-            Sprite {
-                image: art.boat.clone(),
-                custom_size: Some(Vec2::splat(64.0 * 1.8)),
-                ..default()
-            },
-            Anchor(Vec2::new(0.0, -0.35)),
-            Transform::from_translation(base),
-            Bobbing {
-                base,
-                phase: i as f32 * 2.1,
-            },
-            StaticWorld,
-        ));
-    }
-}
 
 // ---------------------------------------------------------------------------------------------
 // Characters
 // ---------------------------------------------------------------------------------------------
 
-fn spawn_character(
-    commands: &mut Commands,
-    art: &Art,
-    id: &str,
-    sheet: &'static str,
-    is_player: bool,
-    pos: Vec2,
-) -> Entity {
+fn spawn_character(commands: &mut Commands, art: &Art, id: &str, sheet_key: &str, is_player: bool, pos: Vec2) -> Entity {
     let p = m2px(pos);
-    let sprite = Sprite::from_atlas_image(
-        art.sheets.get(sheet).cloned().unwrap_or_default(),
-        TextureAtlas {
-            layout: art.atlas.clone(),
-            index: 0,
-        },
-    );
+    let sheet = art.zone.sheet(sheet_key);
+    let sprite = Sprite::from_atlas_image(sheet.image.clone(), TextureAtlas { layout: sheet.atlas.clone(), index: 0 });
     let e = commands
         .spawn((
-            Sprite {
-                custom_size: Some(Vec2::new(
-                    FRAME_W as f32 * CHAR_SCALE,
-                    FRAME_H as f32 * CHAR_SCALE,
-                )),
-                ..sprite
-            },
-            FEET_ANCHOR,
+            Sprite { custom_size: Some(sheet.cell * sheet.scale * CHAR_SCALE), color: sheet.tint, ..sprite },
+            sheet.anchor,
             Transform::from_xyz(p.x, p.y, ysort_z(pos.y)),
             CharSprite {
                 id: id.to_string(),
                 is_player,
+                tint: sheet.tint,
                 dir: 0,
                 pending_dir: 0,
                 pending_t: 0.0,
@@ -1051,12 +477,7 @@ fn spawn_character(
         .id();
     commands.entity(e).with_children(|parent| {
         parent.spawn((
-            Sprite {
-                image: art.soft.clone(),
-                custom_size: Some(Vec2::new(30.0, 11.0)),
-                color: Color::srgba(0.02, 0.03, 0.08, 0.55),
-                ..default()
-            },
+            Sprite { image: art.soft.clone(), custom_size: Some(Vec2::new(30.0, 11.0)), color: Color::srgba(0.02, 0.03, 0.08, 0.5), ..default() },
             Transform::from_xyz(0.0, 2.0, -0.005),
             Shadow,
         ));
@@ -1269,20 +690,14 @@ fn sync_characters(
     mut index: ResMut<CharIndex>,
     overlays: Query<(Entity, &NpcOverlay)>,
 ) {
-    if !index.by_id.contains_key("player") {
-        let e = spawn_character(
-            &mut commands,
-            &art,
-            "player",
-            "player",
-            true,
-            Vec2::new(10.0, 9.5),
-        );
-        index.by_id.insert("player".into(), e);
-    }
     let Some(frame) = session.latest.as_ref() else {
         return;
     };
+    if !index.by_id.contains_key("player") {
+        let key = if frame.player.sprite_key.is_empty() { "knight".to_string() } else { frame.player.sprite_key.clone() };
+        let e = spawn_character(&mut commands, &art, "player", &key, true, Vec2::new(frame.player.x, frame.player.y));
+        index.by_id.insert("player".into(), e);
+    }
     let mut seen: HashSet<&str> = HashSet::with_capacity(frame.npcs.len() + 1);
     seen.insert("player");
     for n in &frame.npcs {
@@ -1292,7 +707,7 @@ fn sync_characters(
                 &mut commands,
                 &art,
                 &n.id,
-                sprite_key_for(n),
+                &sprite_key_for(n),
                 false,
                 Vec2::new(n.pos[0], n.pos[1]),
             );
@@ -1372,6 +787,7 @@ fn animate_characters(
     let p_downed = pl.is_some_and(|p| p.downed);
     let p_invuln = pl.is_some_and(|p| p.invulnerable);
     let p_swinging = now_s - fx.local_attack_s < 0.2;
+    let p_blocking = pl.is_some_and(|p| p.blocking);
 
     for (mut c, mut sprite, mut tf, mut vis) in &mut q {
         let (pos, vel, gaze, action, shaking) = if c.is_player {
@@ -1383,7 +799,7 @@ fn animate_characters(
                 predictor.pos,
                 predictor.vel,
                 predictor.yaw,
-                !p_downed && (p_swinging || (player_armed && predictor.vel.length() < 0.1)),
+                !p_downed && (p_swinging || p_blocking || (player_armed && predictor.vel.length() < 0.1)),
                 false,
             )
         } else {
@@ -1504,7 +920,7 @@ fn animate_characters(
                 color = Color::srgb(1.0, 0.82 + 0.18 * (1.0 - pulse), 0.75 + 0.25 * (1.0 - pulse));
             }
         }
-        // Living-harbor body language: a gentle work bob / lean, an emphatic shake when arguing.
+        // Living-world body language: a gentle work bob / lean, an emphatic shake when arguing.
         if let Some(n) = npc
             && !moving
             && !lying
@@ -1524,6 +940,9 @@ fn animate_characters(
         if fx.hit_flash.get(&c.id).is_some_and(|u| *u > now_s) {
             color = Color::srgb(1.0, 0.32, 0.3);
         }
+        // Alias tint from the manifest (e.g. steel-blue town guards) multiplies the state colour.
+        let (a, b) = (color.to_linear(), c.tint.to_linear());
+        let color: Color = LinearRgba::new(a.red * b.red, a.green * b.green, a.blue * b.blue, a.alpha * b.alpha).into();
         if sprite.color != color {
             sprite.color = color;
         }
@@ -1537,120 +956,15 @@ fn animate_characters(
 // Props, camera, weather, particles
 // ---------------------------------------------------------------------------------------------
 
-#[allow(clippy::type_complexity)]
-fn update_props(
-    time: Res<Time>,
-    session: Res<Session>,
-    art: Res<Art>,
-    fx: Res<Fx>,
-    harbor: Res<HarborFx>,
-    mut gates: Query<
-        (&GateSprite, &mut Sprite),
-        (
-            Without<StallSprite>,
-            Without<LanternGlow>,
-            Without<WaterLayer>,
-        ),
-    >,
-    mut stalls: Query<
-        (&StallSprite, &mut Sprite),
-        (
-            Without<GateSprite>,
-            Without<LanternGlow>,
-            Without<WaterLayer>,
-        ),
-    >,
-    mut glows: Query<
-        (&mut LanternGlow, &mut Sprite),
-        (
-            Without<GateSprite>,
-            Without<StallSprite>,
-            Without<WaterLayer>,
-        ),
-    >,
-    mut bells: Query<&mut Transform, (With<BellSwing>, Without<Bobbing>, Without<WaterLayer>)>,
-    mut boats: Query<(&Bobbing, &mut Transform), (Without<BellSwing>, Without<WaterLayer>)>,
-    mut water: Query<(&WaterLayer, &mut Transform), (Without<BellSwing>, Without<Bobbing>)>,
-) {
-    let t = time.elapsed_secs();
-    for (g, mut s) in &mut gates {
-        let open = session
-            .doors
-            .iter()
-            .find(|d| d.id == g.door_id)
-            .map(|d| d.is_open)
-            .unwrap_or(false);
-        let want = if open {
-            &art.gate_open
-        } else {
-            &art.gate_closed
-        };
-        if s.image != *want {
-            s.image = want.clone();
+/// Shuttered stalls (closed / refused service) read darker.
+fn update_stalls(session: Res<Session>, mut stalls: Query<(&crate::zone_render::StallSprite, &mut Sprite)>) {
+    let Some(f) = session.latest.as_ref() else { return };
+    for (st, mut s) in &mut stalls {
+        let shut = f.stalls.iter().find(|x| x.id == st.stall_id).map(|x| x.shuttered).unwrap_or(false) || session.npc(&st.owner_id).is_some_and(|n| n.shuttered);
+        let want = if shut { Color::srgb(0.45, 0.42, 0.4) } else { Color::WHITE };
+        if s.color != want {
+            s.color = want;
         }
-    }
-    if let Some(f) = session.latest.as_ref() {
-        for (st, mut s) in &mut stalls {
-            let shut = f
-                .stalls
-                .iter()
-                .find(|x| x.id == st.stall_id)
-                .map(|x| x.shuttered)
-                .unwrap_or(false)
-                || session.npc(&st.owner_id).is_some_and(|n| n.shuttered);
-            let want = if shut {
-                &art.stall_closed
-            } else {
-                &art.stall_open
-            };
-            if s.image != *want {
-                s.image = want.clone();
-            }
-        }
-    }
-    let beat = session.beat();
-    let boost = match beat {
-        "dusk_curfew" => 1.35,
-        "rain" => 1.15,
-        "strike_march" => 1.2,
-        _ => 1.0,
-    };
-    let lit_list: &[String] = session.latest.as_ref().map(|f| f.lit_lanterns.as_slice()).unwrap_or(&[]);
-    let now_s = time.elapsed_secs_f64();
-    let k = 1.0 - (-time.delta_secs() * 2.5).exp();
-    for (mut g, mut s) in &mut glows {
-        let flicker =
-            0.86 + 0.08 * (t * 7.3 + g.phase).sin() + 0.06 * (t * 13.1 + g.phase * 1.7).sin();
-        // Unlit lanterns sit dim and cool; Eamon's trim (or the curfew) flares them warm gold.
-        let (target, flare) = match g.lantern_id.as_deref() {
-            Some(id) => {
-                let lit = lit_list.iter().any(|x| x == id);
-                let since = harbor.lantern_lit_s.get(id).map(|s0| now_s - s0).unwrap_or(f64::MAX);
-                let flare = if since < LANTERN_FLARE_S { (1.0 - since / LANTERN_FLARE_S) as f32 } else { 0.0 };
-                (lantern_target(lit, beat), flare)
-            }
-            None => (1.0, 0.0),
-        };
-        g.lit_k += (target - g.lit_k) * k;
-        let lk = g.lit_k;
-        let rgb = UNLIT_RGB.lerp(g.warm, lk).lerp(Vec3::new(1.0, 0.92, 0.65), flare * 0.6);
-        let a = (g.base_alpha * flicker * boost * (0.4 + 0.6 * lk) * (1.0 + 0.9 * flare)).clamp(0.0, 0.9);
-        s.color = Color::srgba(rgb.x, rgb.y, rgb.z, a);
-        s.custom_size = Some(g.base_size * (0.97 + 0.03 * flicker) * (0.82 + 0.18 * lk + 0.25 * flare));
-    }
-    let swing_energy = fx
-        .bell_swing
-        .max(if beat == "dusk_curfew" { 0.25 } else { 0.06 });
-    for mut tf in &mut bells {
-        tf.rotation = Quat::from_rotation_z((t * 5.2).sin() * 0.55 * swing_energy);
-    }
-    for (b, mut tf) in &mut boats {
-        tf.translation = b.base + Vec3::new(0.0, (t * 1.3 + b.phase).sin() * 2.5, 0.0);
-        tf.rotation = Quat::from_rotation_z((t * 0.9 + b.phase).sin() * 0.03);
-    }
-    for (w, mut tf) in &mut water {
-        let off = (t * w.speed).rem_euclid(128.0);
-        tf.translation = w.base + Vec3::new(off, (t * 0.7 + w.speed).sin() * 2.0, 0.0);
     }
 }
 
@@ -1660,8 +974,8 @@ fn camera_follow(
     predictor: Res<PlayerPredictor>,
     fx: Res<Fx>,
     window: Query<&Window, With<PrimaryWindow>>,
-    mut cam: Query<&mut Transform, (With<MainCamera>, Without<TintOverlay>)>,
-    mut tint: Query<&mut Transform, (With<TintOverlay>, Without<MainCamera>)>,
+    session: Res<Session>,
+    mut cam: Query<&mut Transform, With<MainCamera>>,
 ) {
     let Ok(mut tf) = cam.single_mut() else { return };
     let dt = time.delta_secs().min(0.1);
@@ -1671,9 +985,9 @@ fn camera_follow(
         .map(|w| (w.width(), w.height()))
         .unwrap_or((1280.0, 800.0));
     let half = Vec2::new(vw, vh) * CAMERA_SCALE * 0.5;
-    // Nudge the target up so Kael sits above the dialogue bar.
+    // Nudge the target up so the knight sits above the dialogue bar.
     let mut target = m2px(predictor.pos) + Vec2::new(0.0, -70.0 * CAMERA_SCALE);
-    let world = Vec2::new(GROUND_W as f32, GROUND_H as f32);
+    let world = session.layout.as_ref().map(|l| m2px(Vec2::new(l.width_m, l.height_m))).unwrap_or(Vec2::new(1280.0, 960.0));
     let margin = Vec2::new(40.0, 200.0);
     for i in 0..2 {
         let lo = half[i] - margin[i];
@@ -1699,94 +1013,9 @@ fn camera_follow(
     }
     tf.translation.x = next.x;
     tf.translation.y = next.y;
-    if let Ok(mut t) = tint.single_mut() {
-        t.translation.x = next.x;
-        t.translation.y = next.y;
-    }
 }
 
-#[allow(clippy::type_complexity)]
-fn update_weather(
-    time: Res<Time>,
-    session: Res<Session>,
-    mut weather: ResMut<Weather>,
-    cam: Query<&Transform, With<MainCamera>>,
-    mut tint: Query<&mut Sprite, (With<TintOverlay>, Without<RainDrop>, Without<Ember>)>,
-    mut rain: Query<
-        (&mut RainDrop, &mut Transform, &mut Sprite),
-        (Without<MainCamera>, Without<Ember>, Without<TintOverlay>),
-    >,
-    mut embers: Query<
-        (&mut Ember, &mut Transform, &mut Sprite),
-        (Without<MainCamera>, Without<RainDrop>, Without<TintOverlay>),
-    >,
-) {
-    let dt = time.delta_secs().min(0.1);
-    let t = time.elapsed_secs();
-    let beat = session.beat();
-    let k = 1.0 - (-1.6 * dt).exp();
-    let target_rain = if beat == "rain" { 1.0 } else { 0.0 };
-    let target_embers = if beat == "strike_march" { 1.0 } else { 0.0 };
-    weather.rain += (target_rain - weather.rain) * k;
-    weather.embers += (target_embers - weather.embers) * k;
-    let target_tint = match beat {
-        "rain" => Vec4::new(0.09, 0.14, 0.26, 0.34),
-        "dusk_curfew" => Vec4::new(0.14, 0.07, 0.24, 0.4),
-        "strike_march" => Vec4::new(0.3, 0.09, 0.05, 0.27),
-        _ => Vec4::new(0.08, 0.11, 0.24, 0.2),
-    };
-    if weather.tint == Vec4::ZERO {
-        weather.tint = target_tint;
-    }
-    let tint_now = weather.tint + (target_tint - weather.tint) * k;
-    weather.tint = tint_now;
-    if let Ok(mut s) = tint.single_mut() {
-        s.color = Color::srgba(tint_now.x, tint_now.y, tint_now.z, tint_now.w);
-    }
-    let cam_xy = cam
-        .single()
-        .map(|c| c.translation.truncate())
-        .unwrap_or_default();
-    let (hw, hh) = (900.0, 600.0);
-    let rain_a = weather.rain * 0.42;
-    for (mut d, mut tf, mut s) in &mut rain {
-        if rain_a < 0.01 {
-            if s.color.alpha() != 0.0 {
-                s.color.set_alpha(0.0);
-            }
-            continue;
-        }
-        let sp = d.speed;
-        d.offset += Vec2::new(0.33, -1.0) * sp * dt;
-        if d.offset.y < -hh {
-            d.offset.y += 2.0 * hh;
-        }
-        if d.offset.x > hw {
-            d.offset.x -= 2.0 * hw;
-        }
-        tf.translation.x = cam_xy.x + d.offset.x;
-        tf.translation.y = cam_xy.y + d.offset.y;
-        s.color.set_alpha(rain_a);
-    }
-    let ember_a = weather.embers * 0.85;
-    for (mut e, mut tf, mut s) in &mut embers {
-        if ember_a < 0.01 {
-            if s.color.alpha() != 0.0 {
-                s.color.set_alpha(0.0);
-            }
-            continue;
-        }
-        e.offset.y += e.speed * dt;
-        e.offset.x += (t * 1.3 + e.phase).sin() * 22.0 * dt;
-        if e.offset.y > hh {
-            e.offset.y -= 2.0 * hh;
-        }
-        tf.translation.x = cam_xy.x + e.offset.x;
-        tf.translation.y = cam_xy.y + e.offset.y;
-        let flick = 0.6 + 0.4 * (t * 9.0 + e.phase * 3.0).sin().abs();
-        s.color.set_alpha(ember_a * flick);
-    }
-}
+
 
 fn update_puffs(
     time: Res<Time>,
@@ -1887,7 +1116,7 @@ fn update_overlays(
     time: Res<Time>,
     session: Res<Session>,
     fx: Res<Fx>,
-    harbor: Res<HarborFx>,
+    harbor: Res<WorldFx>,
     ui: Res<UiState>,
     predictor: Res<PlayerPredictor>,
     index: Res<CharIndex>,
@@ -2118,28 +1347,27 @@ fn click_to_focus(
             &bevy::ui::UiGlobalTransform,
             &InheritedVisibility,
         ),
-        With<BlocksWorld>,
+        Or<(With<BlocksWorld>, With<UiButton>)>,
     >,
     chars: Query<&CharSprite>,
     mut session: ResMut<Session>,
-    keys: Res<ButtonInput<KeyCode>>,
     story_ui: Res<StoryUi>,
+    mut combat: ResMut<CombatClient>,
+    mut sfx: ResMut<SfxQueue>,
     mut actions: MessageWriter<UiActionMsg>,
 ) {
-    if !mouse.just_pressed(MouseButton::Left) || !ui.started {
-        return;
-    }
-    if session.player_downed() || story_ui.ending_open(&session).is_some() {
+    if !mouse.just_pressed(MouseButton::Left) {
         return;
     }
     let Ok(win) = window.single() else { return };
     let (Some(cursor), Some(phys)) = (win.cursor_position(), win.physical_cursor_position()) else {
         return;
     };
-    for (node, tf, vis) in &blockers {
-        if vis.get() && node.size().x > 0.0 && node.contains_point(*tf, phys) {
-            return;
-        }
+    let over_ui = blockers
+        .iter()
+        .any(|(node, tf, vis)| vis.get() && node.size().x > 0.0 && node.contains_point(*tf, phys));
+    if !lmb_swings(&ui, session.player_downed(), story_ui.ending_open(&session).is_some(), over_ui) {
+        return;
     }
     let Ok((camera, cam_gt)) = cam.single() else {
         return;
@@ -2159,17 +1387,32 @@ fn click_to_focus(
             best = Some((d, c.id.clone()));
         }
     }
-    // Clicking focuses. It only strikes when deliberate: Shift+Click, or clicking an NPC that is
-    // already hostile while Kael's blade is drawn - so chatting never stabs a friendly.
-    if let Some((_, id)) = &best {
-        let shift = keys.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-        let armed = session.player().is_some_and(|p| p.armed);
-        let hostile = session.npc(id).is_some_and(|n| n.hostile && !n.downed && !n.surrendered);
-        if shift || (armed && hostile) {
-            actions.write(UiActionMsg(UiAction::Attack));
-        }
+    let cursor_m = Vec2::new(world.x / PX_PER_M_X, world.y / PX_PER_M_Y);
+    combat.aim_world = Some(cursor_m);
+    let in_wilds = session.latest.as_ref().is_some_and(|f| f.rpg.in_wilds());
+    let player_armed = session.player().is_some_and(|p| p.armed);
+    let clicked_npc_hostile = best.as_ref().and_then(|(_, id)| session.npc(id)).map(|n| n.hostile);
+    // In town a click on a villager focuses them; the sword only comes out against hostiles or
+    // when Kael is already armed. In the wilds every click swings (aimed at the cursor).
+    session.client_focus = if in_wilds { None } else { best.map(|b| b.1) };
+    if should_lmb_attack(in_wilds, player_armed, clicked_npc_hostile) {
+        actions.write(UiActionMsg(UiAction::Attack));
+    } else if session.client_focus.is_some() {
+        sfx.play(Sfx::Click);
     }
-    session.client_focus = best.map(|b| b.1);
+}
+
+/// Does a world left-click swing? Wilds: always. Town: at a hostile always; at a non-hostile NPC
+/// or bare ground only when Kael is already armed (a click focuses an unarmed civilian instead).
+pub fn should_lmb_attack(in_wilds: bool, player_armed: bool, clicked_npc_hostile: Option<bool>) -> bool {
+    if in_wilds {
+        return true;
+    }
+    match clicked_npc_hostile {
+        Some(true) => true,
+        Some(false) => player_armed,
+        None => player_armed,
+    }
 }
 
 fn ring_color(kind: &str) -> Color {
@@ -2204,7 +1447,7 @@ fn arc_m(gizmos: &mut Gizmos, center: Vec2, yaw: f32, half: f32, radius: f32, co
 
 /// Watch guards (by id convention, sprite or archetype).
 pub fn is_guard(n: &NpcState) -> bool {
-    n.id.starts_with("sw_g_") || n.sprite_key == "guard" || n.archetype.contains("guard")
+    n.id.starts_with("oak_g_") || n.id.starts_with("gt_g_") || n.sprite_key.contains("guard") || n.archetype.contains("guard")
 }
 
 /// A guard's diegetic lantern search cone: `Some(hot)` when it should be drawn, `hot` = pulsing
@@ -2218,7 +1461,7 @@ pub fn guard_cone(n: &NpcState, heat: &HeatState, beat: &str) -> Option<bool> {
         || (hunting && n.alert_level >= 0.5);
     let show = n.alert_level > 0.25
         || matches!(n.activity_state.as_str(), "searching" | "confronting")
-        || (n.activity_state == "patrolling" && (hunting || beat == "dusk_curfew"));
+        || (n.activity_state == "patrolling" && (hunting || matches!(beat, "dusk" | "night")));
     show.then_some(hot)
 }
 
@@ -2272,7 +1515,7 @@ fn draw_gizmos(
     index: Res<CharIndex>,
     chars: Query<&CharSprite>,
     predictor: Res<PlayerPredictor>,
-    harbor: Res<HarborFx>,
+    harbor: Res<WorldFx>,
 ) {
     let now = time.elapsed_secs_f64();
     let tt = now as f32;
@@ -2338,6 +1581,21 @@ fn draw_gizmos(
             for a in [-0.95f32, 0.95] {
                 let d = Vec2::new((n.body_yaw + a).cos(), (n.body_yaw + a).sin());
                 gizmos.line_2d(m2px(p), m2px(p + d * (0.45 + 0.75 * k)), edge);
+            }
+        }
+        // Wilderness monster windups: a pulsing crimson arc aimed at Kael.
+        if let Some(w) = frame.rpg.wilds.as_ref().filter(|_| frame.rpg.in_wilds()) {
+            let target = if predictor.initialized { predictor.pos } else { Vec2::new(frame.player.x, frame.player.y) };
+            for m in w.monsters.iter().filter(|m| m.windup && m.hp > 0.0) {
+                let p = Vec2::new(m.pos[0], m.pos[1]);
+                let d = target - p;
+                let yaw = if d.length_squared() > 1e-6 { d.y.atan2(d.x) } else { m.facing };
+                let pulse = 0.5 + 0.5 * (tt * 14.0).sin();
+                let col = Color::srgb(0.9, 0.12, 0.16);
+                for w in 0..3 {
+                    let r = 0.6 + 0.35 * pulse + w as f32 * 0.08;
+                    arc_m(&mut gizmos, p, yaw, 0.8, r, col.with_alpha((0.95 - w as f32 * 0.28) * (0.5 + 0.5 * pulse)));
+                }
             }
         }
         let pl = &frame.player;
@@ -2670,6 +1928,7 @@ fn update_overlay_hp(session: Res<Session>, mut fills: Query<(&OverlayHpFill, &m
 #[allow(clippy::too_many_arguments)]
 fn update_floaters(
     time: Res<Time>,
+    session: Res<Session>,
     fx: Res<Fx>,
     ui: Res<UiState>,
     index: Res<CharIndex>,
@@ -2692,9 +1951,14 @@ fn update_floaters(
         let anchor = f
             .anchor
             .as_ref()
-            .and_then(|id| index.by_id.get(id))
-            .and_then(|e| chars.get(*e).ok())
-            .map(|c| c.render_pos)
+            .and_then(|id| {
+                index
+                    .by_id
+                    .get(id)
+                    .and_then(|e| chars.get(*e).ok())
+                    .map(|c| c.render_pos)
+                    .or_else(|| wild_pos(&session, id))
+            })
             .unwrap_or(f.pos);
         let rise = 18.0 + 46.0 * (1.0 - (1.0 - k) * (1.0 - k));
         let world = m2px(anchor) + Vec2::new(f.dx, HEAD_HEIGHT_PX * 0.75 + rise);
@@ -2726,12 +1990,176 @@ fn update_floaters(
 // Ground pickups & story interactables
 // ---------------------------------------------------------------------------------------------
 
-fn interactable_image(art: &Art, kind: &str) -> (Handle<Image>, Vec2) {
-    if kind.contains("board") || kind.contains("notice") {
-        (art.board.clone(), Vec2::new(32.0, 40.0) * 1.6)
-    } else {
-        (art.vfx("evidence_chest"), Vec2::splat(48.0 * 1.25))
+/// Position (m) of a live wilderness monster / hunter by id.
+fn wild_pos(session: &Session, id: &str) -> Option<Vec2> {
+    let w = session.latest.as_ref()?.rpg.wilds.as_ref()?;
+    w.monsters
+        .iter()
+        .chain(w.hunters.iter())
+        .find(|m| m.id == id)
+        .map(|m| Vec2::new(m.pos[0], m.pos[1]))
+}
+
+fn spawn_wild_overlay(commands: &mut Commands, id: &str) {
+    commands
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                flex_direction: FlexDirection::Column,
+                align_items: AlignItems::Center,
+                row_gap: Val::Px(2.0),
+                ..default()
+            },
+            GlobalZIndex(1),
+            Visibility::Hidden,
+            WildOverlay { id: id.to_string() },
+        ))
+        .with_children(|p| {
+            p.spawn((
+                Text::new("!"),
+                TextFont {
+                    font_size: FontSize::Px(22.0),
+                    ..default()
+                },
+                TextColor(Color::srgb(0.95, 0.12, 0.16)),
+                TextShadow {
+                    offset: Vec2::new(1.5, 1.5),
+                    color: Color::srgba(0.0, 0.0, 0.0, 0.9),
+                },
+                Node {
+                    display: Display::None,
+                    ..default()
+                },
+                WildOverlayAlert,
+            ));
+            p.spawn((
+                Text::new(""),
+                TextFont {
+                    font_size: FontSize::Px(10.0),
+                    ..default()
+                },
+                TextColor(Color::srgb(0.93, 0.89, 0.8)),
+                TextShadow::default(),
+                WildOverlayName,
+            ));
+            p.spawn((
+                Node {
+                    width: Val::Px(40.0),
+                    height: Val::Px(5.0),
+                    padding: UiRect::all(Val::Px(1.0)),
+                    border: UiRect::all(Val::Px(1.0)),
+                    ..default()
+                },
+                BackgroundColor(Color::srgba(0.06, 0.05, 0.08, 0.9)),
+                BorderColor::all(Color::srgb(0.08, 0.1, 0.15)),
+                WildOverlayHp,
+            ))
+            .with_children(|b| {
+                b.spawn((
+                    Node {
+                        width: Val::Percent(100.0),
+                        height: Val::Percent(100.0),
+                        ..default()
+                    },
+                    BackgroundColor(Color::srgb(0.86, 0.16, 0.2)),
+                    WildOverlayHpFill { id: id.to_string() },
+                ));
+            });
+        });
+}
+
+/// Keep one overlay per live wilds monster / hunter and pin it above the sprite.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn sync_wild_overlays(
+    mut commands: Commands,
+    time: Res<Time>,
+    session: Res<Session>,
+    art: Option<Res<Art>>,
+    ui: Res<UiState>,
+    cam: Query<(&Camera, &GlobalTransform), With<MainCamera>>,
+    sprites: Query<(&crate::zone_render::WildSprite, &Transform)>,
+    mut roots: Query<(Entity, &WildOverlay, &mut Node, &mut Visibility, &ComputedNode, &Children)>,
+    mut alerts: Query<&mut Node, (With<WildOverlayAlert>, Without<WildOverlay>, Without<WildOverlayHpFill>)>,
+    mut names: Query<&mut Text, With<WildOverlayName>>,
+    mut fills: Query<(&WildOverlayHpFill, &mut Node), (Without<WildOverlay>, Without<WildOverlayAlert>)>,
+) {
+    let wilds = session
+        .latest
+        .as_ref()
+        .filter(|f| f.rpg.in_wilds())
+        .and_then(|f| f.rpg.wilds.as_ref());
+    let mobs: HashMap<&str, &crate::protocol::WildEntity> = wilds
+        .map(|w| w.monsters.iter().chain(w.hunters.iter()).filter(|m| m.hp > 0.0).map(|m| (m.id.as_str(), m)).collect())
+        .unwrap_or_default();
+    let mut have: HashSet<String> = HashSet::new();
+    for (e, ov, ..) in &roots {
+        if mobs.contains_key(ov.id.as_str()) {
+            have.insert(ov.id.clone());
+        } else {
+            commands.entity(e).despawn();
+        }
     }
+    for id in mobs.keys() {
+        if !have.contains(*id) {
+            spawn_wild_overlay(&mut commands, id);
+        }
+    }
+    let Ok((camera, cam_gt)) = cam.single() else { return };
+    let sprite_px: HashMap<&str, Vec2> = sprites.iter().map(|(w, tf)| (w.id.as_str(), tf.translation.truncate())).collect();
+    let blink = (time.elapsed_secs() * 12.0).sin() > -0.4;
+    for (_, ov, mut node, mut vis, computed, children) in &mut roots {
+        let Some(m) = mobs.get(ov.id.as_str()) else { continue };
+        let feet = sprite_px.get(ov.id.as_str()).copied().unwrap_or_else(|| m2px(Vec2::new(m.pos[0], m.pos[1])));
+        let key = if m.sprite_key.is_empty() { m.kind.as_str() } else { m.sprite_key.as_str() };
+        let head_h = art
+            .as_ref()
+            .map(|a| {
+                let sh = a.zone.sheet(key);
+                sh.cell.y * sh.scale * 0.78
+            })
+            .unwrap_or(HEAD_HEIGHT_PX);
+        let head = feet + Vec2::new(0.0, head_h + 4.0);
+        let Ok(screen) = camera.world_to_viewport(cam_gt, head.extend(0.0)) else {
+            *vis = Visibility::Hidden;
+            continue;
+        };
+        let want_vis = if ui.started { Visibility::Inherited } else { Visibility::Hidden };
+        if *vis != want_vis {
+            *vis = want_vis;
+        }
+        let size = computed.size() * computed.inverse_scale_factor();
+        node.left = Val::Px((screen.x - size.x * 0.5).round());
+        node.top = Val::Px((screen.y - size.y).round());
+        for child in children.iter() {
+            if let Ok(mut an) = alerts.get_mut(child) {
+                let want = if m.windup && blink { Display::Flex } else { Display::None };
+                if an.display != want {
+                    an.display = want;
+                }
+            }
+            if let Ok(mut tx) = names.get_mut(child) {
+                let label = if m.name.is_empty() { pretty_id(&m.kind) } else { m.name.clone() };
+                let label = crate::ui::ascii_safe(&label);
+                if tx.0 != label {
+                    tx.0 = label;
+                }
+            }
+        }
+    }
+    for (f, mut node) in &mut fills {
+        let Some(m) = mobs.get(f.id.as_str()) else { continue };
+        let frac = if m.max_hp > 0.0 { (m.hp / m.max_hp).clamp(0.0, 1.0) } else { 1.0 };
+        let w = Val::Percent((frac * 100.0).round());
+        if node.width != w {
+            node.width = w;
+        }
+    }
+}
+
+fn interactable_image(art: &Art, prop: &str) -> (Handle<Image>, Vec2, Anchor) {
+    let img = art.zone.prop(if prop.is_empty() { "notice_board" } else { prop });
+    let w = 0.9 * PX_PER_M_X;
+    (img.image.clone(), Vec2::new(w, w * img.size.y / img.size.x.max(1.0)), img.anchor)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -2754,7 +2182,7 @@ fn sync_pickups_and_interactables(
         }
         let pouch = pk.item_id.is_empty() && (pk.silver > 0 || pk.icon.is_empty());
         let image = if pouch {
-            art.vfx("coin_pouch")
+            art.item_icon("coin_pouch")
         } else if !pk.icon.is_empty() {
             art.item_icon(&pk.icon)
         } else {
@@ -2801,7 +2229,7 @@ fn sync_pickups_and_interactables(
         if interactables.iter().any(|(_, x)| x.id == it.id) {
             continue;
         }
-        let (image, size) = interactable_image(&art, &it.kind);
+        let (image, size, anchor) = interactable_image(&art, &it.prop);
         let pos = Vec2::new(it.x, it.y);
         let px = m2px(pos);
         commands
@@ -2811,7 +2239,7 @@ fn sync_pickups_and_interactables(
                     custom_size: Some(size),
                     ..default()
                 },
-                Anchor(Vec2::new(0.0, -0.44)),
+                anchor,
                 Transform::from_xyz(px.x, px.y, ysort_z(pos.y)),
                 InteractSprite { id: it.id.clone() },
             ))
@@ -2899,6 +2327,11 @@ fn update_interact_prompt(
             String::new()
         };
         Some((Vec2::new(p.x, p.y), format!("[E] Pick up {what}{extra}"), 34.0))
+    } else if let Some(n) = ready_node_in_reach(&session, me) {
+        Some((Vec2::new(n.pos[0], n.pos[1]), format!("[E] Gather {}", pretty_id(&n.item)), 48.0))
+    } else if let Some(n) = delivery_recipient_in_reach(&session, me) {
+        let name = if n.name.is_empty() { pretty_id(&n.id) } else { n.name.clone() };
+        Some((Vec2::new(n.pos[0], n.pos[1]), format!("[E] Deliver to {name}"), HEAD_HEIGHT_PX + 26.0))
     } else if let Some((it, _)) = session.nearest_interactable(me) {
         let label = if it.label.is_empty() { pretty_id(&it.kind) } else { it.label.clone() };
         let text = if it.prompt.trim().is_empty() {
@@ -2907,6 +2340,9 @@ fn update_interact_prompt(
             format!("[E] {} - {}", label, it.prompt.trim())
         };
         Some((Vec2::new(it.x, it.y), text, 78.0))
+    } else if let Some(n) = nearest_merchant(&session, me, 4.0) {
+        let name = if n.name.is_empty() { pretty_id(&n.id) } else { n.name.clone() };
+        Some((Vec2::new(n.pos[0], n.pos[1]), format!("[M] Trade with {name}  [E] Talk"), HEAD_HEIGHT_PX + 26.0))
     } else {
         None
     };
@@ -2991,15 +2427,17 @@ mod tests {
     fn guard_cones_and_conversation_pairs() {
         let calm = HeatState::default();
         let wanted = HeatState { state: "wanted".into(), level: 1, ..Default::default() };
-        let mut g = npc("sw_g_brann");
+        let mut g = npc("oak_g_rowan");
+        g.sprite_key = "village_guard".into();
         g.activity_state = "patrolling".into();
-        assert!(guard_cone(&g, &calm, "calm").is_none(), "calm patrols keep the wharf uncluttered");
-        assert_eq!(guard_cone(&g, &calm, "dusk_curfew"), Some(false));
+        assert!(guard_cone(&g, &calm, "calm").is_none(), "calm patrols keep the square uncluttered");
+        assert_eq!(guard_cone(&g, &calm, "dusk"), Some(false));
+        assert_eq!(guard_cone(&g, &calm, "night"), Some(false));
         assert_eq!(guard_cone(&g, &wanted, "calm"), Some(false));
         g.activity_state = "searching".into();
         g.alert_level = 0.7;
         assert_eq!(guard_cone(&g, &wanted, "calm"), Some(true));
-        let mut civ = npc("sw_m_hesk");
+        let mut civ = npc("oak_m_hilda");
         civ.alert_level = 0.9;
         assert!(guard_cone(&civ, &wanted, "calm").is_none(), "only the Watch carries search lanterns");
         civ.sprite_key = "guard".into();
@@ -3021,9 +2459,23 @@ mod tests {
     }
 
     #[test]
-    fn lanterns_warm_when_lit_or_at_curfew() {
-        assert_eq!(lantern_target(false, "calm"), 0.0);
-        assert_eq!(lantern_target(true, "calm"), 1.0);
-        assert_eq!(lantern_target(false, "dusk_curfew"), 1.0);
+    fn town_lmb_click_does_not_assault_unarmed_civilian() {
+        // Town, unarmed: clicking a civilian or bare ground only focuses / does nothing.
+        assert!(!should_lmb_attack(false, false, Some(false)));
+        assert!(!should_lmb_attack(false, false, None));
+        // Town: a hostile is always fair game.
+        assert!(should_lmb_attack(false, false, Some(true)));
+        assert!(should_lmb_attack(false, true, Some(true)));
+        // Town, blade drawn: clicks swing.
+        assert!(should_lmb_attack(false, true, Some(false)));
+        assert!(should_lmb_attack(false, true, None));
+        // Wilds: every click swings.
+        for armed in [false, true] {
+            for hostile in [None, Some(false), Some(true)] {
+                assert!(should_lmb_attack(true, armed, hostile));
+            }
+        }
     }
+
+
 }

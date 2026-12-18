@@ -1,4 +1,4 @@
-//! Canon world & character card loader (`game/assets/runtime/saltmere_canon.json`).
+//! Canon world & character cards (built per zone from `game/content/` by [`crate::content`]).
 
 use crate::sim::types::{ActivitySpot, Archetype, PersonaVector, RoutineStop};
 use serde::Deserialize;
@@ -58,11 +58,40 @@ pub struct CharacterCard {
     pub routine: Vec<RoutineStop>,
     pub pace: f32,
     pub linger: f32,
+    /// Merchant buys stolen goods (`open_black_market`). Derived from disposition when absent.
+    #[serde(default)]
+    pub is_black_market_fence: bool,
+    /// Social group (`royal`, `noble`, `commoner`, `impoverished`, `villager`, ...).
+    #[serde(default)]
+    pub social_group: String,
+    #[serde(default)]
+    pub sprite_key: String,
+    #[serde(default)]
+    pub portrait_key: String,
+    /// Home zone id.
+    #[serde(default)]
+    pub zone: String,
+    /// Engine behaviour flags (`thief`, `gate_guard`, `non_reporter`, `cheats_at_games`, ...).
+    #[serde(default)]
+    pub traits: Vec<String>,
+    /// Resolved zero-LLM line bank (archetype < social group < NPC overrides).
+    #[serde(default)]
+    pub lines: HashMap<String, Vec<String>>,
 }
 
 impl CharacterCard {
     pub fn arch(&self) -> Archetype {
         Archetype::from_str_lossy(&self.archetype)
+    }
+
+    pub fn has_trait(&self, t: &str) -> bool {
+        self.traits.iter().any(|x| x == t)
+    }
+
+    /// Line `k` (rotating) from the bank for `key`, falling back to `fallback_key`.
+    pub fn line(&self, key: &str, k: usize) -> Option<&str> {
+        let v = self.lines.get(key).filter(|v| !v.is_empty())?;
+        Some(v[k % v.len()].as_str())
     }
 
     pub fn first_name(&self) -> &str {

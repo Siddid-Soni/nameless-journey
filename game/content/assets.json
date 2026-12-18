@@ -1,0 +1,1705 @@
+{
+  "version": 1,
+  "title": "The Nameless Journey",
+  "root": "game/assets/nameless",
+  "art_direction": {
+    "style": "warm 16-bit top-down 3/4 medieval fantasy pixel art",
+    "palette": {
+      "moss": [
+        "#4a6b3e",
+        "#2e4728"
+      ],
+      "timber": [
+        "#7c5334",
+        "#4b3120"
+      ],
+      "stone": [
+        "#7b7872",
+        "#4d4b48"
+      ],
+      "lantern": "#f4b95a",
+      "steel": "#9ba4b0",
+      "royal": [
+        "#d9a441",
+        "#8e2a2a"
+      ],
+      "outline": "#1d1712"
+    },
+    "sampler": "nearest"
+  },
+  "notes": "Every key may be removed or its PNG deleted: the client draws the fallback color/shape instead. 'alias_of' reuses another entry with an optional tint.",
+  "sprites": {
+    "knight": {
+      "path": "sprites/knight.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "capsule"
+      }
+    },
+    "village_guard": {
+      "path": "sprites/village_guard.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#4d4b48",
+        "shape": "capsule"
+      }
+    },
+    "innkeeper": {
+      "path": "sprites/innkeeper.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#8e2a2a",
+        "shape": "capsule"
+      }
+    },
+    "blacksmith": {
+      "path": "sprites/blacksmith.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#4b3120",
+        "shape": "capsule"
+      }
+    },
+    "merchant": {
+      "path": "sprites/merchant.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "capsule"
+      }
+    },
+    "farmer": {
+      "path": "sprites/farmer.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#4a6b3e",
+        "shape": "capsule"
+      }
+    },
+    "hooded_fence": {
+      "path": "sprites/hooded_fence.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#2e2a33",
+        "shape": "capsule"
+      }
+    },
+    "guild_clerk": {
+      "path": "sprites/guild_clerk.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#2e4728",
+        "shape": "capsule"
+      }
+    },
+    "royal_knight": {
+      "path": "sprites/royal_knight.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "capsule"
+      }
+    },
+    "noble_adventurer": {
+      "path": "sprites/noble_adventurer.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#8e2a2a",
+        "shape": "capsule"
+      }
+    },
+    "commoner_adventurer": {
+      "path": "sprites/commoner_adventurer.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "capsule"
+      }
+    },
+    "impoverished_adventurer": {
+      "path": "sprites/impoverished_adventurer.png",
+      "cell": [
+        72,
+        72
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "capsule"
+      }
+    },
+    "traveling_merchant": {
+      "alias_of": "merchant",
+      "tint": "#ffe2b0",
+      "scale": 1.0,
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "capsule"
+      }
+    },
+    "town_guard": {
+      "alias_of": "village_guard",
+      "tint": "#c8d2e0",
+      "scale": 1.0,
+      "fallback": {
+        "color": "#9ba4b0",
+        "shape": "capsule"
+      }
+    },
+    "villager_elder": {
+      "alias_of": "farmer",
+      "tint": "#d8d0c0",
+      "scale": 1.0,
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "capsule"
+      }
+    },
+    "hedge_mage": {
+      "alias_of": "commoner_adventurer",
+      "tint": "#c9b6ff",
+      "scale": 1.0,
+      "fallback": {
+        "color": "#6a4a8e",
+        "shape": "capsule"
+      }
+    },
+    "bounty_hunter": {
+      "alias_of": "hooded_fence",
+      "tint": "#ffb0a0",
+      "scale": 1.0,
+      "fallback": {
+        "color": "#5a2020",
+        "shape": "capsule"
+      }
+    },
+    "wolf": {
+      "path": "sprites/wolf.png",
+      "cell": [
+        72,
+        64
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.9
+      ],
+      "scale": 1.0,
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "quad"
+      }
+    },
+    "wild_boar": {
+      "path": "sprites/wild_boar.png",
+      "cell": [
+        72,
+        64
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.9
+      ],
+      "scale": 1.05,
+      "fallback": {
+        "color": "#4b3120",
+        "shape": "quad"
+      }
+    },
+    "shadow_stalker": {
+      "path": "sprites/shadow_stalker.png",
+      "cell": [
+        72,
+        64
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.9
+      ],
+      "scale": 1.2,
+      "fallback": {
+        "color": "#1c1a2a",
+        "shape": "quad"
+      }
+    },
+    "ruin_wraith": {
+      "path": "sprites/ruin_wraith.png",
+      "cell": [
+        72,
+        64
+      ],
+      "grid": [
+        4,
+        4
+      ],
+      "layout": "rows=down,left,right,up cols=idle,walk_1,walk_2,action",
+      "anchor": [
+        0.5,
+        0.9
+      ],
+      "scale": 1.25,
+      "fallback": {
+        "color": "#6fa8dc",
+        "shape": "quad"
+      }
+    }
+  },
+  "portraits": {
+    "portrait_knight": {
+      "path": "portraits/knight.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "portrait_village_guard": {
+      "path": "portraits/village_guard.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#4d4b48",
+        "shape": "rect"
+      }
+    },
+    "portrait_innkeeper": {
+      "path": "portraits/innkeeper.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#8e2a2a",
+        "shape": "rect"
+      }
+    },
+    "portrait_blacksmith": {
+      "path": "portraits/blacksmith.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#4b3120",
+        "shape": "rect"
+      }
+    },
+    "portrait_merchant": {
+      "path": "portraits/merchant.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "rect"
+      }
+    },
+    "portrait_farmer": {
+      "path": "portraits/farmer.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#4a6b3e",
+        "shape": "rect"
+      }
+    },
+    "portrait_hooded_fence": {
+      "path": "portraits/hooded_fence.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#2e2a33",
+        "shape": "rect"
+      }
+    },
+    "portrait_guild_clerk": {
+      "path": "portraits/guild_clerk.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#2e4728",
+        "shape": "rect"
+      }
+    },
+    "portrait_royal_knight": {
+      "path": "portraits/royal_knight.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "rect"
+      }
+    },
+    "portrait_noble_adventurer": {
+      "path": "portraits/noble_adventurer.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#8e2a2a",
+        "shape": "rect"
+      }
+    },
+    "portrait_commoner_adventurer": {
+      "path": "portraits/commoner_adventurer.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "portrait_impoverished_adventurer": {
+      "path": "portraits/impoverished_adventurer.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "rect"
+      }
+    },
+    "portrait_traveling_merchant": {
+      "alias_of": "portrait_merchant",
+      "tint": "#ffe2b0",
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "rect"
+      }
+    },
+    "portrait_town_guard": {
+      "alias_of": "portrait_village_guard",
+      "tint": "#c8d2e0",
+      "fallback": {
+        "color": "#9ba4b0",
+        "shape": "rect"
+      }
+    },
+    "portrait_villager_elder": {
+      "alias_of": "portrait_farmer",
+      "tint": "#d8d0c0",
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "rect"
+      }
+    },
+    "portrait_hedge_mage": {
+      "alias_of": "portrait_commoner_adventurer",
+      "tint": "#c9b6ff",
+      "fallback": {
+        "color": "#6a4a8e",
+        "shape": "rect"
+      }
+    }
+  },
+  "tiles": {
+    "grass": {
+      "path": "tiles/grass.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#4a6b3e",
+        "shape": "rect"
+      }
+    },
+    "forest_floor": {
+      "path": "tiles/forest_floor.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#2e4728",
+        "shape": "rect"
+      }
+    },
+    "dirt_road": {
+      "path": "tiles/dirt_road.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#8a6a48",
+        "shape": "rect"
+      }
+    },
+    "cobblestone": {
+      "path": "tiles/cobblestone.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "rect"
+      }
+    },
+    "farmland": {
+      "path": "tiles/farmland.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#5e4128",
+        "shape": "rect"
+      }
+    },
+    "timber_wall": {
+      "path": "tiles/timber_wall.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "stone_wall": {
+      "path": "tiles/stone_wall.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#4d4b48",
+        "shape": "rect"
+      }
+    },
+    "stone_floor": {
+      "path": "tiles/stone_floor.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#6b6862",
+        "shape": "rect"
+      }
+    },
+    "wood_floor": {
+      "path": "tiles/wood_floor.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#6b4a30",
+        "shape": "rect"
+      }
+    },
+    "roof_thatch": {
+      "path": "tiles/roof_thatch.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#b08a4a",
+        "shape": "rect"
+      }
+    },
+    "roof_slate": {
+      "path": "tiles/roof_slate.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#3e4652",
+        "shape": "rect"
+      }
+    },
+    "ruin_stone": {
+      "path": "tiles/ruin_stone.png",
+      "size": [
+        16,
+        16
+      ],
+      "draw_scale": 2,
+      "fallback": {
+        "color": "#5d6158",
+        "shape": "rect"
+      }
+    }
+  },
+  "props": {
+    "tree_oak": {
+      "path": "props/tree_oak.png",
+      "size": [
+        48,
+        64
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#2e4728",
+        "shape": "circle"
+      }
+    },
+    "tree_pine": {
+      "path": "props/tree_pine.png",
+      "size": [
+        48,
+        64
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#24402a",
+        "shape": "triangle"
+      }
+    },
+    "bush": {
+      "path": "props/bush.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#4a6b3e",
+        "shape": "circle"
+      }
+    },
+    "rocks": {
+      "path": "props/rocks.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "circle"
+      }
+    },
+    "well": {
+      "path": "props/well.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "rect"
+      }
+    },
+    "haystack": {
+      "path": "props/haystack.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "crops": {
+      "path": "props/crops.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "fallback": {
+        "color": "#6f8f3e",
+        "shape": "rect"
+      }
+    },
+    "signpost": {
+      "path": "props/signpost.png",
+      "size": [
+        16,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "timber_gate": {
+      "path": "props/timber_gate.png",
+      "size": [
+        48,
+        36
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#4b3120",
+        "shape": "rect"
+      }
+    },
+    "stone_gate": {
+      "path": "props/stone_gate.png",
+      "size": [
+        48,
+        36
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#4d4b48",
+        "shape": "rect"
+      }
+    },
+    "market_stall": {
+      "path": "props/market_stall.png",
+      "size": [
+        48,
+        40
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#8e2a2a",
+        "shape": "rect"
+      }
+    },
+    "tavern_counter": {
+      "path": "props/tavern_counter.png",
+      "size": [
+        48,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#4b3120",
+        "shape": "rect"
+      }
+    },
+    "tavern_table": {
+      "path": "props/tavern_table.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "hearth": {
+      "path": "props/hearth.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#8e2a2a",
+        "shape": "rect"
+      }
+    },
+    "barrels": {
+      "path": "props/barrels.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "circle"
+      }
+    },
+    "crates": {
+      "path": "props/crates.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#9b7a4a",
+        "shape": "rect"
+      }
+    },
+    "forge": {
+      "path": "props/forge.png",
+      "size": [
+        40,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#4d4b48",
+        "shape": "rect"
+      }
+    },
+    "anvil": {
+      "path": "props/anvil.png",
+      "size": [
+        24,
+        16
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#9ba4b0",
+        "shape": "rect"
+      }
+    },
+    "guild_desk": {
+      "path": "props/guild_desk.png",
+      "size": [
+        48,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#4b3120",
+        "shape": "rect"
+      }
+    },
+    "contract_board": {
+      "path": "props/contract_board.png",
+      "size": [
+        40,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "notice_board": {
+      "path": "props/notice_board.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "ruin_wall": {
+      "path": "props/ruin_wall.png",
+      "size": [
+        32,
+        32
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#5d6158",
+        "shape": "rect"
+      }
+    },
+    "ruin_pillar": {
+      "path": "props/ruin_pillar.png",
+      "size": [
+        32,
+        40
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7b7872",
+        "shape": "rect"
+      }
+    },
+    "campfire_ring": {
+      "path": "props/campfire_ring.png",
+      "size": [
+        24,
+        16
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "fallback": {
+        "color": "#4d4b48",
+        "shape": "circle"
+      }
+    },
+    "tent": {
+      "path": "props/tent.png",
+      "size": [
+        48,
+        40
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#b8a07a",
+        "shape": "triangle"
+      }
+    },
+    "snare_trap": {
+      "path": "props/snare_trap.png",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "fallback": {
+        "color": "#9ba4b0",
+        "shape": "circle"
+      }
+    },
+    "herb_node": {
+      "path": "props/herb_node.png",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#8fd07a",
+        "shape": "circle"
+      }
+    },
+    "mushroom_node": {
+      "path": "props/mushroom_node.png",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#c0392b",
+        "shape": "circle"
+      }
+    },
+    "timber_node": {
+      "path": "props/timber_node.png",
+      "size": [
+        32,
+        16
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "relic_node": {
+      "path": "props/relic_node.png",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#6fa8dc",
+        "shape": "circle"
+      }
+    },
+    "spring_node": {
+      "path": "props/spring_node.png",
+      "size": [
+        32,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "fallback": {
+        "color": "#4f8fbf",
+        "shape": "circle"
+      }
+    },
+    "caravan_cart": {
+      "path": "props/caravan_cart.png",
+      "size": [
+        64,
+        48
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#7c5334",
+        "shape": "rect"
+      }
+    },
+    "lantern": {
+      "path": "props/lantern.png",
+      "size": [
+        20,
+        40
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#f4b95a",
+        "shape": "rect"
+      },
+      "glow": "#f4b95a"
+    },
+    "campfire": {
+      "path": "props/campfire.png",
+      "size": [
+        24,
+        24
+      ],
+      "anchor": [
+        0.5,
+        0.92
+      ],
+      "fallback": {
+        "color": "#f4b95a",
+        "shape": "circle"
+      },
+      "glow": "#ff9a3a"
+    }
+  },
+  "items": {
+    "worn_sword": {
+      "path": "items/worn_sword.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "steel_longsword": {
+      "path": "items/steel_longsword.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "hunting_spear": {
+      "path": "items/hunting_spear.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "dented_shield": {
+      "path": "items/dented_shield.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "iron_kite_shield": {
+      "path": "items/iron_kite_shield.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "traveler_cloak": {
+      "path": "items/traveler_cloak.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "oiled_leather_cloak": {
+      "path": "items/oiled_leather_cloak.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "guild_tabard": {
+      "path": "items/guild_tabard.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "trail_bread": {
+      "path": "items/trail_bread.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "hearty_stew": {
+      "path": "items/hearty_stew.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "oak_ale": {
+      "path": "items/oak_ale.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "fresh_water": {
+      "path": "items/fresh_water.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "waterskin": {
+      "path": "items/waterskin.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "raw_meat": {
+      "path": "items/raw_meat.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "cooked_meat": {
+      "path": "items/cooked_meat.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "redcap_mushroom": {
+      "path": "items/redcap_mushroom.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "cooked_mushroom": {
+      "path": "items/cooked_mushroom.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "moonleaf_herb": {
+      "path": "items/moonleaf_herb.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "timber_bundle": {
+      "path": "items/timber_bundle.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "ruin_relic": {
+      "path": "items/ruin_relic.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "wolf_pelt": {
+      "path": "items/wolf_pelt.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "boar_hide": {
+      "path": "items/boar_hide.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "shadow_fang": {
+      "path": "items/shadow_fang.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "wraith_essence": {
+      "path": "items/wraith_essence.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "tent_kit": {
+      "path": "items/tent_kit.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "snare_trap": {
+      "path": "items/snare_trap.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "firewood": {
+      "path": "items/firewood.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "bedroll": {
+      "path": "items/bedroll.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "supply_crate": {
+      "path": "items/supply_crate.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "guild_badge": {
+      "path": "items/guild_badge.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "silver_locket": {
+      "path": "items/silver_locket.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "forged_tally": {
+      "path": "items/forged_tally.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "pawn_ticket": {
+      "path": "items/pawn_ticket.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    },
+    "coin_pouch": {
+      "path": "items/coin_pouch.png",
+      "size": [
+        32,
+        32
+      ],
+      "fallback": {
+        "color": "#d9a441",
+        "shape": "circle"
+      }
+    }
+  },
+  "vfx": {
+    "slash_arc_1": {
+      "path": "vfx/slash_arc_1.png",
+      "size": [
+        48,
+        48
+      ],
+      "fallback": {
+        "color": "#f4f0e0",
+        "shape": "circle"
+      }
+    },
+    "slash_arc_2": {
+      "path": "vfx/slash_arc_2.png",
+      "size": [
+        48,
+        48
+      ],
+      "fallback": {
+        "color": "#f4e8c8",
+        "shape": "circle"
+      }
+    },
+    "heavy_cleave": {
+      "path": "vfx/heavy_cleave.png",
+      "size": [
+        64,
+        64
+      ],
+      "fallback": {
+        "color": "#ffd580",
+        "shape": "circle"
+      }
+    },
+    "parry_spark": {
+      "path": "vfx/parry_spark.png",
+      "size": [
+        48,
+        48
+      ],
+      "fallback": {
+        "color": "#ffe87a",
+        "shape": "circle"
+      }
+    },
+    "hit_spark": {
+      "path": "vfx/hit_spark.png",
+      "size": [
+        48,
+        48
+      ],
+      "fallback": {
+        "color": "#f4b95a",
+        "shape": "circle"
+      }
+    },
+    "dodge_dust": {
+      "path": "vfx/dodge_dust.png",
+      "size": [
+        48,
+        48
+      ],
+      "fallback": {
+        "color": "#c9bfa8",
+        "shape": "circle"
+      }
+    },
+    "slash_arc": {
+      "alias_of": "slash_arc_1",
+      "fallback": {
+        "color": "#f4f0e0",
+        "shape": "circle"
+      }
+    },
+    "shield_flash": {
+      "alias_of": "parry_spark",
+      "fallback": {
+        "color": "#9ba4b0",
+        "shape": "circle"
+      }
+    },
+    "monster_hit": {
+      "alias_of": "hit_spark",
+      "fallback": {
+        "color": "#ffffff",
+        "shape": "circle"
+      }
+    }
+  }
+}

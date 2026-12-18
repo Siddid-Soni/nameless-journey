@@ -104,6 +104,7 @@ impl Default for ActivityState {
 }
 
 #[derive(Debug, Clone)]
+#[derive(Default)]
 pub struct BeliefView {
     pub tick: i64,
     pub entities: HashMap<String, EntityBelief>,
@@ -115,20 +116,6 @@ pub struct BeliefView {
     pub utterances: VecDeque<UtteranceRecord>,
 }
 
-impl Default for BeliefView {
-    fn default() -> Self {
-        Self {
-            tick: 0,
-            entities: HashMap::new(),
-            visible_now: HashSet::new(),
-            lkps: HashMap::new(),
-            suspicion: HashMap::new(),
-            crimes: VecDeque::new(),
-            attacked: None,
-            utterances: VecDeque::new(),
-        }
-    }
-}
 
 impl BeliefView {
     pub fn recent_crimes(&self, tick: i64, window: i64) -> Vec<&CrimeBelief> {
@@ -146,6 +133,8 @@ impl BeliefView {
 #[derive(Debug, Clone)]
 pub struct NpcAgent {
     pub npc_id: String,
+    /// Content trait `brawler`: settles grudges with fists instead of the watch.
+    pub brawler: bool,
     pub archetype: Archetype,
     pub persona: PersonaVector,
     pub home_pos: [f64; 2],
@@ -180,6 +169,10 @@ pub struct NpcAgent {
     pub recoiling_until: i64,
     pub interrupted_until: i64,
     pub refused_player: bool,
+    /// Structured episodic memory (commitment tags, hot dossier, cold archive).
+    pub episodic: crate::rpg::memory::EpisodicMemory,
+    /// Schedule-driven activity kind (S1 v3 one-hot); `None` = derive from activity id.
+    pub activity_kind: Option<crate::contract::ActivityKind>,
 }
 
 impl NpcAgent {
@@ -209,6 +202,7 @@ impl NpcAgent {
         let init_intent = IntentPacket::silent_hold(home_pos, 0);
         Self {
             npc_id: card.card_id.clone(),
+            brawler: card.has_trait("brawler"),
             archetype: arch,
             persona: card.persona.clone(),
             home_pos,
@@ -246,6 +240,8 @@ impl NpcAgent {
             recoiling_until: -1,
             interrupted_until: -1,
             refused_player: false,
+            episodic: crate::rpg::memory::EpisodicMemory::default(),
+            activity_kind: None,
         }
     }
 
@@ -268,10 +264,13 @@ impl NpcAgent {
         if self.memory_notes.back().is_some_and(|b| b == &s) {
             return;
         }
-        self.memory_notes.push_back(s);
+        self.memory_notes.push_back(s.clone());
         while self.memory_notes.len() > 8 {
             self.memory_notes.pop_front();
         }
+        let tick = self.beliefs.tick;
+        self.episodic
+            .record(tick, crate::rpg::memory::CommitmentTag::Plain, "player", s, 0.45);
     }
 
     pub fn record_utterance(&mut self, rec: UtteranceRecord) {
@@ -297,15 +296,14 @@ impl NpcAgent {
 
     pub fn publish_intent(&mut self, pkt: IntentPacket, tick: i64) {
         self.intent_issued_tick = tick;
-        if let Some(ref text) = pkt.say {
-            if pkt.mode == "speak" && !text.trim().is_empty() {
+        if let Some(ref text) = pkt.say
+            && pkt.mode == "speak" && !text.trim().is_empty() {
                 let words = text.split_whitespace().count() as i64;
                 let dur = (45 + words * 8).clamp(60, 210);
                 self.speaking = true;
                 self.speech_text = text.clone();
                 self.speech_until_tick = tick + dur;
             }
-        }
         self.current_intent = Some(pkt);
     }
 
@@ -344,11 +342,10 @@ impl NpcAgent {
         }
 
         // Expire stale broadcast (> 6 s)
-        if let Some(ref bc) = self.broadcast {
-            if tick - bc.tick > 180 {
+        if let Some(ref bc) = self.broadcast
+            && tick - bc.tick > 180 {
                 self.broadcast = None;
             }
-        }
 
         // Vision scan over all active bodies
         for bid in &world.body_order {
@@ -585,15 +582,14 @@ impl NpcAgent {
                 cmds.push("close_shop".into());
             }
         }
-        if world.has_item(&self.npc_id, "key:shed_gate") {
-            if let Some(door) = world.obstacles.get("shed_gate") {
+        if world.has_item(&self.npc_id, "key:shed_gate")
+            && let Some(door) = world.obstacles.get("shed_gate") {
                 if door.locked || !door.is_open {
                     cmds.push("unlock_door".into());
                 } else {
                     cmds.push("lock_door".into());
                 }
             }
-        }
         if near_player && (world.has_item(&self.npc_id, "reward:coin_pouch") || world.has_item(&self.npc_id, "reward:grain_chit")) {
             cmds.push("give_reward".into());
         }
@@ -618,7 +614,7 @@ impl NpcAgent {
             {
                 cmds.push("pull_alarm".into());
             }
-            if self.npc_id == "sw_c_brannoc" && near_player {
+            if self.brawler && near_player {
                 cmds.push("shove_or_brawl".into());
             }
         }

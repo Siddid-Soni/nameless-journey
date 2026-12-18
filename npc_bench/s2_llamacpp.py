@@ -317,8 +317,11 @@ class SaltmereLlamaRuntime:
         self.hf_tokenizer: Any = None
         tok_dir = Path(tokenizer_path) if tokenizer_path else discover_tokenizer_dir(self.model_path)
         if tok_dir is not None and tok_dir.is_dir():
-            from transformers import AutoTokenizer
-            self.hf_tokenizer = AutoTokenizer.from_pretrained(str(tok_dir))
+            try:
+                from transformers import AutoTokenizer
+                self.hf_tokenizer = AutoTokenizer.from_pretrained(str(tok_dir))
+            except ImportError:
+                self.hf_tokenizer = None
 
     def close(self) -> None:
         with self._lock:

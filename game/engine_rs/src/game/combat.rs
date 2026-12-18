@@ -17,16 +17,16 @@ pub const STAMINA_REGEN_DELAY_TICKS: i32 = 17;
 pub const SWIFT_TIDE_REGEN_MULT: f64 = 1.6;
 pub const SPRINT_DRAIN_PER_S: f64 = 13.0;
 
-pub const LIGHT_WINDUP_TICKS: i32 = 3;
-pub const LIGHT_RECOVERY_TICKS: i32 = 5;
-pub const COMBO_WINDOW_TICKS: i32 = 26;
-pub const COMBO_MULTS: [f64; 3] = [1.0, 1.15, 1.45];
+pub(crate) const LIGHT_WINDUP_TICKS: i32 = 3;
+pub(crate) const LIGHT_RECOVERY_TICKS: i32 = 5;
+pub(crate) const COMBO_WINDOW_TICKS: i32 = 26;
+pub(crate) const COMBO_MULTS: [f64; 3] = [1.0, 1.15, 1.45];
 pub const LIGHT_HALF_ANGLE: f64 = 62.0 * std::f64::consts::PI / 180.0;
 pub const DOCKER_GRIT_DMG_MULT: f64 = 1.25;
 
 pub const HEAVY_STAMINA: f64 = 24.0;
-pub const HEAVY_WINDUP_TICKS: i32 = 7;
-pub const HEAVY_RECOVERY_TICKS: i32 = 10;
+pub(crate) const HEAVY_WINDUP_TICKS: i32 = 7;
+pub(crate) const HEAVY_RECOVERY_TICKS: i32 = 10;
 pub const HEAVY_REACH_BONUS: f64 = 0.25;
 pub const HEAVY_HALF_ANGLE: f64 = 75.0 * std::f64::consts::PI / 180.0;
 pub const HEAVY_DMG_MULT: f64 = 1.75;
@@ -41,20 +41,18 @@ pub const DODGE_SPEED: f64 = 7.4;
 pub const DODGE_COOLDOWN_TICKS: i32 = 14;
 
 pub const BLOCK_RAISE_STAMINA: f64 = 8.0;
+/// Default block absorption when no shield fraction was installed.
 pub const BLOCK_ABSORB: f64 = 0.70;
-pub const PARRY_WINDOW_S: f64 = 0.20;
-pub const PARRY_STAMINA_REFUND: f64 = 15.0;
+pub(crate) const PARRY_WINDOW_S: f64 = 0.20;
+pub(crate) const PARRY_STAMINA_REFUND: f64 = 15.0;
 pub const PARRY_STAGGER_TICKS: i32 = 40;
 pub const STAGGERED_DMG_MULT: f64 = 1.5;
 
-pub const RESPAWN_POS: [f64; 2] = [4.8, 14.5];
 pub const RESPAWN_HP: f64 = 65.0;
-pub const RESPAWN_FINE: i64 = 5;
 
 const GUARD_MAX_HP: f64 = 110.0;
 const DOCKER_MAX_HP: f64 = 90.0;
 const CIVILIAN_MAX_HP: f64 = 70.0;
-const DOCKER_IDS: &[&str] = &["sw_c_brannoc", "sw_c_aldo", "sw_c_eamon"];
 
 const NPC_ATTACK_RANGE: f64 = 1.55;
 const NPC_STRIKE_RANGE: f64 = 1.75;
@@ -160,6 +158,12 @@ pub struct CombatSystem {
     pub npc_order: Vec<String>,
     pub events: Vec<Value>,
     pub hooks: Vec<CombatHook>,
+    /// Fraction of a blocked hit the raised shield stops (from the equipped shield).
+    pub block_absorb: f64,
+    /// Ticks until the next wilderness swing is allowed.
+    pub wilds_swing_cooldown: i32,
+    /// Survival-driven multiplier on stamina regeneration.
+    pub stamina_regen_mult: f64,
 }
 
 impl CombatSystem {
@@ -170,7 +174,7 @@ impl CombatSystem {
             let is_guard = card.arch() == Archetype::Guard;
             let max_hp = if is_guard {
                 GUARD_MAX_HP
-            } else if DOCKER_IDS.contains(&nid.as_str()) {
+            } else if card.has_trait("brawler") {
                 DOCKER_MAX_HP
             } else {
                 CIVILIAN_MAX_HP
@@ -178,7 +182,7 @@ impl CombatSystem {
             let bravery = card.persona.bravery as f64;
             let damage = if is_guard {
                 18.0 + if card.rank >= 2 { 2.0 } else { 0.0 }
-            } else if DOCKER_IDS.contains(&nid.as_str()) {
+            } else if card.has_trait("brawler") {
                 16.0 + if bravery >= FANATIC_THRESHOLD { 1.0 } else { 0.0 }
             } else {
                 14.0
@@ -236,6 +240,22 @@ impl CombatSystem {
             npc_order: order.to_vec(),
             events: Vec::new(),
             hooks: Vec::new(),
+            block_absorb: BLOCK_ABSORB,
+            wilds_swing_cooldown: 0,
+            stamina_regen_mult: 1.0,
+        }
+    }
+
+    /// Swap in another zone's residents, keeping the player's meters, buffs and stance.
+    pub fn set_npcs(&mut self, world: &mut World, cards: &HashMap<String, CharacterCard>, order: &[String]) {
+        let fresh = Self::new(world, cards, order);
+        self.npcs = fresh.npcs;
+        self.npc_order = fresh.npc_order;
+        self.hostile_npcs.clear();
+        self.events.clear();
+        self.hooks.clear();
+        if let Some(pb) = world.bodies.get_mut("player") {
+            pb.hp = self.hp;
         }
     }
 
@@ -256,6 +276,8 @@ impl CombatSystem {
         self.ticks_since_spend = 1_000_000;
         self.buffs.clear();
         self.downed = false;
+        self.wilds_swing_cooldown = 0;
+        self.stamina_regen_mult = 1.0;
     }
 
     pub fn respawn(&mut self, world: &mut World) {
@@ -305,14 +327,13 @@ impl CombatSystem {
 
     pub fn calm(&mut self, nid: &str) {
         self.hostile_npcs.remove(nid);
-        if let Some(st) = self.npcs.get_mut(nid) {
-            if matches!(st.state.as_str(), "windup" | "recover") {
+        if let Some(st) = self.npcs.get_mut(nid)
+            && matches!(st.state.as_str(), "windup" | "recover") {
                 st.state = "idle".into();
                 st.state_ticks = 0;
                 st.state_left = 0;
                 st.anchor = None;
             }
-        }
     }
 
     pub fn combat_state_label(&self) -> &'static str {
@@ -338,17 +359,25 @@ impl CombatSystem {
         self.ticks_since_spend = 0;
     }
 
+    /// Spend stamina if enough is left (wilderness sword swings / shield blocks).
+    pub fn try_spend(&mut self, amount: f64) -> bool {
+        if self.downed || self.stamina < amount {
+            return false;
+        }
+        self.spend(amount);
+        true
+    }
+
     fn set_npc_state(&mut self, nid: &str, state: &str, left: i32, world: &World) {
         if let Some(st) = self.npcs.get_mut(nid) {
             st.state = state.into();
             st.state_ticks = 0;
             st.state_left = left;
             if st.is_rooted() {
-                if st.anchor.is_none() {
-                    if let Some(b) = world.bodies.get(nid) {
+                if st.anchor.is_none()
+                    && let Some(b) = world.bodies.get(nid) {
                         st.anchor = Some([b.x, b.y]);
                     }
-                }
             } else {
                 st.anchor = None;
             }
@@ -536,23 +565,21 @@ impl CombatSystem {
 
     pub fn pre_physics(&self, world: &mut World) {
         for (nid, st) in &self.npcs {
-            if st.is_rooted() {
-                if let Some(b) = world.bodies.get_mut(nid) {
+            if st.is_rooted()
+                && let Some(b) = world.bodies.get_mut(nid) {
                     b.vx = 0.0;
                     b.vy = 0.0;
                     b.cmd_vx = 0.0;
                     b.cmd_vy = 0.0;
                 }
-            }
         }
-        if self.dodge_ticks_left > 0 || self.downed {
-            if let Some(pb) = world.bodies.get_mut("player") {
+        if (self.dodge_ticks_left > 0 || self.downed)
+            && let Some(pb) = world.bodies.get_mut("player") {
                 pb.vx = 0.0;
                 pb.vy = 0.0;
                 pb.cmd_vx = 0.0;
                 pb.cmd_vy = 0.0;
             }
-        }
     }
 
     pub fn tick(
@@ -564,6 +591,9 @@ impl CombatSystem {
         server_moves_player: bool,
     ) {
         let t = world.tick;
+        if self.wilds_swing_cooldown > 0 {
+            self.wilds_swing_cooldown -= 1;
+        }
         // Buff decay
         self.buffs.retain(|_, v| {
             *v -= 1;
@@ -609,7 +639,7 @@ impl CombatSystem {
         if sprinting && !self.downed && self.stamina > 0.0 {
             self.spend(SPRINT_DRAIN_PER_S / (TICK_HZ as f64));
         } else if !self.blocking && !self.downed && self.ticks_since_spend >= STAMINA_REGEN_DELAY_TICKS {
-            let rate = STAMINA_REGEN_PER_S * if self.has_buff("swift_tide") { SWIFT_TIDE_REGEN_MULT } else { 1.0 };
+            let rate = STAMINA_REGEN_PER_S * self.stamina_regen_mult * if self.has_buff("second_wind") { SWIFT_TIDE_REGEN_MULT } else { 1.0 };
             self.stamina = (self.stamina + rate / (TICK_HZ as f64)).min(self.max_stamina);
         }
         self.ticks_since_spend += 1;
@@ -668,10 +698,16 @@ impl CombatSystem {
             let dx = b.x - pb_pos[0];
             let dy = b.y - pb_pos[1];
             let d = dx.hypot(dy);
-            if d > reach {
+            if d > reach + b.radius {
                 continue;
             }
-            if d > 1e-6 && wrap_angle(dy.atan2(dx) - pb_facing).abs() > half {
+            if d > 0.3 {
+                let ang_slack = (b.radius / d).min(1.0).asin() * 0.5;
+                if wrap_angle(dy.atan2(dx) - pb_facing).abs() > half + ang_slack {
+                    continue;
+                }
+            }
+            if !world.has_los(pb_pos, [b.x, b.y]) {
                 continue;
             }
             let (ux, uy) = if d > 1e-6 { (dx / d, dy / d) } else { (pb_facing.cos(), pb_facing.sin()) };
@@ -679,7 +715,7 @@ impl CombatSystem {
         }
         cands.sort_by(|a, b| a.0.total_cmp(&b.0));
         let targets: Vec<_> = if heavy { cands } else { cands.into_iter().take(1).collect() };
-        let grit = if self.has_buff("docker_grit") { DOCKER_GRIT_DMG_MULT } else { 1.0 };
+        let grit = if self.has_buff("ale_courage") { DOCKER_GRIT_DMG_MULT } else { 1.0 };
         let mut hit_any = false;
 
         for (_d, nid, ux, uy) in targets {
@@ -782,11 +818,10 @@ impl CombatSystem {
         let b = world.bodies.get_mut(nid).unwrap();
         b.x = nx;
         b.y = ny;
-        if let Some(st) = self.npcs.get_mut(nid) {
-            if st.anchor.is_some() {
+        if let Some(st) = self.npcs.get_mut(nid)
+            && st.anchor.is_some() {
                 st.anchor = Some([nx, ny]);
             }
-        }
     }
 
     fn surrender_npc(&mut self, nid: &str, world: &mut World) {
@@ -895,8 +930,8 @@ impl CombatSystem {
                 };
                 if rem % 10 == 0 && dist > 1e-6 {
                     let away = [
-                        (b_pos[0] - dx / dist * 6.0).clamp(0.5, 19.5),
-                        (b_pos[1] - dy / dist * 6.0).clamp(2.4, 19.5),
+                        (b_pos[0] - dx / dist * 6.0).clamp(0.5, (world.width - 0.5).max(0.5)),
+                        (b_pos[1] - dy / dist * 6.0).clamp(0.5, (world.height - 0.5).max(0.5)),
                     ];
                     if let Some(ag) = agents.get_mut(&nid) {
                         ag.publish_intent(
@@ -980,8 +1015,7 @@ impl CombatSystem {
                 && dist <= NPC_PURSUE_MAX
                 && self.npcs[&nid].pursuit_block_ticks <= 0
                 && (t + crc32_str(&nid) as i64) % NPC_PURSUIT_REFRESH_TICKS == 0
-            {
-                if let Some(ag) = agents.get_mut(&nid) {
+                && let Some(ag) = agents.get_mut(&nid) {
                     let vis = ag.beliefs.visible_now.contains("player");
                     let tgt = if vis {
                         Some(pb_pos)
@@ -989,7 +1023,10 @@ impl CombatSystem {
                         ag.beliefs.lkps.get("player").map(|l| l.last_known_pos)
                     };
                     if let Some(tp) = tgt {
-                        let clamped = [tp[0].clamp(0.5, 19.5), tp[1].clamp(2.4, 19.5)];
+                        let clamped = [
+                            tp[0].clamp(0.5, (world.width - 0.5).max(0.5)),
+                            tp[1].clamp(0.5, (world.height - 0.5).max(0.5)),
+                        ];
                         ag.publish_intent(
                             IntentPacket {
                                 mode: "silent".into(),
@@ -1006,7 +1043,6 @@ impl CombatSystem {
                         );
                     }
                 }
-            }
         }
     }
 
@@ -1050,7 +1086,7 @@ impl CombatSystem {
         let npc_dmg = self.npcs[nid].damage;
         let (ux, uy) = if dist > 1e-6 { (dx / dist, dy / dist) } else { (1.0, 0.0) };
         if self.blocking {
-            let absorbed = npc_dmg * BLOCK_ABSORB;
+            let absorbed = npc_dmg * self.block_absorb;
             let (dmg, label) = if self.stamina >= absorbed {
                 self.spend(absorbed);
                 (((npc_dmg * NPC_BLOCK_CHIP) * 100.0).round() / 100.0, "BLOCKED")
@@ -1099,14 +1135,13 @@ impl CombatSystem {
         self.iframe_ticks_left = 0;
         let hostiles: Vec<String> = self.hostile_npcs.drain().collect();
         for nid in hostiles {
-            if let Some(st) = self.npcs.get_mut(&nid) {
-                if matches!(st.state.as_str(), "windup" | "recover") {
+            if let Some(st) = self.npcs.get_mut(&nid)
+                && matches!(st.state.as_str(), "windup" | "recover") {
                     st.state = "idle".into();
                     st.state_ticks = 0;
                     st.state_left = 0;
                     st.anchor = None;
                 }
-            }
         }
         let pb = &world.bodies["player"];
         self.events.push(json!({
@@ -1129,8 +1164,8 @@ impl CombatSystem {
             .iter()
             .map(|(k, &v)| {
                 let label = match k.as_str() {
-                    "swift_tide" => "Swift Tide",
-                    "docker_grit" => "Docker Grit",
+                    "second_wind" => "Second Wind",
+                    "ale_courage" => "Ale Courage",
                     other => other,
                 };
                 let secs = ((v as f64) / (TICK_HZ as f64) * 10.0).round() / 10.0;

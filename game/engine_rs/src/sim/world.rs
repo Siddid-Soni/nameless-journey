@@ -1,4 +1,4 @@
-//! 2D Harbor World physics, static/dynamic obstacles, doors, stalls, alarms, vision & hearing.
+//! 2D zone world physics, static/dynamic obstacles, doors, stalls, alarms, vision & hearing.
 
 use crate::sim::types::{ActivitySpot, Archetype, DT, clamp_f64, wrap_angle};
 use std::collections::{HashMap, HashSet};

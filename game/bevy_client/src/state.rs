@@ -8,6 +8,7 @@ use crate::protocol::*;
 use crate::sfx::{Sfx, SfxQueue};
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
+use bevy::input::mouse::MouseWheel;
 use bevy::prelude::*;
 use std::collections::{HashMap, VecDeque};
 
@@ -18,6 +19,8 @@ pub const FLOAT_LIFE_S: f64 = 0.85;
 pub const MAX_FLOATERS: usize = 16;
 /// Story-branch banner lifetime.
 pub const BANNER_LIFE_S: f64 = 5.5;
+/// Zone-entry banner lifetime.
+pub const ZONE_BANNER_LIFE_S: f64 = 4.0;
 /// Pickup / interact reach (m).
 pub const PICKUP_RANGE_M: f32 = 1.8;
 pub const INTERACT_RANGE_M: f32 = 1.6;
@@ -25,21 +28,21 @@ pub const INTERACT_RANGE_M: f32 = 1.6;
 pub const ATTACK_AIM_RANGE_M: f32 = 2.6;
 pub const LIGHT_ATTACK_GAP_S: f64 = 0.26;
 pub const HEAVY_ATTACK_GAP_S: f64 = 0.55;
-pub const LIGHT_STAMINA_COST: f32 = 6.0;
-pub const HEAVY_STAMINA_COST: f32 = 16.0;
+/// Light-swing stamina when the equipped weapon has no `stamina_cost`; heavy costs 1.6x.
+pub const DEFAULT_WEAPON_STAMINA_COST: f32 = 12.0;
+pub const HEAVY_STAMINA_MULT: f32 = 1.6;
 /// Window in which a light-attack press continues the 3-hit combo.
 pub const COMBO_WINDOW_S: f64 = 0.9;
 /// Server echoes of Kael's own swing / roll within this window are already presented locally.
 pub const LOCAL_ECHO_S: f64 = 0.45;
 /// Ambient NPC-to-NPC chatter within this range of Kael is logged as `[Overheard]`.
-pub const OVERHEAR_RANGE_M: f32 = 8.5;
 /// World events starting / resolving within this range get the atmospheric ticker callout.
 pub const EVENT_NOTICE_RANGE_M: f32 = 16.0;
 pub const EVENT_BANNER_LIFE_S: f64 = 6.0;
 /// Wanted / witness HUD flash after a heat transition.
 pub const HEAT_FLASH_S: f64 = 1.6;
-/// A freshly-lit lantern flares brighter for this long.
-pub const LANTERN_FLARE_S: f64 = 2.2;
+/// Quickbar slots selectable with `1`-`6` and the mouse wheel.
+pub const QUICKBAR_SLOTS: usize = 6;
 
 // ---------------------------------------------------------------------------------------------
 // Resources
@@ -190,6 +193,7 @@ impl Session {
                             used: m.used,
                             available: true,
                             prompt: String::new(),
+                            prop: m.prop.clone(),
                         },
                         if m.radius > 0.05 { m.radius } else { INTERACT_RANGE_M },
                     )
@@ -234,8 +238,6 @@ pub enum LineKind {
     Npc,
     Interrupt,
     System,
-    /// Ambient NPC-to-NPC chatter Kael overheard (softer tint, `[Overheard]` prefix).
-    Overheard,
 }
 
 #[derive(Debug, Clone)]
@@ -312,9 +314,15 @@ pub struct UiState {
     pub journal_open: bool,
     pub inspector_open: bool,
     pub muted: bool,
-    /// Last `block` state sent to the engine (L / right mouse held, or a parry-button tap).
+    /// Whether the in-game help / controls overlay is open.
+    pub help_open: bool,
+    /// Whether the client-side social-verb menu is open (`C`).
+    pub social_open: bool,
+    /// Currently selected quickbar slot (`0..QUICKBAR_SLOTS`), cycled with the mouse wheel or `1`-`6`.
+    pub quickbar_selected: usize,
+    /// Last `block` state sent to the engine (Ctrl / right mouse held, or a guard-button tap).
     pub blocking_sent: bool,
-    /// A clicked `L Parry` button holds the guard until this time (s).
+    /// A clicked guard button holds the block until this time (s).
     pub parry_tap_until: f64,
     /// Last `typing` state sent to the engine so engaged NPCs wait patiently while Kael types.
     pub typing_sent: bool,
@@ -366,6 +374,8 @@ pub struct CombatClient {
     pub last_attack_s: f64,
     pub last_light_s: f64,
     pub combo: i32,
+    /// World-space (m) cursor position of the last left click; consumed by the next attack.
+    pub aim_world: Option<Vec2>,
 }
 
 #[derive(Debug, Clone)]
@@ -488,7 +498,7 @@ impl Fx {
     }
 }
 
-/// Atmospheric ticker shown when a harbor encounter starts / resolves near Kael.
+/// Atmospheric ticker shown when a world encounter starts / resolves near Kael.
 #[derive(Debug, Clone)]
 pub struct WorldEventBanner {
     pub event_id: String,
@@ -522,9 +532,9 @@ impl HeatFx {
     }
 }
 
-/// Living-harbor presentation state: event ticker, heat flash, speech tones, curfew hail, lanterns.
+/// Living-world presentation state: event ticker, heat flash, speech tones, curfew hail, lanterns.
 #[derive(Resource, Default)]
-pub struct HarborFx {
+pub struct WorldFx {
     pub event_banner: Option<WorldEventBanner>,
     pub heat: HeatFx,
     /// npc_id -> (ambient, tone) of that NPC's most recent line (styles bubbles + chat).
@@ -535,7 +545,7 @@ pub struct HarborFx {
     pub lantern_lit_s: HashMap<String, f64>,
 }
 
-impl HarborFx {
+impl WorldFx {
     pub fn tone_of(&self, npc_id: &str) -> (bool, &str) {
         self.speech_tones
             .get(npc_id)
@@ -553,7 +563,7 @@ impl HarborFx {
 pub enum FineAction {
     /// Yield / pay the fine or bounty to the nearest Watchman.
     Surrender,
-    /// Pay Harl's made-up "curfew fee" for the shakedown victim (target id, if known).
+    /// Pay a live shakedown's made-up "fee" for the victim (target id, if known).
     PayShakedown(Option<String>),
 }
 
@@ -574,7 +584,6 @@ pub fn fine_action(frame: Option<&WorldStateFrame>, curfew_hail: bool, target: O
     let who = target
         .filter(|t| ev.participants.iter().any(|p| p == t))
         .map(str::to_string)
-        .or_else(|| ev.participants.iter().find(|p| p.contains("harl")).cloned())
         .or_else(|| ev.participants.first().cloned());
     FineAction::PayShakedown(who)
 }
@@ -584,20 +593,35 @@ pub fn fine_action(frame: Option<&WorldStateFrame>, curfew_hail: bool, target: O
 pub enum SpeechRoute {
     /// Addressed to Kael: chat log + blip.
     Direct,
-    /// Ambient chatter within earshot: soft `[Overheard]` chat line.
-    Overheard,
-    /// Distant ambient chatter: world bubble only (keeps Kael's chat clean).
+    /// Ambient chatter / zero-LLM barks: floating pixel bubble over the sprite only. Ambient
+    /// lines never enter Kael's dialogue box (no `[Overheard]` spam), whatever the distance.
     BubbleOnly,
 }
 
-pub fn route_speech(sp: &Speech, player_pos: Option<Vec2>) -> SpeechRoute {
-    if !sp.ambient {
-        return SpeechRoute::Direct;
+pub fn route_speech(sp: &Speech, _player_pos: Option<Vec2>) -> SpeechRoute {
+    if sp.ambient || sp.bark {
+        SpeechRoute::BubbleOnly
+    } else {
+        SpeechRoute::Direct
     }
-    match player_pos {
-        Some(p) if Vec2::new(sp.pos[0], sp.pos[1]).distance(p) <= OVERHEAR_RANGE_M => SpeechRoute::Overheard,
-        _ => SpeechRoute::BubbleOnly,
-    }
+}
+
+/// Zone-entry banner shown briefly after a `zone_change` message.
+#[derive(Debug, Clone)]
+pub struct ZoneBanner {
+    pub title: String,
+    pub subtitle: String,
+    pub born_s: f64,
+}
+
+/// Client-side RPG presentation state (modal, NPC status icons, last action result).
+#[derive(Resource, Default)]
+pub struct RpgClient {
+    pub modal: Option<crate::protocol::RpgModalState>,
+    pub last_action: Option<(String, f64)>,
+    pub zone: String,
+    pub zone_banner: Option<ZoneBanner>,
+    pub version: u64,
 }
 
 #[derive(Resource, Default)]
@@ -621,17 +645,21 @@ pub enum UiAction {
     Buy(usize),
     CloseTrade,
     FocusInput,
-    /// `J` light attack (3-hit combo).
+    /// Left mouse: sword swing (3-hit combo).
     Attack,
-    /// `K` heavy guard-break cleave.
+    /// `Q` / middle mouse: heavy guard-break cleave.
     Heavy,
-    /// Action-bar parry tap (holds the guard briefly).
+    /// Action-bar tap: holds the shield guard briefly (Ctrl / RMB blocks while held).
     Parry,
-    /// `Space` dodge roll.
+    /// `Space`: dodge roll.
     Dodge,
-    /// Keys `5..8`.
+    /// `1`-`6` / mouse wheel / quickbar click: select a quickbar slot.
+    SelectQuickbar(usize),
+    /// Quickbar click: select and use slot `i`.
     UseQuickbar(usize),
-    /// `F`: first consumable on the quickbar.
+    /// `F`: use the selected quickbar item.
+    UseSelectedQuickbar,
+    /// `R`: quick heal (first consumable).
     QuickHeal,
     /// Bag drawer `[Use]` / `[Equip]` for `player.items[i]`.
     UseItem(usize),
@@ -641,20 +669,166 @@ pub enum UiAction {
     Respawn,
     /// Ending modal: keep exploring.
     DismissEnding,
-    /// `G` greet the focused NPC.
+    /// Social menu: greet the focused NPC.
     Greet,
-    /// `V` antagonize (escalates over 3 rungs).
+    /// Social menu: antagonize (escalates over 3 rungs).
     Antagonize,
-    /// `C` defuse / calm things down.
+    /// Social menu: defuse / calm things down.
     Defuse,
-    /// `Q` inquire / ask for a rumor.
+    /// Social menu: inquire / ask for a rumor.
     Inquire,
-    /// `X` surrender / pay fine (or pay a live shakedown's fee when Kael owes nothing).
+    /// Social menu: surrender / pay fine (or pay a live shakedown's fee when Kael owes nothing).
     Surrender,
+    /// `C` open the social-verb menu.
+    SocialMenu,
+    /// `G` open the Adventurer's Guild desk / contract board (inside the guild hall).
+    Guild,
+    /// `T` toggle the contract tracker panel.
+    GuildTracker,
+    /// `F1` toggle the in-game help / controls overlay.
+    Help,
+    /// `B` steal (stall goods in reach, else pickpocket the person in front of you).
+    Steal,
+    /// `Z` sleep (inn room / owned cottage / tent / rough in the wilds).
+    Sleep,
+    /// `V` daily-life menu (eat, drink, cook, rent a room, buy the cottage, change clothes).
+    SurvivalMenu,
+    /// `X` camp menu (wilderness only: tent, campfire, snare, cook).
+    CampMenu,
+    /// `` ` `` tavern games (dice, cards, drinking contest, arm wrestling).
+    TavernMenu,
+    /// Social menu: confront the person in front of you (theft, secrets, cheating).
+    Confront,
+    /// Social menu: search the spot you stand on for hidden clues.
+    Search,
+    /// `Esc` close any open modal / panel / chat overlay.
+    CloseOverlays,
+    /// Choose option `i` of the current RPG modal (keys `1..9` while it is open).
+    RpgOption(usize),
+    /// Close / dismiss the current RPG modal.
+    CloseModal,
+    /// Sell black-market row `i` to the fence.
+    Sell(usize),
+    /// `M` open the nearest merchant's shop.
+    Trade,
 }
 
 #[derive(Message, Debug, Clone, Copy)]
 pub struct UiActionMsg(pub UiAction);
+
+/// Social-verb menu entries (`C`): label + action dispatched on pick.
+pub const SOCIAL_OPTIONS: &[(&str, UiAction)] = &[
+    ("Greet", UiAction::Greet),
+    ("Inquire", UiAction::Inquire),
+    ("Defuse", UiAction::Defuse),
+    ("Antagonize", UiAction::Antagonize),
+    ("Stare", UiAction::Stare),
+    ("Shove", UiAction::Shove),
+    ("Draw blade", UiAction::Weapon),
+    ("Bribe (5s)", UiAction::Bribe),
+    ("Confront", UiAction::Confront),
+    ("Surrender / pay fine", UiAction::Surrender),
+    ("Search", UiAction::Search),
+];
+
+/// Social-menu option `i` (0-based).
+pub fn social_option(i: usize) -> Option<UiAction> {
+    SOCIAL_OPTIONS.get(i).map(|(_, action)| *action)
+}
+
+/// Digit `1`-`9` in the social menu -> that option's action.
+pub fn social_option_for_digit(code: KeyCode) -> Option<UiAction> {
+    let i = match code {
+        KeyCode::Digit1 => 0,
+        KeyCode::Digit2 => 1,
+        KeyCode::Digit3 => 2,
+        KeyCode::Digit4 => 3,
+        KeyCode::Digit5 => 4,
+        KeyCode::Digit6 => 5,
+        KeyCode::Digit7 => 6,
+        KeyCode::Digit8 => 7,
+        KeyCode::Digit9 => 8,
+        _ => return None,
+    };
+    social_option(i)
+}
+
+/// Digit `1`-`9` while an engine RPG modal is open -> 0-based option index.
+pub fn modal_option_for_digit(code: KeyCode) -> Option<usize> {
+    match code {
+        KeyCode::Digit1 => Some(0),
+        KeyCode::Digit2 => Some(1),
+        KeyCode::Digit3 => Some(2),
+        KeyCode::Digit4 => Some(3),
+        KeyCode::Digit5 => Some(4),
+        KeyCode::Digit6 => Some(5),
+        KeyCode::Digit7 => Some(6),
+        KeyCode::Digit8 => Some(7),
+        KeyCode::Digit9 => Some(8),
+        _ => None,
+    }
+}
+
+/// True for the gameplay actions offered by the client-side social menu.
+pub fn is_social_option_action(action: UiAction) -> bool {
+    matches!(
+        action,
+        UiAction::Greet
+            | UiAction::Inquire
+            | UiAction::Defuse
+            | UiAction::Antagonize
+            | UiAction::Stare
+            | UiAction::Shove
+            | UiAction::Weapon
+            | UiAction::Bribe
+            | UiAction::Confront
+            | UiAction::Surrender
+            | UiAction::Search
+    )
+}
+
+/// Gameplay key bindings (normal context: not typing, no engine modal/social menu).
+pub const NORMAL_BINDINGS: &[(KeyCode, UiAction)] = &[
+    (KeyCode::KeyE, UiAction::Talk),
+    (KeyCode::Enter, UiAction::FocusInput),
+    (KeyCode::KeyQ, UiAction::Heavy),
+    (KeyCode::KeyR, UiAction::QuickHeal),
+    (KeyCode::KeyF, UiAction::UseSelectedQuickbar),
+    (KeyCode::Digit1, UiAction::SelectQuickbar(0)),
+    (KeyCode::Digit2, UiAction::SelectQuickbar(1)),
+    (KeyCode::Digit3, UiAction::SelectQuickbar(2)),
+    (KeyCode::Digit4, UiAction::SelectQuickbar(3)),
+    (KeyCode::Digit5, UiAction::SelectQuickbar(4)),
+    (KeyCode::Digit6, UiAction::SelectQuickbar(5)),
+    (KeyCode::Space, UiAction::Dodge),
+    (KeyCode::KeyC, UiAction::SocialMenu),
+    (KeyCode::KeyG, UiAction::Guild),
+    (KeyCode::KeyT, UiAction::GuildTracker),
+    (KeyCode::Tab, UiAction::Journal),
+    (KeyCode::KeyX, UiAction::CampMenu),
+    (KeyCode::KeyZ, UiAction::Sleep),
+    (KeyCode::KeyV, UiAction::SurvivalMenu),
+    (KeyCode::Backquote, UiAction::TavernMenu),
+    (KeyCode::KeyB, UiAction::Steal),
+    (KeyCode::KeyM, UiAction::Trade),
+    (KeyCode::Escape, UiAction::CloseOverlays),
+    (KeyCode::F1, UiAction::Help),
+    (KeyCode::F2, UiAction::Inspector),
+    (KeyCode::F3, UiAction::Mute),
+    (KeyCode::F4, UiAction::Beat),
+    (KeyCode::F5, UiAction::Reset),
+];
+
+/// Left-click swings only when gameplay is active and the cursor is not over UI.
+pub fn lmb_swings(ui: &UiState, downed: bool, ending_open: bool, over_ui: bool) -> bool {
+    ui.started && !ui.typing && !downed && !ending_open && !over_ui
+}
+
+/// Step the selected quickbar slot by `dir` (+1 next, -1 previous), wrapping around.
+pub fn cycle_quickbar(selected: usize, dir: i32) -> usize {
+    let n = QUICKBAR_SLOTS as i32;
+    (((selected as i32 + dir) % n + n) % n) as usize
+}
 
 // ---------------------------------------------------------------------------------------------
 // Plugin
@@ -673,6 +847,7 @@ pub enum CoreSet {
 impl Plugin for StatePlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<Session>()
+            .init_resource::<RpgClient>()
             .init_resource::<ChatLog>()
             .init_resource::<Toasts>()
             .init_resource::<TradeState>()
@@ -681,7 +856,7 @@ impl Plugin for StatePlugin {
             .init_resource::<PerfStats>()
             .init_resource::<StoryUi>()
             .init_resource::<CombatClient>()
-            .init_resource::<HarborFx>()
+            .init_resource::<WorldFx>()
             .init_resource::<SnapshotBuffer>()
             .init_resource::<NpcVisualFilter>()
             .init_resource::<PlayerPredictor>()
@@ -700,7 +875,14 @@ impl Plugin for StatePlugin {
             .add_systems(Update, apply_net_events.in_set(CoreSet::Net))
             .add_systems(
                 Update,
-                (keyboard_input, handle_actions, combat_hold_input, sync_typing_and_focus, predict_player)
+                (
+                    keyboard_input,
+                    mouse_gameplay_input,
+                    handle_actions,
+                    combat_hold_input,
+                    sync_typing_and_focus,
+                    predict_player,
+                )
                     .chain()
                     .in_set(CoreSet::Input),
             )
@@ -752,7 +934,8 @@ pub fn apply_net_events(
     mut fx: ResMut<Fx>,
     mut sfx: ResMut<SfxQueue>,
     mut story_ui: ResMut<StoryUi>,
-    mut harbor: ResMut<HarborFx>,
+    mut harbor: ResMut<WorldFx>,
+    mut rpg: ResMut<RpgClient>,
 ) {
     let now_s = time.elapsed_secs_f64();
     // Bounded per frame so a burst can never stall rendering.
@@ -762,7 +945,7 @@ pub fn apply_net_events(
             NetEvent::Connected => {
                 net.connected = true;
                 net.last_error.clear();
-                toasts.push("info", "Neural engine ready - Saltmere harbor is live.", now_s);
+                toasts.push("info", "Neural engine ready - The Nameless Journey is live.", now_s);
             }
             NetEvent::Disconnected(e) => {
                 if net.connected {
@@ -773,11 +956,11 @@ pub fn apply_net_events(
             }
             NetEvent::Msg { msg, recv_ms } => match msg {
                 ServerMsg::WorldMeta(meta) => {
-                    if session.layout.is_some() {
+                    if let Some(text) = world_meta_log_line(&meta.reason, &meta.layout.title) {
                         chat.push(ChatLine {
                             kind: LineKind::System,
                             who: String::new(),
-                            text: "-- Saltmere Wharf resets to the dusk tide --".into(),
+                            text,
                             npc_id: None,
                             streaming: false,
                         });
@@ -798,9 +981,15 @@ pub fn apply_net_events(
                     story_ui.branch_seen = false;
                     fx.floaters.clear();
                     fx.hit_flash.clear();
-                    *harbor = HarborFx::default();
+                    *harbor = WorldFx::default();
+                    rpg.zone_banner = None;
                 }
                 ServerMsg::State(frame) => {
+                    if rpg.modal != frame.rpg.modal {
+                        rpg.modal = frame.rpg.modal.clone();
+                        rpg.version += 1;
+                    }
+                    rpg.zone = frame.rpg.zone.clone();
                     let flushed = buffer.push(&frame, recv_ms);
                     let server_pos = Vec2::new(frame.player.x, frame.player.y);
                     let server_seq = frame.player.seq.unwrap_or(0);
@@ -859,23 +1048,17 @@ pub fn apply_net_events(
                     chat.version += 1;
                     sfx.play(Sfx::Blip);
                 }
-                ServerMsg::Speech(sp) if sp.ambient => {
+                ServerMsg::Speech(sp) if route_speech(&sp, None) == SpeechRoute::BubbleOnly => {
+                    // Bubble only (rendered from the NPC's frame speech text); never the chat log.
                     harbor.speech_tones.insert(sp.npc_id.clone(), (true, sp.tone.clone()));
-                    let me = player_pos(&predictor, &session);
-                    if route_speech(&sp, me) == SpeechRoute::Overheard {
-                        chat.push(ChatLine {
-                            kind: LineKind::Overheard,
-                            who: sp.name.clone(),
-                            text: sp.text.clone(),
-                            npc_id: Some(sp.npc_id.clone()),
-                            streaming: false,
-                        });
-                        if sp.loud || matches!(sp.tone.as_str(), "shout" | "heated") {
-                            fx.shake(1.5, 110.0, now_s);
-                        }
+                    if sp.loud || sp.tone == "shout" {
+                        fx.shake(1.5, 110.0, now_s);
                     }
                 }
-                ServerMsg::Speech(sp) => {
+                ServerMsg::Speech(mut sp) => {
+                    // Never render stage directions / asterisk narration in the dialogue box.
+                    let Some(clean) = crate::protocol::strip_stage_directions(&sp.text) else { continue };
+                    sp.text = clean;
                     harbor.speech_tones.insert(sp.npc_id.clone(), (false, sp.tone.clone()));
                     if let Some(line) = chat.streaming_line_mut(&sp.npc_id) {
                         line.text = sp.text.clone();
@@ -1019,6 +1202,39 @@ pub fn apply_net_events(
                     let at = session.npc(&v.target_npc_id).map(|n| Vec2::new(n.pos[0], n.pos[1])).unwrap_or_default();
                     on_social_verb(&v, at, &mut fx, &mut sfx, now_s);
                 }
+                ServerMsg::NpcIcon(ic) => {
+                    // S1 whisper_icon / emote_social and stripped narration: a subtle glyph over the sprite.
+                    let at = session.npc(&ic.npc_id).map(|n| Vec2::new(n.pos[0], n.pos[1])).unwrap_or_default();
+                    let (glyph, col) = npc_icon_glyph(&ic.icon);
+                    fx.float_text(glyph, col, Some(&ic.npc_id), at, false, now_s);
+                }
+                ServerMsg::RpgModal(m) => {
+                    rpg.modal = m.modal;
+                    rpg.version += 1;
+                    if rpg.modal.is_some() {
+                        sfx.play(Sfx::Blip);
+                    }
+                }
+                ServerMsg::ActionResult(a) => {
+                    let name = session.npc(&a.npc_id).map(|n| n.name.clone()).unwrap_or_else(|| a.npc_id.clone());
+                    chat.push(ChatLine {
+                        kind: LineKind::System,
+                        who: String::new(),
+                        text: format!("-> {name}: {}", pretty_id(&a.cmd)),
+                        npc_id: Some(a.npc_id.clone()),
+                        streaming: false,
+                    });
+                    rpg.last_action = Some((format!("{name}: {}", pretty_id(&a.cmd)), now_s));
+                }
+                ServerMsg::ZoneChange(z) => {
+                    rpg.zone = z.zone.clone();
+                    predictor.initialized = false;
+                    buffer.clear();
+                    let title = if z.banner.trim().is_empty() { z.name.to_uppercase() } else { z.banner.to_uppercase() };
+                    let subtitle = if z.name.trim().is_empty() { String::new() } else { z.name.clone() };
+                    rpg.zone_banner = Some(ZoneBanner { title, subtitle, born_s: now_s });
+                    rpg.version += 1;
+                }
                 ServerMsg::Unknown => {}
             },
         }
@@ -1033,6 +1249,15 @@ pub fn pretty_id(s: &str) -> String {
     match c.next() {
         Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
         None => String::new(),
+    }
+}
+
+/// ASCII glyph + tint for an NPC status icon (fonts are ASCII-safe).
+pub fn npc_icon_glyph(icon: &str) -> (&'static str, Color) {
+    match icon {
+        "whisper" => ("( ... )", FLOAT_MUTED),
+        "suspicious" => ("?!", FLOAT_AMBER),
+        _ => ("~ * ~", FLOAT_TEAL),
     }
 }
 
@@ -1064,7 +1289,7 @@ fn upsert_event(frame: &mut WorldStateFrame, ev: &WorldEventEvt) {
 }
 
 /// Atmospheric ticker + horn for encounters that start / end within earshot.
-pub fn on_world_event(ev: &WorldEventEvt, me: Option<Vec2>, harbor: &mut HarborFx, sfx: &mut SfxQueue, now_s: f64) {
+pub fn on_world_event(ev: &WorldEventEvt, me: Option<Vec2>, harbor: &mut WorldFx, sfx: &mut SfxQueue, now_s: f64) {
     let pos = Vec2::new(ev.pos[0], ev.pos[1]);
     let near = me.is_none_or(|p| p.distance(pos) <= EVENT_NOTICE_RANGE_M);
     let notable = matches!(ev.phase.as_str(), "started" | "resolved" | "interrupted");
@@ -1089,7 +1314,7 @@ pub const FLOAT_AMBER: Color = Color::srgb(1.0, 0.66, 0.26);
 pub const FLOAT_MUTED: Color = Color::srgb(0.62, 0.68, 0.8);
 
 /// Law transitions: HUD flash, floating callout over Kael (or the guard / witness), SFX.
-pub fn on_heat_event(ev: &HeatEventEvt, harbor: &mut HarborFx, fx: &mut Fx, sfx: &mut SfxQueue, me: Option<Vec2>, now_s: f64) {
+pub fn on_heat_event(ev: &HeatEventEvt, harbor: &mut WorldFx, fx: &mut Fx, sfx: &mut SfxQueue, me: Option<Vec2>, now_s: f64) {
     let at = me.unwrap_or_default();
     let anchor_or = |id: &str| if id.is_empty() { Some("player".to_string()) } else { Some(id.to_string()) };
     // (label, color, severity, anchor, big)
@@ -1163,7 +1388,7 @@ pub fn on_heat_event(ev: &HeatEventEvt, harbor: &mut HarborFx, fx: &mut Fx, sfx:
 }
 
 /// Eamon trims a lantern: spark, flare and a breathy match whoosh.
-pub fn on_lantern_lit(l: &LanternLitEvt, at: Option<Vec2>, harbor: &mut HarborFx, fx: &mut Fx, sfx: &mut SfxQueue, now_s: f64) {
+pub fn on_lantern_lit(l: &LanternLitEvt, at: Option<Vec2>, harbor: &mut WorldFx, fx: &mut Fx, sfx: &mut SfxQueue, now_s: f64) {
     harbor.lantern_lit_s.insert(l.lantern_id.clone(), now_s);
     sfx.play(Sfx::Lantern);
     if let Some(p) = at {
@@ -1243,6 +1468,15 @@ fn on_story_and_vitals(
     story_ui.was_downed = downed;
 }
 
+/// System chat line for a `world_meta` (`reason`: `init` | `zone_change` | `reset`).
+pub fn world_meta_log_line(reason: &str, title: &str) -> Option<String> {
+    match reason {
+        "reset" => Some("-- The Nameless Journey resets --".to_string()),
+        "zone_change" => Some(format!("-- Entered {title} --")),
+        _ => None,
+    }
+}
+
 fn attacker_pos(ev: &CombatEvent, predictor: &PlayerPredictor) -> Vec2 {
     if ev.attacker_id == "player" && predictor.initialized && ev.x == 0.0 && ev.y == 0.0 {
         predictor.pos
@@ -1274,7 +1508,7 @@ pub fn on_combat_event(ev: &CombatEvent, fx: &mut Fx, sfx: &mut SfxQueue, predic
                 sfx.play(Sfx::Heavy);
             }
         }
-        "hit" | "damage" => {
+        "hit" | "damage" | "monster_hit" | "player_hit" => {
             let at = Vec2::new(ev.x, ev.y);
             fx.spawn_vfx(VfxKind::Hit, at, ev.yaw, if ev.damage >= 28.0 { 1.3 } else { 1.0 });
             sfx.play(Sfx::Hit);
@@ -1299,9 +1533,10 @@ pub fn on_combat_event(ev: &CombatEvent, fx: &mut Fx, sfx: &mut SfxQueue, predic
             fx.float_text(if label.is_empty() { "PARRY!".to_string() } else { label.to_uppercase() }, FLOAT_GOLD, victim.or(actor), at, true, now_s);
             fx.shake(7.0, 190.0, now_s);
         }
-        "block" | "blocked" => {
+        "block" | "blocked" | "player_block" => {
             sfx.play(Sfx::Block);
-            fx.float_text("BLOCKED", FLOAT_TEAL, victim.or(actor), Vec2::new(ev.x, ev.y), false, now_s);
+            let txt = if ev.damage > 0.0 { format!("-{:.0} BLOCKED", ev.damage) } else { "BLOCKED".to_string() };
+            fx.float_text(txt, FLOAT_TEAL, victim.or(actor), Vec2::new(ev.x, ev.y), false, now_s);
             fx.shake(2.0, 90.0, now_s);
         }
         "dodge" | "evade" | "roll" => {
@@ -1330,7 +1565,7 @@ pub fn on_combat_event(ev: &CombatEvent, fx: &mut Fx, sfx: &mut SfxQueue, predic
         }
         "miss" | "whiff" | "npc_whiff" => fx.float_text("MISS", FLOAT_INFO, victim.or(actor), Vec2::new(ev.x, ev.y), false, now_s),
         "surrender" | "surrendered" => fx.float_text("YIELDS!", FLOAT_TEAL, actor.or(victim), pos, true, now_s),
-        "pickup" | "loot" => {
+        "pickup" | "loot" | "gather" => {
             sfx.play(Sfx::Pickup);
             if !label.is_empty() {
                 fx.float_text(label.to_string(), FLOAT_GOLD, actor, pos, false, now_s);
@@ -1364,8 +1599,8 @@ pub fn keyboard_input(
     predictor: Res<PlayerPredictor>,
     mut chat: ResMut<ChatLog>,
     mut toasts: ResMut<Toasts>,
-    trade: Res<TradeState>,
     story_ui: Res<StoryUi>,
+    rpg: Res<RpgClient>,
 ) {
     let now_s = time.elapsed_secs_f64();
     let downed = session.player_downed();
@@ -1375,10 +1610,7 @@ pub fn keyboard_input(
             continue;
         }
         if !ui.started {
-            if matches!(
-                ev.key_code,
-                KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space
-            ) {
+            if matches!(ev.key_code, KeyCode::Enter | KeyCode::Space) {
                 actions.write(UiActionMsg(UiAction::Start));
             }
             continue;
@@ -1433,12 +1665,34 @@ pub fn keyboard_input(
             }
             continue;
         }
-        // Modal states first: the ending card and the knocked-out overlay own the keyboard.
+        // RPG modal (fine/arrest, guild, tavern, camp, inn...) owns the digit keys while open.
+        if rpg.modal.is_some() && !downed && !ending_open {
+            let action = modal_option_for_digit(ev.key_code)
+                .map(UiAction::RpgOption)
+                .or(match ev.key_code {
+                    KeyCode::Escape => Some(UiAction::CloseModal),
+                    KeyCode::F1 => Some(UiAction::Help),
+                    KeyCode::F2 => Some(UiAction::Inspector),
+                    KeyCode::F3 => Some(UiAction::Mute),
+                    KeyCode::F4 => Some(UiAction::Beat),
+                    KeyCode::F5 => Some(UiAction::Reset),
+                    _ => None,
+                });
+            if let Some(a) = action {
+                actions.write(UiActionMsg(a));
+            }
+            continue;
+        }
+        // Ending card is modal: only its own controls respond.
         if ending_open {
+            ui.social_open = false;
             let action = match ev.key_code {
-                KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Escape | KeyCode::KeyE => Some(UiAction::DismissEnding),
-                KeyCode::KeyR => Some(UiAction::Reset),
-                KeyCode::KeyM => Some(UiAction::Mute),
+                KeyCode::Enter | KeyCode::Escape | KeyCode::KeyE => Some(UiAction::DismissEnding),
+                KeyCode::F1 => Some(UiAction::Help),
+                KeyCode::F2 => Some(UiAction::Inspector),
+                KeyCode::F3 => Some(UiAction::Mute),
+                KeyCode::F4 => Some(UiAction::Beat),
+                KeyCode::F5 => Some(UiAction::Reset),
                 _ => None,
             };
             if let Some(a) = action {
@@ -1447,12 +1701,15 @@ pub fn keyboard_input(
             continue;
         }
         if downed {
+            ui.social_open = false;
             let action = match ev.key_code {
-                KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::KeyE => Some(UiAction::Respawn),
-                KeyCode::KeyR => Some(UiAction::Reset),
-                KeyCode::F1 => Some(UiAction::Inspector),
-                KeyCode::KeyI => Some(UiAction::Journal),
-                KeyCode::KeyM => Some(UiAction::Mute),
+                KeyCode::Enter | KeyCode::KeyE => Some(UiAction::Respawn),
+                KeyCode::Tab => Some(UiAction::Journal),
+                KeyCode::F1 => Some(UiAction::Help),
+                KeyCode::F2 => Some(UiAction::Inspector),
+                KeyCode::F3 => Some(UiAction::Mute),
+                KeyCode::F4 => Some(UiAction::Beat),
+                KeyCode::F5 => Some(UiAction::Reset),
                 _ => None,
             };
             if let Some(a) = action {
@@ -1460,45 +1717,75 @@ pub fn keyboard_input(
             }
             continue;
         }
-        let action = match ev.key_code {
-            KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::KeyT => Some(UiAction::FocusInput),
-            KeyCode::KeyE => Some(UiAction::Talk),
-            KeyCode::Space => Some(UiAction::Dodge),
-            KeyCode::KeyJ => Some(UiAction::Attack),
-            KeyCode::KeyK => Some(UiAction::Heavy),
-            KeyCode::KeyF => Some(UiAction::QuickHeal),
-            KeyCode::Digit5 | KeyCode::Numpad5 => Some(UiAction::UseQuickbar(0)),
-            KeyCode::Digit6 | KeyCode::Numpad6 => Some(UiAction::UseQuickbar(1)),
-            KeyCode::Digit7 | KeyCode::Numpad7 => Some(UiAction::UseQuickbar(2)),
-            KeyCode::Digit8 | KeyCode::Numpad8 => Some(UiAction::UseQuickbar(3)),
-            KeyCode::Digit1 | KeyCode::Numpad1 => Some(UiAction::Stare),
-            KeyCode::Digit2 | KeyCode::Numpad2 => Some(UiAction::Shove),
-            KeyCode::Digit3 | KeyCode::Numpad3 => Some(UiAction::Weapon),
-            KeyCode::Digit4 | KeyCode::Numpad4 => Some(UiAction::Bribe),
-            KeyCode::Tab => Some(UiAction::Beat),
-            KeyCode::KeyI => Some(UiAction::Journal),
-            KeyCode::F1 => Some(UiAction::Inspector),
-            KeyCode::KeyM => Some(UiAction::Mute),
-            KeyCode::KeyR => Some(UiAction::Reset),
-            KeyCode::KeyG => Some(UiAction::Greet),
-            KeyCode::KeyV => Some(UiAction::Antagonize),
-            KeyCode::KeyC => Some(UiAction::Defuse),
-            KeyCode::KeyQ => Some(UiAction::Inquire),
-            KeyCode::KeyX => Some(UiAction::Surrender),
-            KeyCode::Escape => {
-                if trade.open.is_some() {
-                    Some(UiAction::CloseTrade)
-                } else if ui.journal_open {
-                    Some(UiAction::Journal)
-                } else {
-                    None
-                }
+        // Client-side social menu (`C`): 1-9 pick options, Esc/C close, F1-F5 stay global.
+        if ui.social_open {
+            let action = social_option_for_digit(ev.key_code).or(match ev.key_code {
+                KeyCode::Escape | KeyCode::KeyC => Some(UiAction::CloseOverlays),
+                KeyCode::F1 => Some(UiAction::Help),
+                KeyCode::F2 => Some(UiAction::Inspector),
+                KeyCode::F3 => Some(UiAction::Mute),
+                KeyCode::F4 => Some(UiAction::Beat),
+                KeyCode::F5 => Some(UiAction::Reset),
+                _ => None,
+            });
+            if let Some(a) = action {
+                actions.write(UiActionMsg(a));
             }
-            _ => None,
-        };
-        if let Some(a) = action {
+            continue;
+        }
+        if let Some(a) = normal_action(ev.key_code) {
             actions.write(UiActionMsg(a));
         }
+    }
+}
+
+/// Gameplay key bindings (outside menus / typing).
+fn normal_action(code: KeyCode) -> Option<UiAction> {
+    NORMAL_BINDINGS
+        .iter()
+        .find(|(key, _)| *key == code)
+        .map(|(_, action)| *action)
+}
+
+/// Mouse buttons and wheel: middle click = heavy cleave; wheel cycles the quickbar selection.
+fn mouse_gameplay_input(
+    mouse: Res<ButtonInput<MouseButton>>,
+    mut wheel: MessageReader<MouseWheel>,
+    ui: Res<UiState>,
+    session: Res<Session>,
+    trade: Res<TradeState>,
+    rpg: Res<RpgClient>,
+    story_ui: Res<StoryUi>,
+    mut actions: MessageWriter<UiActionMsg>,
+) {
+    let mut scroll = 0.0;
+    for ev in wheel.read() {
+        scroll += ev.y;
+    }
+    if !ui.started
+        || ui.typing
+        || session.player_downed()
+        || story_ui.ending_open(&session).is_some()
+    {
+        return;
+    }
+    // A modal or panel owns the mouse (it may scroll, and no gameplay action should leak through).
+    if rpg.modal.is_some()
+        || ui.social_open
+        || trade.open.is_some()
+        || ui.journal_open
+        || ui.help_open
+        || ui.inspector_open
+    {
+        return;
+    }
+    if mouse.just_pressed(MouseButton::Middle) {
+        actions.write(UiActionMsg(UiAction::Heavy));
+    }
+    if scroll != 0.0 {
+        let dir = if scroll > 0.0 { -1 } else { 1 };
+        let next = cycle_quickbar(ui.quickbar_selected, dir);
+        actions.write(UiActionMsg(UiAction::SelectQuickbar(next)));
     }
 }
 
@@ -1519,11 +1806,52 @@ fn held_direction(keys: &ButtonInput<KeyCode>) -> Vec2 {
     d
 }
 
-/// Aim for `J` / `K`: the nearest hostile in reach, else the focused NPC in reach, else facing.
-pub fn pick_attack_target(session: &Session, me: Vec2, facing: f32) -> (f32, Option<String>) {
+/// Attack aim (`LMB` / `Q` / middle click).
+///
+/// Wilderness: a live monster/hunter near the clicked cursor (`aim_world`), else straight at the
+/// cursor; without a cursor the nearest monster/hunter in reach, else `facing`.
+/// Town: nearest hostile in reach, else focused NPC in reach, else the cursor, else `facing`.
+pub fn pick_attack_target(session: &Session, me: Vec2, facing: f32, aim_world: Option<Vec2>) -> (f32, Option<String>) {
     let Some(f) = session.latest.as_ref() else {
         return (facing, None);
     };
+    let aim_at = |p: Vec2| {
+        let d = p - me;
+        if d.length_squared() > 1e-6 { d.y.atan2(d.x) } else { facing }
+    };
+    if f.rpg.in_wilds() {
+        let reach = ATTACK_AIM_RANGE_M + 0.8;
+        let foes: Vec<(&WildEntity, Vec2)> = f
+            .rpg
+            .wilds
+            .iter()
+            .flat_map(|w| {
+                w.monsters
+                    .iter()
+                    .filter(|m| m.hp > 0.0)
+                    .chain(w.hunters.iter().filter(|h| h.hp > 0.0))
+            })
+            .map(|e| (e, Vec2::new(e.pos[0], e.pos[1])))
+            .filter(|(_, p)| p.distance(me) <= reach)
+            .collect();
+        return match aim_world {
+            Some(aw) => match foes
+                .iter()
+                .filter(|(_, p)| p.distance(aw) <= 2.2)
+                .min_by(|a, b| a.1.distance(aw).total_cmp(&b.1.distance(aw)))
+            {
+                Some((e, p)) => (aim_at(*p), Some(e.id.clone())),
+                None => (aim_at(aw), None),
+            },
+            None => match foes
+                .iter()
+                .min_by(|a, b| a.1.distance(me).total_cmp(&b.1.distance(me)))
+            {
+                Some((e, p)) => (aim_at(*p), Some(e.id.clone())),
+                None => (facing, None),
+            },
+        };
+    }
     let pos = |n: &NpcState| Vec2::new(n.pos[0], n.pos[1]);
     let fightable = |n: &&NpcState| !n.downed && !n.surrendered && pos(n).distance(me) <= ATTACK_AIM_RANGE_M;
     let hostile = f
@@ -1538,19 +1866,99 @@ pub fn pick_attack_target(session: &Session, me: Vec2, facing: f32) -> (f32, Opt
             .and_then(|id| session.npc(&id))
             .filter(|n| fightable(n))
     });
-    match chosen {
-        Some(n) => {
-            let d = pos(n) - me;
-            let yaw = if d.length_squared() > 1e-6 { d.y.atan2(d.x) } else { facing };
-            (yaw, Some(n.id.clone()))
-        }
-        None => (facing, None),
+    match (chosen, aim_world) {
+        (Some(n), _) => (aim_at(pos(n)), Some(n.id.clone())),
+        (None, Some(aw)) => (aim_at(aw), None),
+        (None, None) => (facing, None),
     }
+}
+
+/// True for an NPC who runs a shop (`M` trade target).
+pub fn is_merchant(n: &NpcState) -> bool {
+    if n.archetype.contains("merchant") {
+        return true;
+    }
+    let role = n.role_title.to_lowercase();
+    ["merchant", "smith", "inn", "shop", "apothecary", "quartermaster"]
+        .iter()
+        .any(|k| role.contains(k))
+}
+
+/// Nearest living merchant within `range` metres of `me`.
+pub fn nearest_merchant(session: &Session, me: Vec2, range: f32) -> Option<&NpcState> {
+    let f = session.latest.as_ref()?;
+    f.npcs
+        .iter()
+        .filter(|n| !n.downed && is_merchant(n))
+        .map(|n| (n, Vec2::new(n.pos[0], n.pos[1]).distance(me)))
+        .filter(|(_, d)| *d <= range)
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(n, _)| n)
+}
+
+/// What `E` does right now, in priority order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum EAction {
+    Travel,
+    Pickup(String),
+    Interact(Option<String>),
+    InteractWorld(String),
+    OpenChat,
+}
+
+/// Reach (m) of a ready wilderness gather node / an active delivery recipient for `E`.
+pub const GATHER_RANGE_M: f32 = 1.7;
+pub const DELIVER_RANGE_M: f32 = 3.2;
+
+/// A ready wilderness gather node within reach of `me`.
+pub fn ready_node_in_reach(session: &Session, me: Vec2) -> Option<&WildNode> {
+    let f = session.latest.as_ref()?;
+    if !f.rpg.in_wilds() {
+        return None;
+    }
+    f.rpg
+        .wilds
+        .as_ref()?
+        .nodes
+        .iter()
+        .find(|n| n.ready && Vec2::new(n.pos[0], n.pos[1]).distance(me) <= GATHER_RANGE_M)
+}
+
+/// The active delivery contract's recipient, when standing within reach of `me`.
+pub fn delivery_recipient_in_reach(session: &Session, me: Vec2) -> Option<&NpcState> {
+    let f = session.latest.as_ref()?;
+    let id = f.rpg.guild.deliver_target_npc.as_deref()?;
+    f.npcs
+        .iter()
+        .find(|n| n.id == id && Vec2::new(n.pos[0], n.pos[1]).distance(me) <= DELIVER_RANGE_M)
+}
+
+/// `E` context action: gate > pickup > gather node > delivery recipient > interactable > chat.
+pub fn decide_e_action(session: &Session, me: Vec2, yaw: f32) -> EAction {
+    if session.latest.as_ref().is_some_and(|f| f.rpg.gate_here.is_some()) {
+        return EAction::Travel;
+    }
+    if let Some(p) = session.nearest_pickup(me, PICKUP_RANGE_M) {
+        return EAction::Pickup(p.id.clone());
+    }
+    if ready_node_in_reach(session, me).is_some() {
+        return EAction::Interact(None);
+    }
+    if let Some(n) = delivery_recipient_in_reach(session, me) {
+        return EAction::Interact(Some(n.id.clone()));
+    }
+    if let Some((it, _)) = session.nearest_interactable(me) {
+        return EAction::InteractWorld(it.id);
+    }
+    if session.chat_target(me, yaw).is_some() {
+        return EAction::OpenChat;
+    }
+    EAction::Interact(session.chat_target(me, yaw))
 }
 
 /// Items without a heal/weapon role (keys, ledgers, passes) are used *on* the focused NPC.
 fn use_target(item: &ItemStack, target: Option<&str>) -> Option<String> {
-    if item.is_consumable() || item.is_weapon() {
+    if item.is_consumable() || item.is_equippable() {
         None
     } else {
         target.map(str::to_string)
@@ -1572,7 +1980,8 @@ fn handle_actions(
     mut fx: ResMut<Fx>,
     mut combat: ResMut<CombatClient>,
     mut story_ui: ResMut<StoryUi>,
-    harbor: Res<HarborFx>,
+    harbor: Res<WorldFx>,
+    mut rpg: ResMut<RpgClient>,
 ) {
     let now_s = time.elapsed_secs_f64();
     for UiActionMsg(action) in reader.read() {
@@ -1583,9 +1992,13 @@ fn handle_actions(
                 | UiAction::Journal
                 | UiAction::Inspector
                 | UiAction::Mute
+                | UiAction::Help
                 | UiAction::CloseTrade
                 | UiAction::FocusInput
                 | UiAction::DismissEnding
+                | UiAction::SocialMenu
+                | UiAction::SelectQuickbar(_)
+                | UiAction::CloseOverlays
         );
         if need_net && !net.connected {
             toasts.push("warn", "The neural engine is still starting...", now_s);
@@ -1609,29 +2022,43 @@ fn handle_actions(
         if downed && combat_action {
             continue;
         }
+        if ui.social_open && is_social_option_action(*action) {
+            ui.social_open = false;
+        }
         let mut click = true;
         match *action {
             UiAction::Start => {
                 ui.started = true;
                 sfx.play(Sfx::Bell);
             }
-            UiAction::Talk => {
-                let me = predictor.pos;
-                // Focus explicitly clicked and close by => talk wins over loot / inspect.
-                let focus_close = session
-                    .client_focus
-                    .as_ref()
-                    .and_then(|id| session.npc(id))
-                    .is_some_and(|n| Vec2::new(n.pos[0], n.pos[1]).distance(me) <= 2.5);
-                if let Some(p) = session.nearest_pickup(me, PICKUP_RANGE_M).filter(|_| !focus_close) {
-                    net.send(cmd_pickup(Some(&p.id)));
+            UiAction::Talk => match decide_e_action(&session, predictor.pos, predictor.yaw) {
+                EAction::Travel => net.send(cmd_rpg("travel", None)),
+                EAction::Pickup(id) => {
+                    net.send(cmd_pickup(Some(&id)));
                     sfx.play(Sfx::Pickup);
                     click = false;
-                } else if let Some((it, _)) = session.nearest_interactable(me).filter(|_| !focus_close) {
-                    net.send(cmd_interact_world(Some(&it.id)));
-                } else {
-                    net.send(cmd_interact(target.as_deref()));
                 }
+                EAction::Interact(npc) => net.send(cmd_interact(npc.as_deref())),
+                EAction::InteractWorld(id) => net.send(cmd_interact_world(Some(&id))),
+                EAction::OpenChat => ui.typing = true,
+            },
+            UiAction::Trade => {
+                let merchant = nearest_merchant(&session, predictor.pos, 4.5).map(|n| n.id.clone());
+                net.send(cmd_trade(merchant.or_else(|| target.clone()).as_deref()));
+            }
+            UiAction::SocialMenu => {
+                if rpg.modal.is_none() {
+                    ui.social_open = !ui.social_open;
+                }
+            }
+            UiAction::CloseOverlays => {
+                if trade.open.take().is_some() {
+                    trade.version += 1;
+                }
+                ui.journal_open = false;
+                ui.inspector_open = false;
+                ui.help_open = false;
+                ui.social_open = false;
             }
             UiAction::Stare => net.send(cmd_action("stare", target.as_deref())),
             UiAction::Shove => net.send(cmd_action("shove", target.as_deref())),
@@ -1679,12 +2106,17 @@ fn handle_actions(
                 if now_s - combat.last_attack_s < gap || predictor.is_dodging() {
                     continue;
                 }
-                let cost = if heavy { HEAVY_STAMINA_COST } else { LIGHT_STAMINA_COST };
+                let base = player
+                    .and_then(|p| p.weapon())
+                    .map(|w| w.stamina_cost)
+                    .filter(|c| *c > 0.0)
+                    .unwrap_or(DEFAULT_WEAPON_STAMINA_COST);
+                let cost = if heavy { base * HEAVY_STAMINA_MULT } else { base };
                 if !player.is_none_or(|p| p.stamina_ok(cost)) {
                     fx.float_text("WINDED", FLOAT_INFO, Some("player"), predictor.pos, false, now_s);
                     continue;
                 }
-                let (yaw, tgt) = pick_attack_target(&session, predictor.pos, predictor.yaw);
+                let (yaw, tgt) = pick_attack_target(&session, predictor.pos, predictor.yaw, combat.aim_world.take());
                 predictor.yaw = yaw;
                 net.send(cmd_attack(if heavy { "heavy" } else { "light" }, Some(yaw), tgt.as_deref()));
                 combat.last_attack_s = now_s;
@@ -1722,10 +2154,24 @@ fn handle_actions(
                     sfx.play(Sfx::Dodge);
                 }
             }
-            UiAction::UseQuickbar(slot) => match player.and_then(|p| p.quick_item(slot)) {
-                Some(it) => net.send(cmd_use_item(&it.id, use_target(it, target.as_deref()).as_deref())),
-                None => toasts.push("info", &format!("Quickbar slot {} is empty.", slot + 5), now_s),
-            },
+            UiAction::SelectQuickbar(slot) => {
+                ui.quickbar_selected = slot % QUICKBAR_SLOTS;
+            }
+            UiAction::UseQuickbar(slot) => {
+                let slot = slot % QUICKBAR_SLOTS;
+                ui.quickbar_selected = slot;
+                match player.and_then(|p| p.quick_item(slot)) {
+                    Some(it) => net.send(cmd_use_item(&it.id, use_target(it, target.as_deref()).as_deref())),
+                    None => toasts.push("info", &format!("Quickbar slot {} is empty.", slot + 1), now_s),
+                }
+            }
+            UiAction::UseSelectedQuickbar => {
+                let slot = ui.quickbar_selected.min(QUICKBAR_SLOTS - 1);
+                match player.and_then(|p| p.quick_item(slot)) {
+                    Some(it) => net.send(cmd_use_item(&it.id, use_target(it, target.as_deref()).as_deref())),
+                    None => toasts.push("info", &format!("Quickbar slot {} is empty.", slot + 1), now_s),
+                }
+            }
             UiAction::QuickHeal => match player.and_then(|p| p.first_consumable()) {
                 Some(it) => net.send(cmd_use_item(&it.id, None)),
                 None => toasts.push("info", "No food or drink to hand.", now_s),
@@ -1759,6 +2205,38 @@ fn handle_actions(
                     story_ui.ending_dismissed = Some(e.id.clone());
                 }
             }
+            UiAction::Guild => net.send(cmd_rpg("guild", None)),
+            UiAction::GuildTracker => net.send(cmd_rpg("guild_tracker", None)),
+            UiAction::Help => ui.help_open = !ui.help_open,
+            UiAction::Steal => net.send(cmd_rpg("steal", target.as_deref())),
+            UiAction::Sleep => net.send(cmd_rpg("sleep", None)),
+            UiAction::SurvivalMenu => net.send(cmd_rpg("survival_menu", None)),
+            UiAction::CampMenu => net.send(cmd_rpg("camp_menu", None)),
+            UiAction::TavernMenu => net.send(cmd_rpg("tavern_menu", None)),
+            UiAction::Confront => net.send(cmd_rpg("confront", target.as_deref())),
+            UiAction::Search => net.send(cmd_rpg("search", None)),
+            UiAction::RpgOption(i) => {
+                if let Some(m) = rpg.modal.as_ref() {
+                    if let Some(o) = m.options.get(i).filter(|o| o.enabled) {
+                        net.send(cmd_rpg_option(m.modal_id, &o.id));
+                    } else {
+                        click = false;
+                    }
+                }
+            }
+            UiAction::CloseModal => {
+                if let Some(m) = rpg.modal.take() {
+                    net.send(cmd_rpg_option(m.modal_id, "close"));
+                    rpg.version += 1;
+                }
+            }
+            UiAction::Sell(i) => {
+                if let Some(t) = &trade.open
+                    && let Some(w) = t.sell.get(i)
+                {
+                    net.send(cmd_sell_item(&t.npc_id, &w.id));
+                }
+            }
         }
         if click && !matches!(action, UiAction::Start) {
             sfx.play(Sfx::Click);
@@ -1766,7 +2244,7 @@ fn handle_actions(
     }
 }
 
-/// Hold-to-guard: `L` or the right mouse button (or a clicked parry button) keeps `block` active.
+/// Hold-to-guard: Ctrl or the right mouse button (or a clicked guard button) keeps `block` active.
 fn combat_hold_input(
     time: Res<Time>,
     keys: Res<ButtonInput<KeyCode>>,
@@ -1782,7 +2260,9 @@ fn combat_hold_input(
         && net.connected
         && !session.player_downed()
         && story_ui.ending_open(&session).is_none()
-        && (keys.pressed(KeyCode::KeyL) || mouse.pressed(MouseButton::Right) || ui.parry_tap_until > now_s);
+        && (keys.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight])
+            || mouse.pressed(MouseButton::Right)
+            || ui.parry_tap_until > now_s);
     if want != ui.blocking_sent {
         ui.blocking_sent = want;
         if net.connected {
@@ -1975,16 +2455,194 @@ mod tests {
             npc("hostile", 10.0, 11.5, true),
         ]);
         let me = Vec2::new(10.0, 10.0);
-        let (yaw, t) = pick_attack_target(&s, me, 0.0);
+        let (yaw, t) = pick_attack_target(&s, me, 0.0, None);
         assert_eq!(t.as_deref(), Some("hostile"));
         assert!((yaw - std::f32::consts::FRAC_PI_2).abs() < 1e-4);
         // No hostile in reach: the focused NPC (if in reach), else plain facing.
         let mut s2 = session_with(vec![npc("friend", 11.0, 10.0, false), npc("far_hostile", 14.0, 10.0, true)]);
-        assert_eq!(pick_attack_target(&s2, me, 1.0), (1.0, None));
+        assert_eq!(pick_attack_target(&s2, me, 1.0, None), (1.0, None));
         s2.client_focus = Some("friend".into());
-        let (yaw, t) = pick_attack_target(&s2, me, 1.0);
+        let (yaw, t) = pick_attack_target(&s2, me, 1.0, None);
         assert_eq!(t.as_deref(), Some("friend"));
         assert!(yaw.abs() < 1e-4);
+    }
+
+    fn wilds_session(npcs: Vec<NpcState>) -> Session {
+        let mut s = session_with(npcs);
+        let f = s.latest.as_mut().unwrap();
+        f.rpg.zone = "wilderness".into();
+        f.rpg.wilds = Some(WildsState::default());
+        s
+    }
+
+    fn wild(id: &str, x: f32, y: f32, hp: f32) -> WildEntity {
+        WildEntity { id: id.into(), pos: [x, y], hp, max_hp: 30.0, ..Default::default() }
+    }
+
+    #[test]
+    fn e_action_priority_beats_chat_for_pickup_gather_deliver_and_board() {
+        let me = Vec2::new(10.0, 10.0);
+        // An NPC 2 m away, straight ahead: on its own, E opens chat.
+        let mut s = wilds_session(vec![npc("courier", 12.0, 10.0, false)]);
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::OpenChat);
+        {
+            let f = s.latest.as_mut().unwrap();
+            f.rpg.gate_here = Some(GateHere { id: "west_gate".into(), label: "West Gate".into(), to_zone: "town".into() });
+            f.pickups = vec![PickupState { id: "pelt".into(), x: 10.5, y: 10.0, ..Default::default() }];
+            f.rpg.wilds.as_mut().unwrap().nodes = vec![
+                WildNode { id: "n_spent".into(), item: "herb".into(), pos: [10.2, 10.0], ready: false, ..Default::default() },
+                WildNode { id: "n1".into(), item: "herb".into(), pos: [11.0, 10.5], ready: true, ..Default::default() },
+            ];
+            f.rpg.guild.deliver_target_npc = Some("courier".into());
+            f.interactables = vec![InteractableState {
+                id: "board".into(),
+                kind: "notice_board".into(),
+                x: 10.0,
+                y: 11.0,
+                available: true,
+                ..Default::default()
+            }];
+        }
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::Travel);
+        s.latest.as_mut().unwrap().rpg.gate_here = None;
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::Pickup("pelt".into()));
+        s.latest.as_mut().unwrap().pickups.clear();
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::Interact(None), "ready gather node");
+        // Nodes only count in the wilderness.
+        s.latest.as_mut().unwrap().rpg.zone = "town".into();
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::Interact(Some("courier".into())));
+        s.latest.as_mut().unwrap().rpg.zone = "wilderness".into();
+        s.latest.as_mut().unwrap().rpg.wilds.as_mut().unwrap().nodes[1].ready = false;
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::Interact(Some("courier".into())), "delivery recipient");
+        s.latest.as_mut().unwrap().rpg.guild.deliver_target_npc = Some("someone_else".into());
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::InteractWorld("board".into()));
+        s.latest.as_mut().unwrap().interactables.clear();
+        assert_eq!(decide_e_action(&s, me, 0.0), EAction::OpenChat);
+        // Nobody to talk to: plain server-side interact.
+        let empty = wilds_session(vec![]);
+        assert_eq!(decide_e_action(&empty, me, 0.0), EAction::Interact(None));
+    }
+
+    #[test]
+    fn wilderness_combat_events_trigger_vfx_sfx_flash_and_floaters() {
+        let parse = |j: &str| match serde_json::from_str::<ServerMsg>(j).unwrap() {
+            ServerMsg::CombatEvent(e) => e,
+            other => panic!("{other:?}"),
+        };
+        let (mut fx, mut sfx, pred) = (Fx::default(), SfxQueue::default(), PlayerPredictor::default());
+        let e = parse(r#"{"type":"combat_event","tick":40,"kind":"monster_hit","attacker_id":"player","target_id":"wolf_1",
+            "x":12.5,"y":8.0,"damage":18.0,"yaw":0.4,"combo":1,"label":"slain!"}"#);
+        on_combat_event(&e, &mut fx, &mut sfx, &pred, 5.0);
+        assert_eq!(fx.vfx.last().unwrap().kind, VfxKind::Hit);
+        assert!(sfx.pending.contains(&Sfx::Hit));
+        assert!(fx.hit_flash["wolf_1"] > 5.0);
+        let texts: Vec<&str> = fx.floaters.iter().map(|f| f.text.as_str()).collect();
+        assert!(texts.contains(&"-18") && texts.contains(&"SLAIN!"), "{texts:?}");
+        assert!(fx.floaters.iter().all(|f| f.anchor.as_deref() == Some("wolf_1")));
+
+        let e = parse(r#"{"type":"combat_event","kind":"player_hit","attacker_id":"wolf_1","target_id":"player",
+            "x":10,"y":8,"damage":9,"yaw":3.1,"combo":0,"label":""}"#);
+        on_combat_event(&e, &mut fx, &mut sfx, &pred, 6.0);
+        assert_eq!(fx.floaters.last().unwrap().text, "-9");
+        assert_eq!(fx.floaters.last().unwrap().anchor.as_deref(), Some("player"));
+        assert!(fx.hit_flash["player"] > 6.0);
+        assert!(fx.shake_amp(6.0) > 4.0, "taking a hit shakes hard");
+
+        sfx.pending.clear();
+        let e = parse(r#"{"type":"combat_event","kind":"player_block","attacker_id":"wolf_1","target_id":"player",
+            "x":10,"y":8,"damage":3.4,"yaw":3.1,"combo":0,"label":""}"#);
+        on_combat_event(&e, &mut fx, &mut sfx, &pred, 7.0);
+        assert!(sfx.pending.contains(&Sfx::Block));
+        assert_eq!(fx.floaters.last().unwrap().text, "-3 BLOCKED");
+        let e = parse(r#"{"type":"combat_event","kind":"player_block","attacker_id":"wolf_1","target_id":"player","damage":0}"#);
+        on_combat_event(&e, &mut fx, &mut sfx, &pred, 7.1);
+        assert_eq!(fx.floaters.last().unwrap().text, "BLOCKED");
+
+        let e = parse(r#"{"type":"combat_event","kind":"parry","attacker_id":"wolf_1","target_id":"player",
+            "x":10,"y":8,"damage":0,"yaw":3.1,"combo":0,"label":""}"#);
+        on_combat_event(&e, &mut fx, &mut sfx, &pred, 8.0);
+        assert_eq!(fx.vfx.last().unwrap().kind, VfxKind::Parry);
+        assert!(sfx.pending.contains(&Sfx::Parry));
+        assert_eq!(fx.floaters.last().unwrap().text, "PARRY!");
+
+        let e = parse(r#"{"type":"combat_event","kind":"gather","attacker_id":"player","target_id":"",
+            "x":11,"y":9,"damage":0,"yaw":0,"combo":0,"label":"+1 Wild Herb"}"#);
+        on_combat_event(&e, &mut fx, &mut sfx, &pred, 9.0);
+        assert!(sfx.pending.contains(&Sfx::Pickup));
+        assert_eq!(fx.floaters.last().unwrap().text, "+1 Wild Herb");
+        assert_eq!(fx.floaters.last().unwrap().color, FLOAT_GOLD);
+    }
+
+    #[test]
+    fn pick_attack_target_aims_at_wilds_monsters_and_cursor() {
+        let me = Vec2::new(10.0, 10.0);
+        let mut s = wilds_session(vec![npc("town_hostile", 11.0, 10.0, true)]);
+        {
+            let w = s.latest.as_mut().unwrap().rpg.wilds.as_mut().unwrap();
+            w.monsters = vec![wild("wolf_near", 11.5, 10.0, 20.0), wild("wolf_dead", 10.5, 10.0, 0.0), wild("boar_far", 20.0, 10.0, 30.0)];
+            w.hunters = vec![wild("hunter", 10.0, 12.5, 25.0)];
+        }
+        // No cursor: nearest live monster/hunter in reach (NPC hostiles are ignored in the wilds).
+        let (yaw, t) = pick_attack_target(&s, me, 2.0, None);
+        assert_eq!(t.as_deref(), Some("wolf_near"));
+        assert!(yaw.abs() < 1e-4);
+        // Cursor near the hunter: the hunter wins over the closer wolf.
+        let (yaw, t) = pick_attack_target(&s, me, 2.0, Some(Vec2::new(10.2, 13.0)));
+        assert_eq!(t.as_deref(), Some("hunter"));
+        assert!((yaw - std::f32::consts::FRAC_PI_2).abs() < 1e-4);
+        // Cursor on empty ground: swing straight at it.
+        let (yaw, t) = pick_attack_target(&s, me, 2.0, Some(Vec2::new(10.0, 6.0)));
+        assert!(t.is_none());
+        assert!((yaw + std::f32::consts::FRAC_PI_2).abs() < 1e-4);
+        // Cursor on an out-of-reach monster: no target, aim at the cursor.
+        let (yaw, t) = pick_attack_target(&s, me, 2.0, Some(Vec2::new(20.0, 10.0)));
+        assert!(t.is_none() && yaw.abs() < 1e-4);
+        // Nothing alive in reach and no cursor: plain facing.
+        s.latest.as_mut().unwrap().rpg.wilds.as_mut().unwrap().monsters.clear();
+        s.latest.as_mut().unwrap().rpg.wilds.as_mut().unwrap().hunters.clear();
+        assert_eq!(pick_attack_target(&s, me, 2.0, None), (2.0, None));
+        // Town: the cursor is used only when no hostile / focused NPC is in reach.
+        let town = session_with(vec![npc("friend", 11.0, 10.0, false)]);
+        let (yaw, t) = pick_attack_target(&town, me, 0.0, Some(Vec2::new(10.0, 14.0)));
+        assert!(t.is_none());
+        assert!((yaw - std::f32::consts::FRAC_PI_2).abs() < 1e-4);
+        let town = session_with(vec![npc("thug", 11.0, 10.0, true)]);
+        let (_, t) = pick_attack_target(&town, me, 0.0, Some(Vec2::new(10.0, 14.0)));
+        assert_eq!(t.as_deref(), Some("thug"));
+    }
+
+    #[test]
+    fn world_meta_zone_change_does_not_log_reset() {
+        let reason_of = |j: &str| match serde_json::from_str::<ServerMsg>(j).unwrap() {
+            ServerMsg::WorldMeta(m) => (m.reason, m.layout.title),
+            other => panic!("{other:?}"),
+        };
+        let (r, t) = reason_of(r#"{"type":"world_meta","reason":"zone_change","layout":{"title":"Whisperwood"},"journal":[]}"#);
+        assert_eq!(r, "zone_change");
+        let line = world_meta_log_line(&r, &t).unwrap();
+        assert_eq!(line, "-- Entered Whisperwood --");
+        assert!(!line.contains("resets"));
+        let (r, t) = reason_of(r#"{"type":"world_meta","reason":"init","layout":{"title":"Oakwood"}}"#);
+        assert_eq!(r, "init");
+        assert_eq!(world_meta_log_line(&r, &t), None);
+        let (r, t) = reason_of(r#"{"type":"world_meta","layout":{"title":"Oakwood"}}"#);
+        assert!(r.is_empty());
+        assert_eq!(world_meta_log_line(&r, &t), None);
+        let (r, t) = reason_of(r#"{"type":"world_meta","reason":"reset","layout":{"title":"Oakwood"}}"#);
+        assert_eq!(world_meta_log_line(&r, &t).as_deref(), Some("-- The Nameless Journey resets --"));
+    }
+
+    #[test]
+    fn trade_key_targets_nearest_merchant() {
+        let me = Vec2::new(10.0, 10.0);
+        let mut smith = npc("smith", 13.0, 10.0, false);
+        smith.role_title = "Village Blacksmith".into();
+        let mut trader = npc("trader", 16.0, 10.0, false);
+        trader.archetype = "merchant".into();
+        let s = session_with(vec![npc("farmer", 10.5, 10.0, false), smith, trader]);
+        assert_eq!(nearest_merchant(&s, me, 4.5).unwrap().id, "smith");
+        assert!(nearest_merchant(&s, Vec2::new(30.0, 30.0), 4.5).is_none());
+        assert_eq!(normal_action(KeyCode::KeyM), Some(UiAction::Trade));
     }
 
     #[test]
@@ -2059,7 +2717,7 @@ mod tests {
 
     #[test]
     fn heat_events_flash_hud_and_float_callouts() {
-        let (mut harbor, mut fx, mut sfx) = (HarborFx::default(), Fx::default(), SfxQueue::default());
+        let (mut harbor, mut fx, mut sfx) = (WorldFx::default(), Fx::default(), SfxQueue::default());
         let me = Some(Vec2::new(10.0, 10.0));
         on_heat_event(&heat_ev("crime", "witness", 0), &mut harbor, &mut fx, &mut sfx, me, 1.0);
         assert_eq!(fx.floaters.last().unwrap().text, "WITNESS!");
@@ -2076,15 +2734,15 @@ mod tests {
         assert!(sfx.pending.contains(&Sfx::Defuse));
         let mut so = heat_ev("standoff", "wanted", 1);
         so.stage = 2;
-        so.guard = "sw_g_brann".into();
+        so.guard = "oak_g_rowan".into();
         on_heat_event(&so, &mut harbor, &mut fx, &mut sfx, me, 5.0);
         let f = fx.floaters.last().unwrap();
-        assert_eq!((f.text.as_str(), f.anchor.as_deref()), ("STANDOFF", Some("sw_g_brann")));
+        assert_eq!((f.text.as_str(), f.anchor.as_deref()), ("STANDOFF", Some("oak_g_rowan")));
         // Curfew hail is remembered (X then settles with the Watch) until resolved.
         let mut hail = heat_ev("curfew_hail", "clear", 0);
-        hail.guard = "sw_g_pell".into();
+        hail.guard = "oak_g_mira".into();
         on_heat_event(&hail, &mut harbor, &mut fx, &mut sfx, me, 6.0);
-        assert_eq!(harbor.curfew_hail.as_deref(), Some("sw_g_pell"));
+        assert_eq!(harbor.curfew_hail.as_deref(), Some("oak_g_mira"));
         let mut res = heat_ev("curfew_resolved", "clear", 0);
         res.how = "pass".into();
         on_heat_event(&res, &mut harbor, &mut fx, &mut sfx, me, 7.0);
@@ -2102,15 +2760,15 @@ mod tests {
         assert_eq!(fine_action(Some(&f), false, None), FineAction::Surrender);
         assert!(!fine_urgent(Some(&f), false));
         f.active_events.push(ActiveEventState {
-            id: "harl_shakedown".into(),
+            id: "silas_shakedown".into(),
             phase: "started".into(),
-            participants: vec!["sw_g_harl".into(), "sw_c_nessa".into()],
+            participants: vec!["oak_m_silas".into(), "oak_c_bertram".into()],
             ..Default::default()
         });
-        // Heat 0 + live shakedown: X pays the fee (Harl unless the focus is a participant).
-        assert_eq!(fine_action(Some(&f), false, None), FineAction::PayShakedown(Some("sw_g_harl".into())));
-        assert_eq!(fine_action(Some(&f), false, Some("sw_c_nessa")), FineAction::PayShakedown(Some("sw_c_nessa".into())));
-        assert_eq!(fine_action(Some(&f), false, Some("stranger")), FineAction::PayShakedown(Some("sw_g_harl".into())));
+        // Heat 0 + live shakedown: X pays the fee (first participant unless the focus is a participant).
+        assert_eq!(fine_action(Some(&f), false, None), FineAction::PayShakedown(Some("oak_m_silas".into())));
+        assert_eq!(fine_action(Some(&f), false, Some("oak_c_bertram")), FineAction::PayShakedown(Some("oak_c_bertram".into())));
+        assert_eq!(fine_action(Some(&f), false, Some("stranger")), FineAction::PayShakedown(Some("oak_m_silas".into())));
         // Wanted, unpaid bounty or a curfew hail: X always settles with the Watch.
         assert_eq!(fine_action(Some(&f), true, None), FineAction::Surrender);
         f.heat.bounty = 10;
@@ -2122,16 +2780,175 @@ mod tests {
     }
 
     #[test]
+    fn keymap_matches_spec() {
+        assert_eq!(normal_action(KeyCode::KeyE), Some(UiAction::Talk));
+        assert_eq!(normal_action(KeyCode::Enter), Some(UiAction::FocusInput));
+        assert_eq!(normal_action(KeyCode::KeyQ), Some(UiAction::Heavy));
+        assert_eq!(normal_action(KeyCode::KeyR), Some(UiAction::QuickHeal));
+        assert_eq!(normal_action(KeyCode::KeyF), Some(UiAction::UseSelectedQuickbar));
+        assert_eq!(normal_action(KeyCode::Space), Some(UiAction::Dodge));
+        for (code, slot) in [
+            (KeyCode::Digit1, 0),
+            (KeyCode::Digit2, 1),
+            (KeyCode::Digit3, 2),
+            (KeyCode::Digit4, 3),
+            (KeyCode::Digit5, 4),
+            (KeyCode::Digit6, 5),
+        ] {
+            assert_eq!(normal_action(code), Some(UiAction::SelectQuickbar(slot)));
+        }
+        assert_eq!(normal_action(KeyCode::KeyC), Some(UiAction::SocialMenu));
+        assert_eq!(normal_action(KeyCode::KeyG), Some(UiAction::Guild));
+        assert_eq!(normal_action(KeyCode::KeyT), Some(UiAction::GuildTracker));
+        assert_eq!(normal_action(KeyCode::Tab), Some(UiAction::Journal));
+        assert_eq!(normal_action(KeyCode::KeyX), Some(UiAction::CampMenu));
+        assert_eq!(normal_action(KeyCode::KeyZ), Some(UiAction::Sleep));
+        assert_eq!(normal_action(KeyCode::KeyV), Some(UiAction::SurvivalMenu));
+        assert_eq!(normal_action(KeyCode::Backquote), Some(UiAction::TavernMenu));
+        assert_eq!(normal_action(KeyCode::KeyB), Some(UiAction::Steal));
+        assert_eq!(normal_action(KeyCode::Escape), Some(UiAction::CloseOverlays));
+        assert_eq!(normal_action(KeyCode::F1), Some(UiAction::Help));
+        assert_eq!(normal_action(KeyCode::F2), Some(UiAction::Inspector));
+        assert_eq!(normal_action(KeyCode::F3), Some(UiAction::Mute));
+        assert_eq!(normal_action(KeyCode::F4), Some(UiAction::Beat));
+        assert_eq!(normal_action(KeyCode::F5), Some(UiAction::Reset));
+    }
+
+    #[test]
+    fn normal_bindings_have_no_duplicates() {
+        for (i, (key, action)) in NORMAL_BINDINGS.iter().enumerate() {
+            for (key2, action2) in &NORMAL_BINDINGS[i + 1..] {
+                assert_ne!(key, key2, "key {key:?} is bound twice");
+                assert_ne!(action, action2, "action {action:?} is bound twice");
+            }
+        }
+    }
+
+    #[test]
+    fn no_right_hand_only_bindings() {
+        for code in [
+            KeyCode::KeyH,
+            KeyCode::KeyJ,
+            KeyCode::KeyK,
+            KeyCode::KeyL,
+            KeyCode::KeyY,
+            KeyCode::KeyU,
+            KeyCode::KeyI,
+            KeyCode::KeyO,
+            KeyCode::KeyP,
+            KeyCode::KeyN,
+            KeyCode::Digit7,
+            KeyCode::Digit8,
+            KeyCode::Digit9,
+            KeyCode::Digit0,
+            KeyCode::ArrowUp,
+            KeyCode::ArrowDown,
+            KeyCode::ArrowLeft,
+            KeyCode::ArrowRight,
+        ] {
+            assert_eq!(normal_action(code), None, "{code:?} must not be a gameplay binding");
+        }
+        // `M` (shop) is the one deliberate right-hand binding, next to the mouse hand's reach.
+        assert_eq!(normal_action(KeyCode::KeyM), Some(UiAction::Trade));
+        // Every other gameplay action is bound on a left-hand key; Enter stays as a talk alias.
+        for (code, action) in NORMAL_BINDINGS {
+            assert!(*code == KeyCode::Enter || *code == KeyCode::KeyM || !matches!(
+                code,
+                KeyCode::KeyH
+                    | KeyCode::KeyJ
+                    | KeyCode::KeyK
+                    | KeyCode::KeyL
+                    | KeyCode::KeyY
+                    | KeyCode::KeyU
+                    | KeyCode::KeyI
+                    | KeyCode::KeyO
+                    | KeyCode::KeyP
+                    | KeyCode::KeyN
+                    | KeyCode::KeyM
+                    | KeyCode::Digit7
+                    | KeyCode::Digit8
+                    | KeyCode::Digit9
+                    | KeyCode::Digit0
+            ), "right-hand key {code:?} is the only binding for {action:?}");
+        }
+    }
+
+    #[test]
+    fn social_menu_digits_and_options() {
+        let expected = [
+            UiAction::Greet,
+            UiAction::Inquire,
+            UiAction::Defuse,
+            UiAction::Antagonize,
+            UiAction::Stare,
+            UiAction::Shove,
+            UiAction::Weapon,
+            UiAction::Bribe,
+            UiAction::Confront,
+            UiAction::Surrender,
+            UiAction::Search,
+        ];
+        let actual: Vec<UiAction> = SOCIAL_OPTIONS.iter().map(|(_, a)| *a).collect();
+        assert_eq!(actual, expected);
+        for (i, code) in [
+            KeyCode::Digit1,
+            KeyCode::Digit2,
+            KeyCode::Digit3,
+            KeyCode::Digit4,
+            KeyCode::Digit5,
+            KeyCode::Digit6,
+            KeyCode::Digit7,
+            KeyCode::Digit8,
+            KeyCode::Digit9,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            assert_eq!(social_option_for_digit(code), Some(expected[i]));
+            assert_eq!(modal_option_for_digit(code), Some(i));
+        }
+        assert_eq!(social_option_for_digit(KeyCode::Digit0), None);
+        assert_eq!(modal_option_for_digit(KeyCode::Digit0), None);
+        for action in expected {
+            assert!(is_social_option_action(action));
+        }
+        assert!(!is_social_option_action(UiAction::Attack));
+    }
+
+    #[test]
+    fn lmb_over_ui_does_not_swing() {
+        let mut ui = UiState { started: true, ..Default::default() };
+        assert!(lmb_swings(&ui, false, false, false));
+        assert!(!lmb_swings(&ui, false, false, true), "clicks over UI must not swing");
+        assert!(!lmb_swings(&ui, true, false, false));
+        assert!(!lmb_swings(&ui, false, true, false));
+        ui.typing = true;
+        assert!(!lmb_swings(&ui, false, false, false));
+        ui.typing = false;
+        ui.started = false;
+        assert!(!lmb_swings(&ui, false, false, false));
+    }
+
+    #[test]
+    fn wheel_cycles_quickbar_selection() {
+        assert_eq!(cycle_quickbar(0, 1), 1);
+        assert_eq!(cycle_quickbar(QUICKBAR_SLOTS - 1, 1), 0);
+        assert_eq!(cycle_quickbar(0, -1), QUICKBAR_SLOTS - 1);
+        assert_eq!(cycle_quickbar(2, -1), 1);
+    }
+
+    #[test]
     fn ambient_speech_routes_by_earshot() {
         let mut sp = Speech { pos: [10.0, 10.0], text: "Keep it down.".into(), ..Default::default() };
         let near = Some(Vec2::new(12.0, 13.0));
         let far = Some(Vec2::new(20.0, 10.0));
         assert_eq!(route_speech(&sp, far), SpeechRoute::Direct);
         sp.ambient = true;
-        assert_eq!(route_speech(&sp, near), SpeechRoute::Overheard);
+        // WP2.7: ambient chatter is bubble-only at any distance (no `[Overheard]` chat spam).
+        assert_eq!(route_speech(&sp, near), SpeechRoute::BubbleOnly);
         assert_eq!(route_speech(&sp, far), SpeechRoute::BubbleOnly);
         assert_eq!(route_speech(&sp, None), SpeechRoute::BubbleOnly);
-        let mut h = HarborFx::default();
+        let mut h = WorldFx::default();
         assert_eq!(h.tone_of("a"), (false, ""));
         h.speech_tones.insert("a".into(), (true, "whisper".into()));
         assert_eq!(h.tone_of("a"), (true, "whisper"));
@@ -2139,26 +2956,26 @@ mod tests {
 
     #[test]
     fn world_events_lanterns_bumps_and_social_feedback() {
-        let (mut harbor, mut fx, mut sfx) = (HarborFx::default(), Fx::default(), SfxQueue::default());
+        let (mut harbor, mut fx, mut sfx) = (WorldFx::default(), Fx::default(), SfxQueue::default());
         let ev = WorldEventEvt {
-            event_id: "ration_flare".into(),
-            title: "Ration Line Flare-Up".into(),
+            event_id: "market_quarrel".into(),
+            title: "Market Square Quarrel".into(),
             phase: "started".into(),
             pos: [9.0, 10.0],
-            summary: "Brannoc confronts Osric".into(),
+            summary: "Silas Crane argues with Dorran Ironside".into(),
             ..Default::default()
         };
         // Too far away: no ticker.
         on_world_event(&ev, Some(Vec2::new(40.0, 40.0)), &mut harbor, &mut sfx, 1.0);
         assert!(harbor.event_banner.is_none());
         on_world_event(&ev, Some(Vec2::new(10.0, 10.0)), &mut harbor, &mut sfx, 1.0);
-        assert_eq!(harbor.event_banner_live(2.0).unwrap().title, "Ration Line Flare-Up");
+        assert_eq!(harbor.event_banner_live(2.0).unwrap().title, "Market Square Quarrel");
         assert!(harbor.event_banner_live(1.0 + EVENT_BANNER_LIFE_S + 0.1).is_none());
         assert!(sfx.pending.contains(&Sfx::Event));
         // Mid-event updates don't re-banner.
         let upd = WorldEventEvt { phase: "updated".into(), title: "Other".into(), ..ev.clone() };
         on_world_event(&upd, Some(Vec2::new(10.0, 10.0)), &mut harbor, &mut sfx, 3.0);
-        assert_eq!(harbor.event_banner.as_ref().unwrap().title, "Ration Line Flare-Up");
+        assert_eq!(harbor.event_banner.as_ref().unwrap().title, "Market Square Quarrel");
         // The cached frame mirrors the event immediately.
         let mut f = WorldStateFrame::default();
         upsert_event(&mut f, &ev);
@@ -2166,7 +2983,7 @@ mod tests {
         assert_eq!(f.active_events.len(), 1);
         assert_eq!(f.active_events[0].phase, "resolved");
 
-        let l = LanternLitEvt { lantern_id: "lantern_plaza".into(), by: "sw_c_eamon".into(), tick: 3 };
+        let l = LanternLitEvt { lantern_id: "lantern_plaza".into(), by: "oak_c_bertram".into(), tick: 3 };
         on_lantern_lit(&l, Some(Vec2::new(8.6, 8.2)), &mut harbor, &mut fx, &mut sfx, 4.0);
         assert_eq!(harbor.lantern_lit_s["lantern_plaza"], 4.0);
         assert!(sfx.pending.contains(&Sfx::Lantern) && !fx.vfx.is_empty());
@@ -2174,10 +2991,10 @@ mod tests {
         on_npc_reaction(&NpcReactionEvt { kind: "bump".into(), count: 1, ..Default::default() }, &mut fx, &mut sfx, 5.0);
         assert!(sfx.pending.contains(&Sfx::Bump) && fx.shake_amp(5.0) > 1.0);
 
-        let v = SocialVerbEvt { verb: "antagonize".into(), target_npc_id: "sw_g_harl".into(), rung: 2, tick: 1 };
+        let v = SocialVerbEvt { verb: "antagonize".into(), target_npc_id: "oak_g_rowan".into(), rung: 2, tick: 1 };
         on_social_verb(&v, Vec2::ZERO, &mut fx, &mut sfx, 6.0);
         let fl = fx.floaters.last().unwrap();
-        assert_eq!((fl.text.as_str(), fl.anchor.as_deref()), ("PROVOKED 2/3", Some("sw_g_harl")));
+        assert_eq!((fl.text.as_str(), fl.anchor.as_deref()), ("PROVOKED 2/3", Some("oak_g_rowan")));
         assert!(sfx.pending.contains(&Sfx::Antagonize));
         on_social_verb(&SocialVerbEvt { verb: "greet".into(), ..v.clone() }, Vec2::ZERO, &mut fx, &mut sfx, 6.5);
         assert!(sfx.pending.contains(&Sfx::Greet));

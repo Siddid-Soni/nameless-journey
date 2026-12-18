@@ -11,7 +11,7 @@ from npc_bench.s2_local_brain import LocalSystem2Brain
 
 
 def test_build_cvec_buffer_layer_layout() -> None:
-    import torch
+    torch = pytest.importorskip("torch")
 
     hidden = 16
     n_layer = 36
@@ -70,6 +70,8 @@ def test_local_brain_accepts_llamacpp_backend() -> None:
 def test_llamacpp_live_gguf_smoke_no_torch_cuda() -> None:
     gguf = Path("checkpoints/exp_qwen3_4b_v4_cal/s2_dpo_v4_cal_q4km.gguf")
     bank = Path("checkpoints/exp_qwen3_4b_v4_cal/persona_bank_v4.pt")
+    if bank.is_file():
+        pytest.importorskip("torch")
     brain = LocalSystem2Brain(
         str(gguf),
         backend="llamacpp",

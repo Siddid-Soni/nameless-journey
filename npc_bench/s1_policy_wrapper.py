@@ -503,4 +503,337 @@ class OnnxSystem1Policy(TorchSystem1Policy):
         return TorchSystem1Policy.factory(checkpoint, **kwargs)
 
 
-__all__ = ["OnnxSystem1Policy", "TorchSystem1Policy", "chunk_to_world"]
+class System1V3Policy(BaseSystem1Policy):
+    """System 1 v3 policy wrapper (125-d obs, 60-d cond, 16-way S1_V3_ACTIONS, dual gate).
+
+    Supports both ``backend='torch'`` and ``backend='onnx'`` (CPU ORT) with fast ACT
+    temporal ensembling and drop-in compatibility with ``TickHarness`` S1-S8 scenarios.
+    """
+
+    def __init__(
+        self,
+        model: Any = None,
+        checkpoint: Optional[str | Path] = None,
+        *,
+        seed: int = 0,
+        interrupt_threshold: Optional[float] = None,
+        initiate_threshold: Optional[float] = None,
+        ensemble_decay: float = 0.35,
+        temporal_ensemble: bool = True,
+        refractory_ticks: int = 15,
+        initiate_refractory_ticks: int = 90,
+        clamp_speed: bool = True,
+        idle_deadzone: float = 0.06,
+        device: str = "cpu",
+        backend: str = "torch",
+        onnx_path: Optional[str | Path] = None,
+        ort_session: Any = None,
+        ort_threads: int = 1,
+        name: Optional[str] = None,
+    ) -> None:
+        super().__init__()
+        from .s1_v3_contract import EgocentricObsEncoderV3, S1_V3_ACTIONS
+
+        self.backend = str(backend).lower()
+        self.seed = int(seed)
+        payload: dict[str, Any] = {}
+        self.model: Any = None
+        self.ort_session: Any = None
+        self.device: Any = None
+
+        if self.backend == "onnx":
+            if checkpoint is not None and HAS_TORCH:
+                payload = torch.load(Path(checkpoint), map_location="cpu", weights_only=False)
+            if ort_session is not None:
+                self.ort_session = ort_session
+            elif onnx_path is not None:
+                self.ort_session = _build_ort_session(onnx_path, num_threads=ort_threads)
+            else:
+                raise ValueError("System1V3Policy(backend='onnx') requires onnx_path or ort_session")
+            self._ort_in_names = [i.name for i in self.ort_session.get_inputs()]
+            self._ort_out_names = [o.name for o in self.ort_session.get_outputs()]
+            self._hidden_dim = int(self.ort_session.get_inputs()[2].shape[-1])
+            c_shape = self.ort_session.get_outputs()[0].shape
+            self.chunk_len = int(c_shape[1]) if isinstance(c_shape[1], int) else 16
+            self.name = name or "OnnxS1V3Policy"
+        else:
+            if not HAS_TORCH:
+                raise ImportError("System1V3Policy(backend='torch') requires PyTorch")
+            from .s1_models import load_v3_checkpoint
+            if model is None:
+                if checkpoint is None:
+                    raise ValueError("pass model or checkpoint")
+                model, payload = load_v3_checkpoint(checkpoint, map_location=device)
+            self.model = model.to(device).eval()
+            self.device = torch.device(device)
+            self._hidden_dim = int(model.hidden)
+            self.chunk_len = int(model.chunk_len)
+            self.name = name or "TorchS1V3Policy"
+
+        extra = payload.get("extra", {})
+        metrics = payload.get("metrics", {})
+        meta_map: dict[str, str] = {}
+        if self.ort_session is not None:
+            try:
+                meta_map = dict(self.ort_session.get_modelmeta().custom_metadata_map or {})
+            except Exception:
+                meta_map = {}
+        if interrupt_threshold is None:
+            if "interrupt_threshold" in extra:
+                interrupt_threshold = float(extra["interrupt_threshold"])
+            elif "interrupt_threshold" in metrics:
+                interrupt_threshold = float(metrics["interrupt_threshold"])
+            elif "interrupt_threshold" in meta_map:
+                interrupt_threshold = float(meta_map["interrupt_threshold"])
+            else:
+                interrupt_threshold = 0.90
+        if initiate_threshold is None:
+            if "initiate_threshold" in extra:
+                initiate_threshold = float(extra["initiate_threshold"])
+            elif "initiate_threshold" in metrics:
+                initiate_threshold = float(metrics["initiate_threshold"])
+            elif "initiate_threshold" in meta_map:
+                initiate_threshold = float(meta_map["initiate_threshold"])
+            else:
+                initiate_threshold = 0.65
+        self.interrupt_threshold = float(interrupt_threshold)
+        self.initiate_threshold = float(initiate_threshold)
+        self.ensemble_decay = float(ensemble_decay)
+        self.temporal_ensemble = bool(temporal_ensemble)
+        self.refractory_ticks = int(refractory_ticks)
+        self.initiate_refractory_ticks = int(initiate_refractory_ticks)
+        self.clamp_speed = bool(clamp_speed)
+        self.idle_deadzone = float(idle_deadzone)
+        self._decay_lut = np.array([math.exp(-self.ensemble_decay * a) for a in range(self.chunk_len)], dtype=np.float32)
+        self._decay_lut_col = self._decay_lut.reshape(1, self.chunk_len, 1)
+        self._actions_tuple = tuple(S1_V3_ACTIONS)
+        self.encoder = EgocentricObsEncoderV3()
+        self.recurrent = True
+
+        self.hidden: dict[str, np.ndarray] = {}
+        self.last_prob: dict[str, float] = {}
+        self.last_fire: dict[str, int] = {}
+        self.last_initiate_prob: dict[str, float] = {}
+        self.last_initiate_fire: dict[str, int] = {}
+        self.last_v3_action: dict[str, str] = {}
+        self.interrupt_log: list[dict[str, Any]] = []
+        self.initiate_log: list[dict[str, Any]] = []
+
+        self._roster: tuple[str, ...] = ()
+        self._h_buf: Optional[np.ndarray] = None
+        self._world4_buf: Optional[np.ndarray] = None
+        self._headings_buf: Optional[np.ndarray] = None
+        self._ens_acc: Optional[np.ndarray] = None
+        self._ens_w: Optional[np.ndarray] = None
+        self._ens_counts: Optional[np.ndarray] = None
+        self._ens_last_tick: Optional[np.ndarray] = None
+        self._ens_store: dict[str, tuple[np.ndarray, np.ndarray, int, int]] = {}
+
+    @classmethod
+    def factory(
+        cls,
+        checkpoint: Optional[str | Path] = None,
+        *,
+        onnx_path: Optional[str | Path] = None,
+        backend: str = "onnx",
+        **kwargs: Any,
+    ) -> Callable[[int], "System1V3Policy"]:
+        kw = dict(kwargs)
+        if backend == "onnx":
+            if onnx_path is None and checkpoint is not None and str(checkpoint).endswith(".onnx"):
+                onnx_path = checkpoint
+                checkpoint = None
+            assert onnx_path is not None
+            sess = _build_ort_session(onnx_path, num_threads=int(kw.get("ort_threads", 1)))
+            kw["ort_session"] = sess
+            kw["backend"] = "onnx"
+            return lambda seed: cls(None, checkpoint, seed=seed, **kw)
+        from .s1_models import load_v3_checkpoint
+        assert checkpoint is not None
+        model, payload = load_v3_checkpoint(checkpoint, map_location=kw.get("device", "cpu"))
+        kw.setdefault("interrupt_threshold", payload.get("extra", {}).get("interrupt_threshold"))
+        kw.setdefault("initiate_threshold", payload.get("extra", {}).get("initiate_threshold"))
+        return lambda seed: cls(model, seed=seed, backend="torch", **kw)
+
+    def reset(self) -> None:
+        self.encoder.reset()
+        self.hidden.clear()
+        self.last_prob.clear()
+        self.last_fire.clear()
+        self.last_initiate_prob.clear()
+        self.last_initiate_fire.clear()
+        self.last_v3_action.clear()
+        self.interrupt_log.clear()
+        self.initiate_log.clear()
+        self._roster = ()
+        self._h_buf = None
+        self._world4_buf = None
+        self._headings_buf = None
+        self._ens_acc = None
+        self._ens_w = None
+        self._ens_counts = None
+        self._ens_last_tick = None
+        self._ens_store.clear()
+        self.reset_timing()
+
+    def _ensure_roster(self, ids: tuple[str, ...]) -> None:
+        if ids == self._roster:
+            return
+        if self._roster:
+            if self._h_buf is not None:
+                for k, nid in enumerate(self._roster):
+                    self.hidden[nid] = self._h_buf[k].copy()
+            if self._ens_acc is not None and self._ens_w is not None and self._ens_counts is not None and self._ens_last_tick is not None:
+                for k, nid in enumerate(self._roster):
+                    self._ens_store[nid] = (
+                        self._ens_acc[k].copy(),
+                        self._ens_w[k].copy(),
+                        int(self._ens_counts[k]),
+                        int(self._ens_last_tick[k]),
+                    )
+        n = len(ids)
+        K = self.chunk_len
+        self._roster = ids
+        self._h_buf = np.zeros((n, self._hidden_dim), dtype=np.float32)
+        self._world4_buf = np.empty((n, K, 4), dtype=np.float32)
+        self._headings_buf = np.empty(n, dtype=np.float64)
+        self._ens_acc = np.zeros((n, K, 4), dtype=np.float32)
+        self._ens_w = np.zeros((n, K), dtype=np.float32)
+        self._ens_counts = np.zeros(n, dtype=np.int32)
+        self._ens_last_tick = np.full(n, -10 ** 9, dtype=np.int64)
+        for k, nid in enumerate(ids):
+            if nid in self.hidden:
+                self._h_buf[k] = self.hidden[nid]
+            st = self._ens_store.get(nid)
+            if st is not None:
+                self._ens_acc[k] = st[0]
+                self._ens_w[k] = st[1]
+                self._ens_counts[k] = st[2]
+                self._ens_last_tick[k] = st[3]
+
+    def step(self, obs: System1Observation) -> MotorAction:
+        return self._step_batch_impl([obs])[0]
+
+    def _step_batch_impl(self, observations: Sequence[System1Observation]) -> list[MotorAction]:
+        from .s1_v3_contract import map_v3_action_to_legacy_misc
+
+        if not observations:
+            return []
+        ids = tuple(o.npc_id for o in observations)
+        self._ensure_roster(ids)
+        enc = self.encoder.encode_batch(observations)
+        h_in = self._h_buf
+        assert h_in is not None
+
+        if self.backend == "onnx":
+            in_names = self._ort_in_names
+            outs = self.ort_session.run(
+                self._ort_out_names,
+                {in_names[0]: enc.obs, in_names[1]: enc.cond, in_names[2]: h_in},
+            )
+            full_chunk, int_logits, init_logits, h_out = outs[0], outs[1], outs[2], outs[3]
+            self._h_buf = np.ascontiguousarray(h_out, dtype=np.float32)
+        else:
+            with torch.inference_mode():
+                o_t = torch.from_numpy(enc.obs).to(self.device)
+                c_t = torch.from_numpy(enc.cond).to(self.device)
+                h_t = torch.from_numpy(h_in).to(self.device)
+                fc, il, inl, ho = self.model.step(o_t, c_t, h_t)
+                full_chunk = fc.cpu().numpy()
+                int_logits = il.cpu().numpy()
+                init_logits = inl.cpu().numpy()
+                self._h_buf = np.ascontiguousarray(ho.cpu().numpy(), dtype=np.float32)
+
+        # Unpack 20-dim action_chunk = [0:4] motor + [4:20] 16-way discrete logits
+        chunk_np = full_chunk[:, :, :4]
+        act_logits = full_chunk[:, 0, 4:20]
+
+        # Dual gates sigmoid
+        int_probs = 1.0 / (1.0 + np.exp(-np.clip(int_logits.reshape(-1), -60.0, 60.0)))
+        init_probs = 1.0 / (1.0 + np.exp(-np.clip(init_logits.reshape(-1), -60.0, 60.0)))
+
+        headings = self._headings_buf
+        world4 = self._world4_buf
+        assert headings is not None and world4 is not None
+        for k, o in enumerate(observations):
+            headings[k] = o.self_facing
+        _rotate_motion_to_world(chunk_np, headings, world4)
+
+        n = len(observations)
+        K = self.chunk_len
+        fires = [False] * n
+        for k, o in enumerate(observations):
+            p_int = float(int_probs[k])
+            above = p_int > self.interrupt_threshold
+            was = self.last_prob.get(o.npc_id, 0.0) > self.interrupt_threshold
+            self.last_prob[o.npc_id] = p_int
+            if above:
+                last_f = self.last_fire.get(o.npc_id)
+                if not (was and last_f is not None and o.tick - last_f < self.refractory_ticks):
+                    self.last_fire[o.npc_id] = o.tick
+                    fires[k] = True
+            p_init = float(init_probs[k])
+            above_i = p_init > self.initiate_threshold
+            was_i = self.last_initiate_prob.get(o.npc_id, 0.0) > self.initiate_threshold
+            self.last_initiate_prob[o.npc_id] = p_init
+            if above_i and not was_i:
+                last_fi = self.last_initiate_fire.get(o.npc_id)
+                if last_fi is None or (o.tick - last_fi) >= self.initiate_refractory_ticks:
+                    self.last_initiate_fire[o.npc_id] = o.tick
+                    self.initiate_log.append({"npc": o.npc_id, "tick": int(o.tick), "p": p_init})
+
+        if self.temporal_ensemble:
+            acc = self._ens_acc
+            wbuf = self._ens_w
+            cnt = self._ens_counts
+            last_t = self._ens_last_tick
+            assert acc is not None and wbuf is not None and cnt is not None and last_t is not None
+            out4 = np.empty((n, 4), dtype=np.float32)
+            for k, o in enumerate(observations):
+                dt = o.tick - int(last_t[k])
+                if fires[k] or dt <= 0 or dt >= K:
+                    acc[k].fill(0.0)
+                    wbuf[k].fill(0.0)
+                    cnt[k] = 0
+                else:
+                    acc[k, :K - dt] = acc[k, dt:]
+                    acc[k, K - dt:].fill(0.0)
+                    wbuf[k, :K - dt] = wbuf[k, dt:]
+                    wbuf[k, K - dt:].fill(0.0)
+                    cnt[k] = max(0, int(cnt[k]) - dt)
+                last_t[k] = o.tick
+                acc[k] += world4[k] * self._decay_lut[:, None]
+                wbuf[k] += self._decay_lut
+                cnt[k] = min(K, int(cnt[k]) + 1)
+                out4[k] = acc[k, 0] / max(float(wbuf[k, 0]), 1e-12)
+        else:
+            out4 = world4[:, 0, :]
+
+        vx_arr = out4[:, 0] * SPEED_NORM
+        vy_arr = out4[:, 1] * SPEED_NORM
+        sp_arr = np.hypot(vx_arr, vy_arr)
+        face_arr = np.arctan2(out4[:, 3], out4[:, 2])
+        act_idx = np.argmax(act_logits, axis=1)
+
+        out: list[MotorAction] = []
+        for k, o in enumerate(observations):
+            vx, vy, sp = float(vx_arr[k]), float(vy_arr[k]), float(sp_arr[k])
+            if sp < self.idle_deadzone:
+                vx, vy = 0.0, 0.0
+            elif self.clamp_speed and sp > o.max_speed > 0.0:
+                scale = o.max_speed / sp
+                vx *= scale
+                vy *= scale
+            v3_name = self._actions_tuple[int(act_idx[k])]
+            self.last_v3_action[o.npc_id] = v3_name
+            misc_legacy = map_v3_action_to_legacy_misc(v3_name)
+            ev = None
+            if fires[k]:
+                p_val = float(int_probs[k])
+                ev = InterruptEvent("learned_interrupt", None, int(o.tick), clamp(p_val, 0.0, 1.0))
+                self.interrupt_log.append({"npc": o.npc_id, "tick": int(o.tick), "p": p_val})
+            out.append(MotorAction(vx, vy, float(face_arr[k]), misc_legacy, ev))
+        return out
+
+
+__all__ = ["OnnxSystem1Policy", "System1V3Policy", "TorchSystem1Policy", "chunk_to_world"]

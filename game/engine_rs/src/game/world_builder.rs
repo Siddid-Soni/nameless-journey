@@ -1,320 +1,409 @@
-//! Canon Saltmere Wharf world builder (16 named NPCs, harbor obstacles, stalls, gate, spots, wares).
+//! Generic zone world builder: turns one `game/content/zones/<id>.json` (+ its cast from
+//! `npcs.json`) into a physics [`World`], nav grid, NPC agents and the client layout payload.
+//! Nothing here knows about any particular town; every position, building and NPC is data.
 
+use crate::content::{Content, NpcDef, Rect4, RoutineEntry, ZoneDef};
 use crate::game::items::{build_interactables, item_def};
-use crate::game::navigation::{HarborNavGrid, NAV_CLEARANCE};
+use crate::game::navigation::{NAV_CLEARANCE, NavGrid};
+use crate::rpg::clock::TimeBlock;
+use crate::rpg::rng::DetRng;
 use crate::sim::canon::{CharacterCard, WorldCanon};
 use crate::sim::mind::NpcAgent;
 use crate::sim::types::{ActivitySpot, Archetype};
 use crate::sim::world::World;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::f64::consts::PI;
 
-pub const CAST_ORDER: [&str; 16] = [
-    // 4 Harbor Watch Guards
-    "sw_g_ysolde",
-    "sw_g_harl",
-    "sw_g_pell",
-    "sw_g_corwen",
-    // 5 Harbor Guild Merchants
-    "sw_m_osric",
-    "sw_m_wenna",
-    "sw_m_bram",
-    "sw_m_hesk",
-    "sw_m_liesel",
-    // 7 Dockworkers & Townsfolk
-    "sw_c_brannoc",
-    "sw_c_nessa",
-    "sw_c_aldo",
-    "sw_c_sorcha",
-    "sw_c_eamon",
-    "sw_c_magda",
-    "sw_c_una",
-];
-
-pub const KEYHOLDERS: &[&str] = &["sw_g_ysolde", "sw_g_corwen", "sw_m_osric"];
-pub const COUNTER_VENDORS: &[&str] = &["sw_c_sorcha"];
-
-pub fn sprite_archetype_for(card_id: &str) -> &'static str {
-    match card_id {
-        "sw_g_ysolde" | "sw_g_harl" | "sw_g_pell" | "sw_g_corwen" => "guard",
-        "sw_m_osric" | "sw_m_wenna" | "sw_m_bram" | "sw_m_hesk" => "merchant",
-        "sw_m_liesel" => "clerk",
-        "sw_c_brannoc" | "sw_c_aldo" | "sw_c_eamon" => "docker",
-        _ => "townsfolk",
-    }
-}
-
-pub fn initial_spawn_for(card_id: &str) -> ([f64; 2], f64) {
-    match card_id {
-        "sw_g_ysolde" => ([15.4, 12.1], -PI * 0.55),
-        "sw_g_harl" => ([16.4, 10.6], PI * 0.85),
-        "sw_g_pell" => ([13.4, 8.8], -PI * 0.6),
-        "sw_g_corwen" => ([16.2, 13.0], -PI * 0.5),
-        "sw_m_osric" => ([14.2, 12.2], -PI * 0.65),
-        "sw_m_wenna" => ([7.4, 8.5], -PI * 0.45),
-        "sw_m_bram" => ([12.5, 14.3], -PI * 0.5),
-        "sw_m_hesk" => ([9.9, 11.1], -PI * 0.5),
-        "sw_m_liesel" => ([11.6, 13.4], -PI * 0.65),
-        "sw_c_brannoc" => ([8.8, 10.2], 0.35),
-        "sw_c_nessa" => ([9.4, 9.8], 1.1),
-        "sw_c_aldo" => ([11.2, 6.7], -1.2),
-        "sw_c_sorcha" => ([6.1, 13.6], -1.4),
-        "sw_c_eamon" => ([14.5, 6.2], 2.4),
-        "sw_c_magda" => ([8.2, 4.2], 0.8),
-        "sw_c_una" => ([4.4, 7.6], -0.3),
-        _ => ([10.0, 9.0], 0.0),
-    }
-}
-
-pub struct StallSpec {
-    pub id: &'static str,
-    pub owner_id: &'static str,
-    pub min_x: f64,
-    pub min_y: f64,
-    pub max_x: f64,
-    pub max_y: f64,
-    pub label: &'static str,
-    pub theme: &'static str,
-}
-
-pub const STALL_SPECS: &[StallSpec] = &[
-    StallSpec { id: "wenna_stall", owner_id: "sw_m_wenna", min_x: 6.6, min_y: 9.0, max_x: 8.2, max_y: 9.9, label: "Wenna's Fish Stall", theme: "fish" },
-    StallSpec { id: "hesk_stall", owner_id: "sw_m_hesk", min_x: 9.1, min_y: 11.7, max_x: 10.7, max_y: 12.6, label: "Hesk's Bakery Stall", theme: "bread" },
-    StallSpec { id: "bram_stall", owner_id: "sw_m_bram", min_x: 11.7, min_y: 14.9, max_x: 13.3, max_y: 15.8, label: "Bram's Rope & Tar", theme: "rope" },
-    StallSpec { id: "osric_shed", owner_id: "sw_m_osric", min_x: 13.5, min_y: 12.8, max_x: 14.9, max_y: 13.5, label: "Guild Grain Counter", theme: "grain" },
-];
+/// Interior wall thickness for walk-in buildings (metres).
+pub const INTERIOR_WALL_M: f64 = 0.4;
 
 #[derive(Debug, Clone)]
 pub struct WareSpec {
-    pub id: &'static str,
+    pub id: String,
     pub base_price: i64,
-    pub desc: &'static str,
+    pub desc: String,
 }
 
-pub fn wares_for_merchant(npc_id: &str) -> &'static [WareSpec] {
-    match npc_id {
-        "sw_m_hesk" => &[
-            WareSpec { id: "barley_loaf", base_price: 4, desc: "Dense ration-day barley bread, still warm." },
-            WareSpec { id: "salted_hardtack", base_price: 3, desc: "Sea-biscuit stamped with the Guild mark." },
-            WareSpec { id: "bonded_grain_sack", base_price: 12, desc: "Heavy burlap sack of storm-saved barley." },
-            WareSpec { id: "tavern_ale", base_price: 3, desc: "Stout swapped from Sorcha for day-old loaves." },
-        ],
-        "sw_m_wenna" => &[
-            WareSpec { id: "smoked_herring", base_price: 3, desc: "Oak-smoked catch from the dawn tide." },
-            WareSpec { id: "pickled_eels", base_price: 5, desc: "Jarred quay eels in brine and pepper." },
-            WareSpec { id: "barley_loaf", base_price: 4, desc: "Traded from Hesk before the bell." },
-        ],
-        "sw_m_bram" => &[
-            WareSpec { id: "tarred_rope", base_price: 5, desc: "Thirty feet of hemp hawser, freshly pitched." },
-            WareSpec { id: "lantern_oil", base_price: 6, desc: "Tin flask of whale-oil for curfew nights." },
-            WareSpec { id: "guild_wharf_pass", base_price: 10, desc: "Wax-sealed transit chit—asks few questions." },
-            WareSpec { id: "belaying_pin", base_price: 9, desc: "Iron-banded hardwood club off a wrecked brig's rail." },
-        ],
-        "sw_m_osric" => &[
-            WareSpec { id: "bonded_grain_sack", base_price: 12, desc: "Sealed Harbor Guild barley from the shed." },
-            WareSpec { id: "guild_wharf_pass", base_price: 10, desc: "Stamped quay writ bearing Osric's tally." },
-            WareSpec { id: "lantern_oil", base_price: 6, desc: "Watch-grade amber oil for the eastern pier." },
-        ],
-        "sw_m_liesel" => &[
-            WareSpec { id: "guild_wharf_pass", base_price: 10, desc: "Properly ledgered wharf transit chit." },
-            WareSpec { id: "barley_loaf", base_price: 4, desc: "Ration-line bread chit redeemable at Hesk's." },
-            WareSpec { id: "lantern_oil", base_price: 6, desc: "Standard harbor watch-lantern refill." },
-        ],
-        "sw_c_sorcha" => &[
-            WareSpec { id: "tavern_ale", base_price: 3, desc: "Dark harbor stout, poured from the tap." },
-            WareSpec { id: "smoked_herring", base_price: 3, desc: "Bar-snack herring from the tavern smokehouse." },
-        ],
-        _ => &[
-            WareSpec { id: "barley_loaf", base_price: 4, desc: "Ration-day barley bread." },
-            WareSpec { id: "smoked_herring", base_price: 3, desc: "Tide-fresh smoked herring." },
-            WareSpec { id: "tarred_rope", base_price: 5, desc: "Coiled hemp line for the docks." },
-            WareSpec { id: "lantern_oil", base_price: 6, desc: "Tin flask of bright lantern oil." },
-        ],
-    }
+/// Shop inventory for an NPC from `npcs.json` (`shop_inventory`), priced from `items.json`.
+pub fn wares_for_npc(content: &Content, npc_id: &str) -> Vec<WareSpec> {
+    content.npc(npc_id).map(|n| wares_from(content, &n.shop_inventory)).unwrap_or_default()
+}
+
+/// Black-market stock for a fence (`fence_inventory`).
+pub fn fence_wares_for_npc(content: &Content, npc_id: &str) -> Vec<WareSpec> {
+    content.npc(npc_id).map(|n| wares_from(content, &n.fence_inventory)).unwrap_or_default()
+}
+
+fn wares_from(content: &Content, list: &[crate::content::WareDef]) -> Vec<WareSpec> {
+    list.iter()
+        .filter_map(|w| {
+            let it = content.item(&w.item)?;
+            Some(WareSpec {
+                id: w.item.clone(),
+                base_price: w.price.unwrap_or(it.base_price).max(1),
+                desc: w.desc.clone().unwrap_or_else(|| it.desc.clone()),
+            })
+        })
+        .collect()
 }
 
 pub fn ware_to_wire(w: &WareSpec, price_mult: f32) -> Value {
     let price = ((w.base_price as f32) * price_mult).round().max(1.0) as i64;
-    let d = item_def(w.id);
+    let d = item_def(&w.id);
     json!({
         "id": w.id,
-        "name": d.map(|x| x.name).unwrap_or(w.id),
-        "icon": d.map(|x| x.icon).unwrap_or(w.id),
-        "kind": d.map(|x| x.kind).unwrap_or("quest"),
+        "name": d.map(|x| x.name.as_str()).unwrap_or(w.id.as_str()),
+        "icon": d.map(|x| x.icon.as_str()).unwrap_or(w.id.as_str()),
+        "kind": d.map(|x| x.kind.as_str()).unwrap_or("quest"),
         "base_price": w.base_price,
         "price": price,
         "desc": w.desc,
     })
 }
 
+/// A prop after scatter expansion (what the client draws and what may collide).
+#[derive(Debug, Clone)]
+pub struct PlacedProp {
+    pub id: String,
+    pub prop: String,
+    pub center: [f64; 2],
+    pub size: [f64; 2],
+    pub footprint: Rect4,
+    pub blocks: bool,
+}
+
 pub struct BuiltWorld {
+    pub zone_id: String,
+    pub zone: ZoneDef,
     pub canon: WorldCanon,
     pub world: World,
-    pub nav: HarborNavGrid,
+    pub nav: NavGrid,
     pub agents: HashMap<String, NpcAgent>,
     pub cards_by_npc: HashMap<String, CharacterCard>,
+    /// NPC ids living in this zone, in content order.
+    pub cast: Vec<String>,
+    pub props: Vec<PlacedProp>,
     pub layout_meta: Value,
 }
 
-pub fn build_saltmere_world(canon: WorldCanon, seed: u64) -> BuiltWorld {
-    let mut w = World::new(seed, "saltmere_wharf", 20.0, 20.0);
+impl BuiltWorld {
+    pub fn is_town(&self) -> bool {
+        self.zone.is_town()
+    }
 
-    // Dockside Tavern
-    w.add_obstacle("tavern_main", 1.8, 15.8, 7.6, 18.8, "building", true, true);
-    // Bonded Grain Shed + south doorway
-    w.add_obstacle("grain_shed_west", 14.0, 13.7, 15.2, 18.4, "building", true, true);
-    w.add_obstacle("grain_shed_north", 15.2, 17.3, 18.8, 18.4, "building", true, true);
-    w.add_obstacle("grain_shed_east", 17.7, 13.7, 18.8, 17.3, "building", true, true);
-    w.add_obstacle("grain_shed_south_e", 16.6, 13.7, 17.7, 14.4, "building", true, true);
-    w.add_door("shed_gate", 15.2, 13.55, 16.6, 13.95, false, true);
+    pub fn spot_pos(&self, spot_id: &str) -> Option<[f64; 2]> {
+        self.world.activity_spots.iter().find(|s| s.spot_id == spot_id).map(|s| s.pos)
+    }
 
-    // Net shed wall
-    w.add_obstacle("net_shed_wall", 1.4, 8.6, 3.0, 10.4, "wall", true, true);
+    pub fn card(&self, nid: &str) -> Option<&CharacterCard> {
+        self.cards_by_npc.get(nid)
+    }
+}
 
-    // Crate clusters
-    let crate_boxes = [
-        ("crates_west", 2.8, 5.2, 3.8, 6.0),
-        ("crates_mid", 11.8, 4.6, 12.8, 5.4),
-        ("crates_pier", 17.6, 7.4, 18.6, 8.3),
-        ("crates_alley", 8.6, 15.4, 9.6, 16.2),
+/// Resolve the spot an NPC should stand at for a time block (patrol -> first waypoint,
+/// offsite -> the zone's first gate).
+pub fn routine_anchor(zone: &ZoneDef, npc: &NpcDef, block: TimeBlock) -> [f64; 2] {
+    let entry = match block {
+        TimeBlock::Morning => &npc.routine.morning,
+        TimeBlock::Work => &npc.routine.work,
+        TimeBlock::EveningTavern => &npc.routine.evening_tavern,
+        TimeBlock::NightSleep => &npc.routine.night_sleep,
+    };
+    let fallback = zone.spawn;
+    match entry {
+        RoutineEntry::Spot(s) => zone.spot(s).map(|sp| sp.pos).unwrap_or(fallback),
+        RoutineEntry::Patrol { patrol } => zone
+            .patrols
+            .get(patrol)
+            .and_then(|r| r.first())
+            .and_then(|s| zone.spot(s))
+            .map(|sp| sp.pos)
+            .unwrap_or(fallback),
+        RoutineEntry::Offsite { .. } => zone.gates.first().map(|g| g.arrive).unwrap_or(fallback),
+    }
+}
+
+fn expand_props(zone: &ZoneDef, seed: u64) -> Vec<PlacedProp> {
+    let mut out: Vec<PlacedProp> = zone
+        .props
+        .iter()
+        .map(|p| {
+            let fp = p.footprint();
+            let size = p.size_m.unwrap_or([(fp[2] - fp[0]).max(0.4), (fp[3] - fp[1]).max(0.4)]);
+            PlacedProp { id: p.id.clone(), prop: p.prop.clone(), center: p.center(), size, footprint: fp, blocks: p.blocks }
+        })
+        .collect();
+    // Keep scattered props off gates, spots and resource nodes so routes stay walkable.
+    let keep_clear: Vec<([f64; 2], f64)> = zone
+        .gates
+        .iter()
+        .flat_map(|g| [(g.pos, 3.2), (g.arrive, 2.2)])
+        .chain(zone.spots.iter().map(|s| (s.pos, 1.8)))
+        .chain(zone.resource_nodes.iter().map(|r| (r.pos, 1.4)))
+        .chain(std::iter::once((zone.spawn, 2.0)))
+        .collect();
+    for (si, sc) in zone.scatter.iter().enumerate() {
+        let mut rng = DetRng::new(seed ^ sc.seed, 0x5CA7 + si as u64);
+        let size = sc.size_m.unwrap_or([1.0, 1.0]);
+        let r = sc.radius.unwrap_or(size[0] * 0.3);
+        let mut placed = 0;
+        let mut tries = 0;
+        while placed < sc.count && tries < sc.count * 40 {
+            tries += 1;
+            let x = sc.rect[0] + rng.next_f64() * (sc.rect[2] - sc.rect[0]);
+            let y = sc.rect[1] + rng.next_f64() * (sc.rect[3] - sc.rect[1]);
+            let p = [x, y];
+            if sc.avoid.iter().any(|a| crate::content::rect_contains(a, p)) {
+                continue;
+            }
+            if keep_clear.iter().any(|(c, d)| (c[0] - x).hypot(c[1] - y) < *d) {
+                continue;
+            }
+            let min_gap = if sc.blocks { (r * 2.0 + 1.15).max(1.4) } else { (r * 2.0 + 0.5).max(1.1) };
+            if out.iter().any(|o| (o.center[0] - x).hypot(o.center[1] - y) < min_gap) {
+                continue;
+            }
+            out.push(PlacedProp {
+                id: format!("scatter_{si}_{placed}"),
+                prop: sc.prop.clone(),
+                center: p,
+                size,
+                footprint: [x - r, y - r, x + r, y + r],
+                blocks: sc.blocks,
+            });
+            placed += 1;
+        }
+    }
+    out
+}
+
+fn interior_walls(b: &crate::content::BuildingDef) -> Vec<(String, Rect4)> {
+    let [x0, y0, x1, y1] = b.rect;
+    let t = INTERIOR_WALL_M;
+    let mut sides: Vec<(&str, Rect4)> = vec![
+        ("south", [x0, y0, x1, y0 + t]),
+        ("north", [x0, y1 - t, x1, y1]),
+        ("west", [x0, y0, x0 + t, y1]),
+        ("east", [x1 - t, y0, x1, y1]),
     ];
-    for (cid, x0, y0, x1, y1) in crate_boxes {
-        w.add_obstacle(cid, x0, y0, x1, y1, "crates", false, true);
+    let mut out = Vec::new();
+    let door = b.door.as_ref();
+    for (side, r) in sides.drain(..) {
+        match door.filter(|d| d.side == side) {
+            Some(d) => {
+                let half = d.width * 0.5;
+                if side == "south" || side == "north" {
+                    let (a, z) = (d.center - half, d.center + half);
+                    if a > r[0] {
+                        out.push((format!("{}_{side}_a", b.id), [r[0], r[1], a, r[3]]));
+                    }
+                    if z < r[2] {
+                        out.push((format!("{}_{side}_b", b.id), [z, r[1], r[2], r[3]]));
+                    }
+                } else {
+                    let (a, z) = (d.center - half, d.center + half);
+                    if a > r[1] {
+                        out.push((format!("{}_{side}_a", b.id), [r[0], r[1], r[2], a]));
+                    }
+                    if z < r[3] {
+                        out.push((format!("{}_{side}_b", b.id), [r[0], z, r[2], r[3]]));
+                    }
+                }
+            }
+            None => out.push((format!("{}_{side}", b.id), r)),
+        }
     }
+    out
+}
 
-    // Water along south shore leaving eastern pier walkway open x=15.4..18.4
-    w.add_obstacle("harbor_water_west", 0.0, 0.0, 15.4, 2.2, "water", false, true);
-    w.add_obstacle("harbor_water_east", 18.4, 0.0, 20.0, 2.2, "water", false, true);
+/// Build one zone. `minutes` places every resident at its routine spot for the current block.
+pub fn build_zone_world(content: &Content, zone_id: &str, seed: u64, minutes: f64) -> Result<BuiltWorld, String> {
+    let zone = content.zone(zone_id).ok_or_else(|| format!("unknown zone {zone_id:?}"))?.clone();
+    let canon = content.canon_for_zone(zone_id);
+    let mut w = World::new(seed, zone_id, zone.size_m[0], zone.size_m[1]);
+    w.beat = content.beat_at(minutes);
 
-    // Curfew bell
-    w.add_alarm("curfew_bell", [15.0, 10.6]);
-
-    // Stalls
+    for wl in &zone.walls {
+        let r = wl.rect;
+        w.add_obstacle(&wl.id, r[0], r[1], r[2], r[3], "wall", true, true);
+    }
+    for b in &zone.buildings {
+        if b.interior {
+            for (id, r) in interior_walls(b) {
+                w.add_obstacle(id, r[0], r[1], r[2], r[3], "wall", true, true);
+            }
+        } else {
+            let r = b.rect;
+            w.add_obstacle(&b.id, r[0], r[1], r[2], r[3], "building", true, true);
+        }
+    }
+    let props = expand_props(&zone, seed);
+    for p in props.iter().filter(|p| p.blocks) {
+        let r = p.footprint;
+        let occludes = p.prop.contains("wall") || p.prop.contains("pillar");
+        w.add_obstacle(&p.id, r[0], r[1], r[2], r[3], "prop", occludes, true);
+    }
+    for it in zone.interactables.iter().filter(|it| it.kind == "notice_board") {
+        let [x, y] = it.pos;
+        w.add_obstacle(&it.id, x - 0.35, y - 0.15, x + 0.35, y + 0.15, "prop", false, true);
+    }
     let mut owner_to_stall: HashMap<String, String> = HashMap::new();
-    for st in STALL_SPECS {
-        w.add_stall(st.id, st.min_x, st.min_y, st.max_x, st.max_y, st.owner_id, 4);
-        owner_to_stall.insert(st.owner_id.to_string(), st.id.to_string());
+    for st in &zone.stalls {
+        let r = st.rect;
+        w.add_stall(&st.id, r[0], r[1], r[2], r[3], &st.owner, st.goods);
+        owner_to_stall.insert(st.owner.clone(), st.id.clone());
+    }
+    // Guard posts double as alarm points (call_backup / acoustic alarms).
+    for sp in zone.spots_tagged("guard_post") {
+        w.add_alarm(&sp.id, sp.pos);
     }
 
-    let mut nav = HarborNavGrid::new(w.width, w.height);
+    let mut nav = NavGrid::new(w.width, w.height);
     nav.rebuild(&w);
-
-    let spots = clear_activity_spots(&canon.activity_spots, &nav);
+    let spots = clear_activity_spots(&canon.activity_spots, &nav, zone.spawn);
     w.activity_spots = spots.clone();
+    let spot_at = |id: &str| spots.iter().find(|s| s.spot_id == id).map(|s| s.pos);
 
-    // Player body
-    w.add_body("player", Archetype::Player, [10.0, 9.5], PI * 0.45, true, 4.2);
-    w.give_item("player", "Tattered Dock Pass");
+    let spawn = nav.nearest_walkable(zone.spawn);
+    w.add_body("player", Archetype::Player, spawn, 0.0, true, Archetype::Player.max_speed());
 
-    // 16 canon NPCs
+    let block = TimeBlock::from_minutes(minutes);
+    let cast = content.cast_of(zone_id);
     let mut cards_by_npc = HashMap::new();
     let mut agents = HashMap::new();
-    for (idx, &cid) in CAST_ORDER.iter().enumerate() {
-        let card = canon
-            .card(cid)
-            .unwrap_or_else(|| panic!("missing canon card {cid}"))
-            .clone();
-        let (raw_pos, facing) = initial_spawn_for(cid);
-        let pos = nav.nearest_walkable(raw_pos);
+    for nid in &cast {
+        let npc = content.npc(nid).expect("cast member");
+        let card = content.card(npc);
+        let anchor = match routine_entry(npc, block) {
+            RoutineEntry::Spot(s) => spot_at(s).unwrap_or_else(|| routine_anchor(&zone, npc, block)),
+            _ => routine_anchor(&zone, npc, block),
+        };
+        let pos = nav.nearest_walkable(anchor);
         let arch = card.arch();
-        w.add_body(cid, arch, pos, facing, false, arch.max_speed());
+        let facing = crate::sim::types::crc32_str(nid) as f64 / u32::MAX as f64 * std::f64::consts::TAU;
+        w.add_body(nid, arch, pos, facing, false, arch.max_speed());
         if arch == Archetype::Guard {
-            w.give_item(cid, "weapon");
+            w.give_item(nid, "weapon");
         }
-        if KEYHOLDERS.contains(&cid) {
-            w.give_item(cid, "key:shed_gate");
+        if npc.has_trait("keyholder") {
+            w.give_item(nid, "key:gate");
         }
-        if arch == Archetype::Merchant || matches!(cid, "sw_c_brannoc" | "sw_c_una" | "sw_g_harl") {
-            w.give_item(cid, "reward:coin_pouch");
+        if arch == Archetype::Merchant || npc.purse >= 10 {
+            w.give_item(nid, "reward:coin_pouch");
         }
-        if matches!(cid, "sw_m_osric" | "sw_m_liesel" | "sw_g_corwen") {
-            w.give_item(cid, "reward:grain_chit");
-        }
-        let home_spot = if idx % 2 == 0 { "home_doorway_w" } else { "home_doorway_e" }.to_string();
-        let agent = NpcAgent::new(&card, pos, owner_to_stall.get(cid).cloned(), home_spot);
-        agents.insert(cid.to_string(), agent);
-        cards_by_npc.insert(cid.to_string(), card);
+        let home_spot = match &npc.routine.night_sleep {
+            RoutineEntry::Spot(s) => s.clone(),
+            _ => zone.spots.first().map(|s| s.id.clone()).unwrap_or_default(),
+        };
+        let agent = NpcAgent::new(&card, pos, owner_to_stall.get(nid).cloned(), home_spot);
+        agents.insert(nid.clone(), agent);
+        cards_by_npc.insert(nid.clone(), card);
     }
 
+    let layout_meta = layout_wire(content, &zone, &w, &props, &spots);
+    Ok(BuiltWorld { zone_id: zone_id.to_string(), zone, canon, world: w, nav, agents, cards_by_npc, cast, props, layout_meta })
+}
+
+fn routine_entry(npc: &NpcDef, block: TimeBlock) -> &RoutineEntry {
+    match block {
+        TimeBlock::Morning => &npc.routine.morning,
+        TimeBlock::Work => &npc.routine.work,
+        TimeBlock::EveningTavern => &npc.routine.evening_tavern,
+        TimeBlock::NightSleep => &npc.routine.night_sleep,
+    }
+}
+
+fn r3(v: f64) -> f64 {
+    (v * 1000.0).round() / 1000.0
+}
+
+fn rect_wire(r: &Rect4) -> Value {
+    json!({"min_x": r3(r[0]), "min_y": r3(r[1]), "max_x": r3(r[2]), "max_y": r3(r[3])})
+}
+
+fn merge(mut base: Value, extra: Value) -> Value {
+    if let (Some(b), Some(e)) = (base.as_object_mut(), extra.as_object()) {
+        for (k, v) in e {
+            b.insert(k.clone(), v.clone());
+        }
+    }
+    base
+}
+
+/// Client layout payload (`world_meta.layout`): everything the renderer needs, all from content.
+fn layout_wire(content: &Content, zone: &ZoneDef, w: &World, props: &[PlacedProp], spots: &[ActivitySpot]) -> Value {
     let colliders: Vec<Value> = w
         .obstacle_order
         .iter()
         .map(|id| {
             let o = &w.obstacles[id];
             json!({
-                "id": o.obstacle_id,
-                "min_x": (o.min_x * 1000.0).round() / 1000.0,
-                "min_y": (o.min_y * 1000.0).round() / 1000.0,
-                "max_x": (o.max_x * 1000.0).round() / 1000.0,
-                "max_y": (o.max_y * 1000.0).round() / 1000.0,
-                "kind": o.kind,
-                "blocks_movement": o.blocks_movement,
+                "id": o.obstacle_id, "min_x": r3(o.min_x), "min_y": r3(o.min_y), "max_x": r3(o.max_x), "max_y": r3(o.max_y),
+                "kind": o.kind, "blocks_movement": o.blocks_movement,
             })
         })
         .collect();
-
-    let inters = build_interactables();
-    let layout_meta = json!({
-        "world_id": canon.world_id,
-        "title": canon.title,
+    let gates: Vec<Value> = zone
+        .gates
+        .iter()
+        .map(|g| {
+            let to = content.linked_gate(&zone.id, &g.id);
+            let to_name = to.and_then(|r| content.zone(&r.zone)).map(|z| z.name.clone()).unwrap_or_default();
+            json!({
+                "id": g.id, "label": g.label, "x": g.pos[0], "y": g.pos[1], "radius": g.radius,
+                "to_zone": to.map(|r| r.zone.clone()), "to_name": to_name,
+            })
+        })
+        .collect();
+    let spot_label = |id: &str| zone.spot(id).map(|s| s.label.clone()).unwrap_or_default();
+    let spot_tags = |id: &str| zone.spot(id).map(|s| s.tags.clone()).unwrap_or_default();
+    json!({
+        "world_id": zone.id,
+        "zone_id": zone.id,
+        "zone_type": if zone.is_town() { "town_safe" } else { "wilderness" },
+        "title": zone.name,
+        "banner": if zone.banner.is_empty() { zone.name.to_uppercase() } else { zone.banner.clone() },
+        "world_title": content.world.title,
+        "chapter": zone.chapter,
         "width_m": w.width,
         "height_m": w.height,
-        "water_y": 2.2,
-        "pier": {"min_x": 15.4, "min_y": 0.4, "max_x": 18.4, "max_y": 3.2},
-        "buildings": [
-            {"id": "tavern", "label": "The Tarred Lantern Tavern", "min_x": 1.8, "min_y": 15.8, "max_x": 7.6, "max_y": 18.8, "kind": "tavern"},
-            {"id": "grain_shed", "label": "Bonded Grain Shed", "min_x": 14.0, "min_y": 13.7, "max_x": 18.8, "max_y": 18.4, "kind": "grain_shed"},
-            {"id": "net_shed", "label": "Net-Mender's Shelter", "min_x": 1.4, "min_y": 8.6, "max_x": 3.0, "max_y": 10.4, "kind": "net_shed"},
-        ],
-        "doors": [
-            {"id": "shed_gate", "label": "Bonded Shed Gate", "min_x": 15.2, "min_y": 13.55, "max_x": 16.6, "max_y": 13.95, "locked": true, "is_open": false},
-        ],
-        "stalls": STALL_SPECS.iter().map(|s| json!({
-            "id": s.id, "owner_id": s.owner_id, "label": s.label, "theme": s.theme,
-            "min_x": s.min_x, "min_y": s.min_y, "max_x": s.max_x, "max_y": s.max_y, "shuttered": false,
-        })).collect::<Vec<_>>(),
-        "crates": crate_boxes.iter().map(|(cid, x0, y0, x1, y1)| json!({
-            "id": cid, "min_x": x0, "min_y": y0, "max_x": x1, "max_y": y1,
-        })).collect::<Vec<_>>(),
-        "lanterns": [
-            {"id": "lantern_watch", "x": 15.0, "y": 10.6, "has_bell": true},
-            {"id": "lantern_tavern", "x": 7.8, "y": 15.2, "has_bell": false},
-            {"id": "lantern_plaza", "x": 8.6, "y": 8.2, "has_bell": false},
-            {"id": "lantern_pier", "x": 15.6, "y": 3.4, "has_bell": false},
-            {"id": "lantern_west", "x": 3.6, "y": 6.4, "has_bell": false},
-            {"id": "lantern_north", "x": 11.4, "y": 16.6, "has_bell": false},
-        ],
-        "boats": [
-            {"id": "boat_west", "x": 5.5, "y": 1.1},
-            {"id": "boat_mid", "x": 12.2, "y": 1.0},
-            {"id": "boat_pier", "x": 19.1, "y": 1.4},
-        ],
+        "ground_tile": zone.ground_tile,
+        "regions": zone.regions.iter().map(|r| merge(rect_wire(&r.rect), json!({"id": r.id, "tile": r.tile, "label": r.label}))).collect::<Vec<_>>(),
+        "walls": zone.walls.iter().map(|x| merge(rect_wire(&x.rect), json!({"id": x.id, "tile": x.tile}))).collect::<Vec<_>>(),
+        "buildings": zone.buildings.iter().map(|b| merge(rect_wire(&b.rect), json!({
+            "id": b.id, "label": b.label, "kind": b.kind, "interior": b.interior,
+            "wall_tile": b.wall_tile, "roof_tile": b.roof_tile, "floor_tile": b.floor_tile,
+            "wall_m": INTERIOR_WALL_M,
+            "door": b.door.as_ref().map(|d| json!({"side": d.side, "center": d.center, "width": d.width})),
+        }))).collect::<Vec<_>>(),
+        "props": props.iter().map(|p| merge(rect_wire(&p.footprint), json!({
+            "id": p.id, "prop": p.prop, "x": r3(p.center[0]), "y": r3(p.center[1]), "w": p.size[0], "h": p.size[1], "blocks": p.blocks,
+        }))).collect::<Vec<_>>(),
+        "stalls": zone.stalls.iter().map(|s| merge(rect_wire(&s.rect), json!({
+            "id": s.id, "owner_id": s.owner, "label": s.label, "prop": s.prop, "theme": s.prop, "shuttered": false,
+        }))).collect::<Vec<_>>(),
+        "lanterns": zone.lanterns.iter().map(|l| json!({"id": l.id, "x": l.pos[0], "y": l.pos[1], "has_bell": false})).collect::<Vec<_>>(),
+        "gates": gates,
+        "doors": [],
+        "crates": [],
+        "boats": [],
         "activity_spots": spots.iter().map(|sp| json!({
-            "spot_id": sp.spot_id,
-            "activity_type": sp.activity_type,
-            "x": sp.pos[0],
-            "y": sp.pos[1],
-            "noun": canon.spot_nouns.get(&sp.activity_type).cloned().unwrap_or_else(|| sp.spot_id.clone()),
+            "spot_id": sp.spot_id, "activity_type": sp.activity_type, "x": sp.pos[0], "y": sp.pos[1],
+            "noun": spot_label(&sp.spot_id), "tags": spot_tags(&sp.spot_id),
         })).collect::<Vec<_>>(),
-        "interactables": inters.iter().map(|i| i.to_wire()).collect::<Vec<_>>(),
+        "interactables": build_interactables(zone).iter().map(|i| i.to_wire()).collect::<Vec<_>>(),
+        "resource_nodes": zone.resource_nodes.iter().map(|r| json!({"id": r.id, "item": r.item, "prop": r.prop, "x": r.pos[0], "y": r.pos[1]})).collect::<Vec<_>>(),
+        "sub_areas": zone.sub_areas.iter().map(|a| merge(rect_wire(&a.rect), json!({"id": a.id, "label": a.label, "danger": a.danger}))).collect::<Vec<_>>(),
         "colliders": colliders,
-        "beats": ["calm", "rain", "dusk_curfew", "strike_march"],
-        "beat_notes": canon.beat_notes,
-    });
-
-    BuiltWorld {
-        canon,
-        world: w,
-        nav,
-        agents,
-        cards_by_npc,
-        layout_meta,
-    }
+        "beats": content.world.clock.beats.iter().map(|b| b.id.clone()).collect::<Vec<_>>(),
+        "beat_notes": content.world.lore.get(&zone.id).map(|l| l.beat_notes.clone()).unwrap_or_default(),
+        "water_y": 0.0,
+    })
 }
 
-fn clear_activity_spots(spots: &[ActivitySpot], nav: &HarborNavGrid) -> Vec<ActivitySpot> {
-    let reach = nav.reachable_cells([10.0, 9.0]);
+/// Snap every activity spot (and its capacity slots) onto reachable, well-cleared ground.
+pub fn clear_activity_spots(spots: &[ActivitySpot], nav: &NavGrid, reach_from: [f64; 2]) -> Vec<ActivitySpot> {
+    let reach = nav.reachable_cells(nav.nearest_walkable(reach_from));
     let stand_clear = NAV_CLEARANCE + 0.08;
 
     let ok = |center: [f64; 2], sp: &ActivitySpot| -> bool {
@@ -335,11 +424,6 @@ fn clear_activity_spots(spots: &[ActivitySpot], nav: &HarborNavGrid) -> Vec<Acti
     let mut out = Vec::with_capacity(spots.len());
     for sp_orig in spots {
         let mut sp = sp_orig.clone();
-        if sp.spot_id == "home_doorway_w" {
-            sp.pos = [4.6, 14.6];
-        } else if sp.spot_id == "home_doorway_e" {
-            sp.pos = [18.7, 12.4];
-        }
         let base = sp.pos;
         if ok(base, &sp) {
             out.push(sp);

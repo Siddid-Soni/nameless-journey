@@ -1,0 +1,107 @@
+{
+  "id": "wilderness",
+  "name": "The Wilds",
+  "zone_type": "wilderness",
+  "chapter": 4,
+  "size_m": [46, 26],
+  "ground_tile": "grass",
+  "banner": "WILDERNESS",
+  "spawn": [2.6, 12.5],
+
+  "regions": [
+    { "id": "rural_road", "tile": "dirt_road", "rect": [0.0, 11.6, 46.0, 13.4], "label": "Rural Road" },
+    { "id": "dense_forest", "tile": "forest_floor", "rect": [0.0, 15.0, 25.0, 26.0], "label": "Dense Forest" },
+    { "id": "hill_campsite", "tile": "dirt_road", "rect": [8.0, 3.0, 14.0, 7.4], "label": "Hill Campsite" },
+    { "id": "clearing_camp", "tile": "dirt_road", "rect": [26.4, 16.6, 31.4, 20.6], "label": "Forest Clearing" },
+    { "id": "abandoned_ruins", "tile": "ruin_stone", "rect": [33.0, 15.0, 46.0, 26.0], "label": "Abandoned Ruins" }
+  ],
+
+  "walls": [],
+  "buildings": [],
+
+  "props": [
+    { "id": "road_sign_west", "prop": "signpost", "pos": [3.4, 14.0], "size_m": [0.6, 0.8], "blocks": false },
+    { "id": "road_sign_east", "prop": "signpost", "pos": [42.6, 14.0], "size_m": [0.6, 0.8], "blocks": false },
+    { "id": "ruin_wall_a", "prop": "ruin_wall", "rect": [35.0, 22.0, 39.0, 22.8], "blocks": true },
+    { "id": "ruin_wall_b", "prop": "ruin_wall", "rect": [40.6, 18.0, 41.4, 23.0], "blocks": true },
+    { "id": "ruin_wall_c", "prop": "ruin_wall", "rect": [34.2, 16.2, 37.4, 17.0], "blocks": true },
+    { "id": "ruin_pillar_a", "prop": "ruin_pillar", "pos": [38.4, 19.4], "size_m": [0.8, 1.6], "blocks": true, "radius": 0.32 },
+    { "id": "ruin_pillar_b", "prop": "ruin_pillar", "pos": [43.0, 21.0], "size_m": [0.8, 1.6], "blocks": true, "radius": 0.32 },
+    { "id": "ruin_pillar_c", "prop": "ruin_pillar", "pos": [36.0, 24.6], "size_m": [0.8, 1.6], "blocks": true, "radius": 0.32 },
+    { "id": "hill_rocks", "prop": "rocks", "pos": [15.6, 6.0], "size_m": [1.4, 1.0], "blocks": true },
+    { "id": "boulder_meadow", "prop": "rocks", "pos": [30.0, 5.0], "size_m": [1.4, 1.0], "blocks": true },
+    { "id": "old_campfire_ring", "prop": "campfire_ring", "pos": [11.0, 5.0], "size_m": [0.9, 0.7], "blocks": false }
+  ],
+
+  "scatter": [
+    { "prop": "tree_pine", "rect": [0.6, 15.4, 24.6, 25.6], "count": 46, "seed": 11, "blocks": true, "radius": 0.28, "size_m": [1.6, 2.4], "avoid": [[26.0, 16.0, 32.0, 21.0]] },
+    { "prop": "tree_oak", "rect": [17.0, 0.6, 45.4, 10.6], "count": 12, "seed": 23, "blocks": true, "radius": 0.30, "size_m": [1.6, 2.0], "avoid": [[8.0, 2.6, 14.4, 8.0]] },
+    { "prop": "bush", "rect": [0.6, 0.6, 45.4, 10.6], "count": 22, "seed": 5, "blocks": false, "size_m": [0.9, 0.7] },
+    { "prop": "tree_pine", "rect": [25.0, 21.0, 32.6, 25.6], "count": 8, "seed": 31, "blocks": true, "radius": 0.28, "size_m": [1.6, 2.4] }
+  ],
+
+  "stalls": [],
+  "lanterns": [],
+
+  "gates": [
+    { "id": "west_road_end", "label": "Road west to Oakwood Village", "pos": [0.8, 12.5], "radius": 2.0, "arrive": [2.8, 12.5] },
+    { "id": "east_road_end", "label": "Road east to Guild Town", "pos": [45.2, 12.5], "radius": 2.0, "arrive": [43.2, 12.5] }
+  ],
+
+  "spots": [
+    { "id": "wild_hill_camp", "label": "hill campsite", "activity": "camp", "pos": [11.0, 5.0], "capacity": 4, "tags": ["campsite"] },
+    { "id": "wild_clearing_camp", "label": "forest clearing", "activity": "camp", "pos": [28.8, 18.6], "capacity": 4, "tags": ["campsite"] },
+    { "id": "wild_logging_site", "label": "logging site", "activity": "work", "pos": [20.0, 14.6], "capacity": 2, "tags": ["work"] }
+  ],
+
+  "interactables": [],
+
+  "services": {
+    "respawn": { "spot": "wild_hill_camp", "label": "the hill campsite" }
+  },
+
+  "poster_spots": [],
+
+  "sub_areas": [
+    { "id": "rural_road", "label": "Rural Road", "rect": [0.0, 10.6, 46.0, 14.6], "danger": 0.2 },
+    { "id": "dense_forest", "label": "Dense Forest", "rect": [0.0, 14.6, 25.0, 26.0], "danger": 0.6 },
+    { "id": "hill_campsite", "label": "Hill Campsite", "rect": [6.0, 1.0, 16.0, 9.0], "danger": 0.3 },
+    { "id": "forest_clearing", "label": "Forest Clearing", "rect": [25.0, 14.6, 33.0, 26.0], "danger": 0.5 },
+    { "id": "meadow", "label": "Southern Meadow", "rect": [16.0, 0.0, 46.0, 10.6], "danger": 0.35 },
+    { "id": "abandoned_ruins", "label": "Abandoned Ruins", "rect": [33.0, 14.6, 46.0, 26.0], "danger": 0.85 }
+  ],
+
+  "spawning": {
+    "check_interval_s": 5,
+    "max_alive": { "day": 3, "night": 5 },
+    "min_player_distance_m": 7.0,
+    "campfire_spawn_bonus": 0.2,
+    "day_spawns": [
+      { "monster": "wolf", "areas": ["dense_forest", "forest_clearing"], "weight": 3, "chance": 0.35 },
+      { "monster": "wild_boar", "areas": ["meadow", "hill_campsite"], "weight": 2, "chance": 0.35 }
+    ],
+    "night_spawns": [
+      { "monster": "wolf", "areas": ["dense_forest"], "weight": 1, "chance": 0.4 },
+      { "monster": "shadow_stalker", "areas": ["dense_forest", "forest_clearing", "meadow"], "weight": 3, "chance": 0.45 },
+      { "monster": "ruin_wraith", "areas": ["abandoned_ruins", "forest_clearing"], "weight": 2, "chance": 0.45 }
+    ]
+  },
+
+  "resource_nodes": [
+    { "id": "herb_forest_a", "item": "moonleaf_herb", "pos": [6.0, 17.6], "prop": "herb_node", "qty": [1, 2], "respawn_minutes": 240 },
+    { "id": "herb_forest_b", "item": "moonleaf_herb", "pos": [14.6, 21.4], "prop": "herb_node", "qty": [1, 2], "respawn_minutes": 240 },
+    { "id": "herb_clearing", "item": "moonleaf_herb", "pos": [27.6, 20.4], "prop": "herb_node", "qty": [1, 2], "respawn_minutes": 240 },
+    { "id": "herb_meadow", "item": "redcap_mushroom", "pos": [24.0, 4.4], "prop": "mushroom_node", "qty": [1, 2], "respawn_minutes": 180 },
+    { "id": "timber_a", "item": "timber_bundle", "pos": [19.0, 16.2], "prop": "timber_node", "qty": [1, 1], "respawn_minutes": 300 },
+    { "id": "timber_b", "item": "timber_bundle", "pos": [10.4, 15.8], "prop": "timber_node", "qty": [1, 1], "respawn_minutes": 300 },
+    { "id": "timber_c", "item": "timber_bundle", "pos": [22.6, 23.0], "prop": "timber_node", "qty": [1, 1], "respawn_minutes": 300 },
+    { "id": "relic_ruins_a", "item": "ruin_relic", "pos": [39.6, 20.6], "prop": "relic_node", "qty": [1, 1], "respawn_minutes": 720 },
+    { "id": "relic_ruins_b", "item": "ruin_relic", "pos": [44.0, 24.4], "prop": "relic_node", "qty": [1, 1], "respawn_minutes": 720 },
+    { "id": "spring_road", "item": "fresh_water", "pos": [21.6, 9.6], "prop": "spring_node", "qty": [1, 1], "respawn_minutes": 60 }
+  ],
+
+  "caravans": [
+    { "id": "harvest_cart", "label": "Oakwood harvest cart", "from_gate": "west_road_end", "to_gate": "east_road_end", "depart_minute": 480, "speed_m_per_min": 0.1, "sprite_key": "caravan_cart" },
+    { "id": "supply_wagon", "label": "Guild supply wagon", "from_gate": "east_road_end", "to_gate": "west_road_end", "depart_minute": 600, "speed_m_per_min": 0.12, "sprite_key": "caravan_cart" }
+  ]
+}

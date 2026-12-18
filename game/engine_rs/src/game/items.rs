@@ -1,51 +1,111 @@
-//! SALTMERE: CURFEW BELL item catalog, player inventory, ground loot & world interactables.
+//! Item catalog (installed from `game/content/items.json`), player inventory with weapon /
+//! shield / cloak slots, ground loot, and zone interactables (notice boards...).
+//!
+//! The catalog is process-wide and installed once per engine boot from content; definitions are
+//! leaked so `item_def` can keep returning `&'static ItemDef` (content is tiny and loaded once).
 
+use crate::content::{Content, ItemContentDef, PlayerDef, ZoneDef};
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::sync::RwLock;
 
-pub const STARTING_WEAPON: &str = "dock_knife";
-pub const QUICKBAR_SLOTS: usize = 4;
+pub const QUICKBAR_SLOTS: usize = 6;
 pub const COIN_AUTO_PICKUP_M: f64 = 0.95;
 pub const PICKUP_INTERACT_M: f64 = 1.6;
 pub const INTERACT_WORLD_M: f64 = 1.8;
-pub const GATE_KEY_INTERACT_M: f64 = 2.2;
 
-pub const KEY_ITEM_IDS: &[&str] = &[
-    "cooked_ledger",
-    "smuggler_manifest",
-    "bonded_grain_sack",
-    "shed_key",
-];
-
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct ItemDef {
-    pub item_id: &'static str,
-    pub name: &'static str,
-    pub kind: &'static str, // "weapon" | "consumable" | "quest"
-    pub icon: &'static str,
-    pub desc: &'static str,
+    pub item_id: String,
+    pub name: String,
+    /// `weapon` | `shield` | `cloak` | `consumable` | `material` | `camp` | `quest` | `key`
+    pub kind: String,
+    pub icon: String,
+    pub desc: String,
+    pub base_price: i64,
+    // weapon
     pub damage: f64,
     pub reach: f64,
     pub stagger: f64,
     pub stamina_cost: f64,
+    pub knockback: f64,
+    pub arc_deg: f64,
     pub parry_bonus_s: f64,
+    // shield
+    pub block_reduction: f64,
+    pub stamina_per_block: f64,
+    // consumable
     pub heal_hp: f64,
     pub heal_stamina: f64,
-    pub buff_id: &'static str,
+    pub hunger: f64,
+    pub thirst: f64,
+    pub fatigue: f64,
+    pub drunk: f64,
+    pub verb: String,
+    pub buff_id: String,
     pub buff_duration_s: f64,
-    pub tactical: &'static str,
-    pub base_price: i64,
+    pub tactical: String,
+    pub cook_into: Option<String>,
+    pub camp_fuel: bool,
+    /// Visible appearance fragment when worn/wielded (`player_appearance`).
+    pub appearance: Option<String>,
 }
 
 impl ItemDef {
     pub fn is_weapon(&self) -> bool {
         self.kind == "weapon"
     }
+    pub fn is_shield(&self) -> bool {
+        self.kind == "shield"
+    }
+    pub fn is_cloak(&self) -> bool {
+        self.kind == "cloak"
+    }
     pub fn is_consumable(&self) -> bool {
         self.kind == "consumable"
     }
     pub fn is_quest(&self) -> bool {
-        self.kind == "quest"
+        matches!(self.kind.as_str(), "quest" | "key")
+    }
+    pub fn is_sellable(&self) -> bool {
+        !self.is_quest() && self.base_price > 0
+    }
+
+    fn from_content(c: &ItemContentDef) -> Self {
+        let w = c.weapon.clone().unwrap_or_default();
+        let s = c.shield.clone().unwrap_or_default();
+        let k = c.consume.clone().unwrap_or_default();
+        let appearance = c.appearance.clone().or_else(|| c.cloak.as_ref().map(|cl| cl.appearance.clone()));
+        Self {
+            item_id: c.id.clone(),
+            name: c.name.clone(),
+            kind: c.kind.clone(),
+            icon: if c.icon.is_empty() { c.id.clone() } else { c.icon.clone() },
+            desc: c.desc.clone(),
+            base_price: c.base_price,
+            damage: w.damage,
+            reach: w.reach,
+            stagger: w.stagger,
+            stamina_cost: w.stamina_cost,
+            knockback: w.knockback,
+            arc_deg: w.arc_deg,
+            parry_bonus_s: w.parry_bonus_s.max(s.parry_bonus_s),
+            block_reduction: s.block_reduction,
+            stamina_per_block: s.stamina_per_block,
+            heal_hp: k.heal_hp,
+            heal_stamina: k.heal_stamina,
+            hunger: k.hunger,
+            thirst: k.thirst,
+            fatigue: k.fatigue,
+            drunk: k.drunk,
+            verb: k.verb,
+            buff_id: k.buff,
+            buff_duration_s: k.buff_duration_s,
+            tactical: String::new(),
+            cook_into: c.cook.as_ref().map(|x| x.into.clone()),
+            camp_fuel: c.camp_fuel,
+            appearance,
+        }
     }
 
     pub fn to_wire(&self, qty: i32, equipped: bool) -> Value {
@@ -56,15 +116,18 @@ impl ItemDef {
             "icon": self.icon,
             "desc": self.desc,
             "qty": qty,
+            "base_price": self.base_price,
+            "equipped": equipped,
         });
-        let m = obj.as_object_mut().unwrap();
+        let m = obj.as_object_mut().expect("object");
         if self.is_weapon() {
             m.insert("damage".into(), json!(self.damage));
             m.insert("reach".into(), json!(self.reach));
             m.insert("stagger".into(), json!(self.stagger));
             m.insert("stamina_cost".into(), json!(self.stamina_cost));
             m.insert("parry_bonus_s".into(), json!(self.parry_bonus_s));
-            m.insert("equipped".into(), json!(equipped));
+        } else if self.is_shield() {
+            m.insert("block_reduction".into(), json!(self.block_reduction));
         } else if self.is_consumable() {
             m.insert("heal_hp".into(), json!(self.heal_hp));
             m.insert("heal_stamina".into(), json!(self.heal_stamina));
@@ -72,328 +135,50 @@ impl ItemDef {
                 m.insert("buff_id".into(), json!(self.buff_id));
                 m.insert("buff_duration_s".into(), json!(self.buff_duration_s));
             }
-            if !self.tactical.is_empty() {
-                m.insert("tactical".into(), json!(self.tactical));
+            if self.cook_into.is_some() {
+                m.insert("cookable".into(), json!(true));
             }
         }
         obj
     }
 }
 
-pub const ITEM_CATALOG: &[ItemDef] = &[
-    // Weapons
-    ItemDef {
-        item_id: "dock_knife",
-        name: "Harbor Dock-Knife",
-        kind: "weapon",
-        icon: "dock_knife",
-        desc: "Curved salt-pitted steel blade. Fast three-hit harbor slash.",
-        damage: 14.0,
-        reach: 1.55,
-        stagger: 0.35,
-        stamina_cost: 12.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 6,
-    },
-    ItemDef {
-        item_id: "belaying_pin",
-        name: "Iron Belaying Pin",
-        kind: "weapon",
-        icon: "belaying_pin",
-        desc: "Heavy iron-banded hardwood club. Breaks guards and staggers Watchmen.",
-        damage: 21.0,
-        reach: 1.65,
-        stagger: 0.75,
-        stamina_cost: 18.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 9,
-    },
-    ItemDef {
-        item_id: "watch_truncheon",
-        name: "Watch Brass Truncheon",
-        kind: "weapon",
-        icon: "watch_truncheon",
-        desc: "Official Harbor Watch baton. Extended parry window and crisp counter strikes.",
-        damage: 18.0,
-        reach: 1.60,
-        stagger: 0.55,
-        stamina_cost: 14.0,
-        parry_bonus_s: 0.08,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 12,
-    },
-    // Consumables
-    ItemDef {
-        item_id: "barley_loaf",
-        name: "Barley Loaf",
-        kind: "consumable",
-        icon: "barley_loaf",
-        desc: "Dense ration-day bread. Restores 35 HP and 20 Stamina.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 35.0,
-        heal_stamina: 20.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 4,
-    },
-    ItemDef {
-        item_id: "smoked_herring",
-        name: "Smoked Herring",
-        kind: "consumable",
-        icon: "smoked_herring",
-        desc: "Oak-smoked dawn catch. Restores 25 HP.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 25.0,
-        heal_stamina: 10.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 3,
-    },
-    ItemDef {
-        item_id: "pickled_eels",
-        name: "Pickled Eels",
-        kind: "consumable",
-        icon: "pickled_eels",
-        desc: "Brined quay eels. Restores 20 HP and boosts stamina regen for 20s.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 20.0,
-        heal_stamina: 35.0,
-        buff_id: "swift_tide",
-        buff_duration_s: 20.0,
-        tactical: "",
-        base_price: 5,
-    },
-    ItemDef {
-        item_id: "tavern_ale",
-        name: "Tarred Lantern Ale",
-        kind: "consumable",
-        icon: "tavern_ale",
-        desc: "Dark harbor stout. +50 Stamina and +25% attack damage for 25s.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 10.0,
-        heal_stamina: 50.0,
-        buff_id: "docker_grit",
-        buff_duration_s: 25.0,
-        tactical: "",
-        base_price: 3,
-    },
-    ItemDef {
-        item_id: "lantern_oil",
-        name: "Lantern Oil Flask",
-        kind: "consumable",
-        icon: "lantern_oil",
-        desc: "Amber whale-oil flask. Smash at feet to stagger nearby hostiles (2.8m) and break pursuit.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "flash",
-        base_price: 6,
-    },
-    ItemDef {
-        item_id: "salted_hardtack",
-        name: "Salted Hardtack",
-        kind: "consumable",
-        icon: "salted_hardtack",
-        desc: "Hard sea-biscuit stamped with the Guild mark. Restores 18 HP.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 18.0,
-        heal_stamina: 15.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 3,
-    },
-    // Quest / Key / Utility
-    ItemDef {
-        item_id: "tattered_dock_pass",
-        name: "Tattered Dock Pass",
-        kind: "quest",
-        icon: "guild_wharf_pass",
-        desc: "Frayed courier pass—expired at dusk curfew.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 0,
-    },
-    ItemDef {
-        item_id: "guild_wharf_pass",
-        name: "Guild Wharf Pass",
-        kind: "quest",
-        icon: "guild_wharf_pass",
-        desc: "Wax-sealed curfew transit writ. Watch patrols respect it.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 10,
-    },
-    ItemDef {
-        item_id: "shed_key",
-        name: "Bonded Shed Key",
-        kind: "quest",
-        icon: "shed_key",
-        desc: "Heavy iron key to the Bonded Grain Shed gate.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 0,
-    },
-    ItemDef {
-        item_id: "cooked_ledger",
-        name: "Cooked Grain Ledger",
-        kind: "quest",
-        icon: "cooked_ledger",
-        desc: "Liesel Brand's inked proof that Osric Fenn is hoarding sealed barley.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 0,
-    },
-    ItemDef {
-        item_id: "smuggler_manifest",
-        name: "Eastern Pier Manifest",
-        kind: "quest",
-        icon: "cooked_ledger",
-        desc: "Salt-stained smuggler tally naming Magda, Bram, Corwen—and Ysolde's brother Teodric Marr.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 0,
-    },
-    ItemDef {
-        item_id: "bonded_grain_sack",
-        name: "Bonded Grain Sack",
-        kind: "quest",
-        icon: "bonded_grain_sack",
-        desc: "Heavy burlap sack of Guild-hoarded barley. Could feed Nessa's family or rally the dockers.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 12,
-    },
-    ItemDef {
-        item_id: "guild_grain_chit",
-        name: "Guild Grain Chit",
-        kind: "quest",
-        icon: "guild_wharf_pass",
-        desc: "Stamped Guild ration chit redeemable for barley or silver.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 0,
-    },
-    ItemDef {
-        item_id: "tarred_rope",
-        name: "Tarred Rope",
-        kind: "quest",
-        icon: "tarred_rope",
-        desc: "Thirty feet of hemp hawser, freshly pitched.",
-        damage: 0.0,
-        reach: 0.0,
-        stagger: 0.0,
-        stamina_cost: 0.0,
-        parry_bonus_s: 0.0,
-        heal_hp: 0.0,
-        heal_stamina: 0.0,
-        buff_id: "",
-        buff_duration_s: 0.0,
-        tactical: "",
-        base_price: 5,
-    },
-];
+/// Bare-handed fallback when nothing is equipped (an engine mechanic, not content).
+fn fists() -> &'static ItemDef {
+    static FISTS: std::sync::OnceLock<ItemDef> = std::sync::OnceLock::new();
+    FISTS.get_or_init(|| ItemDef {
+        item_id: "fists".into(),
+        name: "Bare Hands".into(),
+        kind: "weapon".into(),
+        icon: "fists".into(),
+        damage: 6.0,
+        reach: 1.3,
+        stagger: 0.2,
+        stamina_cost: 8.0,
+        knockback: 0.3,
+        arc_deg: 80.0,
+        ..Default::default()
+    })
+}
+
+static CATALOG: RwLock<&'static [ItemDef]> = RwLock::new(&[]);
+
+/// Install the item catalog from content (idempotent for identical content).
+pub fn install_catalog(content: &Content) {
+    let defs: Vec<ItemDef> = content.items.iter().map(ItemDef::from_content).collect();
+    let mut cur = CATALOG.write().expect("catalog lock");
+    if cur.len() == defs.len() && cur.iter().zip(defs.iter()).all(|(a, b)| a.item_id == b.item_id && a.base_price == b.base_price && a.name == b.name) {
+        return;
+    }
+    *cur = Box::leak(defs.into_boxed_slice());
+}
+
+pub fn catalog() -> &'static [ItemDef] {
+    *CATALOG.read().expect("catalog lock")
+}
 
 pub fn item_def(item_id: &str) -> Option<&'static ItemDef> {
-    ITEM_CATALOG.iter().find(|it| it.item_id == item_id)
+    catalog().iter().find(|it| it.item_id == item_id)
 }
 
 pub fn resolve_item_id(id_or_name: &str) -> Option<&'static str> {
@@ -402,53 +187,71 @@ pub fn resolve_item_id(id_or_name: &str) -> Option<&'static str> {
         return None;
     }
     if let Some(it) = item_def(trimmed) {
-        return Some(it.item_id);
+        return Some(it.item_id.as_str());
     }
     let low = trimmed.to_ascii_lowercase();
-    if low == "lantern oil" {
-        return Some("lantern_oil");
-    }
-    if low == "smuggler manifest" {
-        return Some("smuggler_manifest");
-    }
-    ITEM_CATALOG
+    catalog()
         .iter()
-        .find(|it| it.name.eq_ignore_ascii_case(&low))
-        .map(|it| it.item_id)
+        .find(|it| it.name.eq_ignore_ascii_case(&low) || it.item_id.replace('_', " ") == low)
+        .map(|it| it.item_id.as_str())
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
+pub struct Loadout {
+    pub items: Vec<(String, i32)>,
+    pub weapon: Option<String>,
+    pub shield: Option<String>,
+    pub cloak: Option<String>,
+}
+
+impl Loadout {
+    pub fn from_player(p: &PlayerDef) -> Self {
+        Self {
+            items: p.items.iter().map(|i| (i.id.clone(), i.qty)).collect(),
+            weapon: p.equipped.weapon.clone(),
+            shield: p.equipped.shield.clone(),
+            cloak: p.equipped.cloak.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct PlayerInventory {
     pub counts: HashMap<String, i32>,
     pub order: Vec<String>,
     pub equipped: Option<String>,
+    pub shield: Option<String>,
+    pub cloak: Option<String>,
     pub extra_tokens: Vec<String>,
-}
-
-impl Default for PlayerInventory {
-    fn default() -> Self {
-        let mut inv = Self {
-            counts: HashMap::new(),
-            order: Vec::new(),
-            equipped: None,
-            extra_tokens: Vec::new(),
-        };
-        inv.reset();
-        inv
-    }
+    pub loadout: Loadout,
 }
 
 impl PlayerInventory {
+    pub fn with_loadout(loadout: Loadout) -> Self {
+        let mut inv = Self { loadout, ..Default::default() };
+        inv.reset();
+        inv
+    }
+
     pub fn reset(&mut self) {
         self.counts.clear();
         self.order.clear();
         self.extra_tokens.clear();
         self.equipped = None;
-        self.add(STARTING_WEAPON, 1);
-        self.equip_weapon(STARTING_WEAPON);
-        self.add("tattered_dock_pass", 1);
-        self.add("barley_loaf", 1);
-        self.add("smoked_herring", 1);
+        self.shield = None;
+        self.cloak = None;
+        for (id, q) in self.loadout.items.clone() {
+            self.add(&id, q);
+        }
+        if let Some(w) = self.loadout.weapon.clone() {
+            self.equip(&w);
+        }
+        if let Some(s) = self.loadout.shield.clone() {
+            self.equip(&s);
+        }
+        if let Some(c) = self.loadout.cloak.clone() {
+            self.equip(&c);
+        }
     }
 
     pub fn add(&mut self, item_id: &str, qty: i32) -> bool {
@@ -481,11 +284,13 @@ impl PlayerInventory {
             self.counts.remove(iid);
             self.order.retain(|k| k != iid);
             if self.equipped.as_deref() == Some(iid) {
-                self.equipped = self
-                    .order
-                    .iter()
-                    .find(|k| item_def(k).is_some_and(|d| d.is_weapon()))
-                    .cloned();
+                self.equipped = self.order.iter().find(|k| item_def(k).is_some_and(|d| d.is_weapon())).cloned();
+            }
+            if self.shield.as_deref() == Some(iid) {
+                self.shield = None;
+            }
+            if self.cloak.as_deref() == Some(iid) {
+                self.cloak = None;
             }
         } else {
             self.counts.insert(iid.to_string(), left);
@@ -498,9 +303,7 @@ impl PlayerInventory {
     }
 
     pub fn count(&self, item_id: &str) -> i32 {
-        resolve_item_id(item_id)
-            .and_then(|iid| self.counts.get(iid).copied())
-            .unwrap_or(0)
+        resolve_item_id(item_id).and_then(|iid| self.counts.get(iid).copied()).unwrap_or(0)
     }
 
     pub fn add_token(&mut self, token: &str) {
@@ -509,46 +312,75 @@ impl PlayerInventory {
         }
     }
 
-    pub fn equip_weapon(&mut self, item_id: &str) -> bool {
+    /// Equip a weapon / shield / cloak the player owns into its slot.
+    pub fn equip(&mut self, item_id: &str) -> bool {
         let Some(iid) = resolve_item_id(item_id) else {
             return false;
         };
-        if !item_def(iid).is_some_and(|d| d.is_weapon()) || !self.has(iid, 1) {
+        let Some(d) = item_def(iid) else { return false };
+        if !self.has(iid, 1) {
             return false;
         }
-        self.equipped = Some(iid.to_string());
+        let slot = match d.kind.as_str() {
+            "weapon" => &mut self.equipped,
+            "shield" => &mut self.shield,
+            "cloak" => &mut self.cloak,
+            _ => return false,
+        };
+        *slot = Some(iid.to_string());
         true
     }
 
+    pub fn equip_weapon(&mut self, item_id: &str) -> bool {
+        item_def(item_id).is_some_and(|d| d.is_weapon()) && self.equip(item_id)
+    }
+
     pub fn weapon(&self) -> &'static ItemDef {
-        self.equipped
-            .as_deref()
-            .and_then(item_def)
-            .unwrap_or_else(|| item_def(STARTING_WEAPON).unwrap())
+        self.equipped.as_deref().and_then(item_def).unwrap_or_else(fists)
+    }
+
+    pub fn shield_def(&self) -> Option<&'static ItemDef> {
+        self.shield.as_deref().and_then(item_def)
+    }
+
+    pub fn cloak_def(&self) -> Option<&'static ItemDef> {
+        self.cloak.as_deref().and_then(item_def)
+    }
+
+    /// Extra timed-parry window (seconds) granted by the equipped weapon or shield.
+    pub fn parry_bonus_s(&self) -> f64 {
+        self.weapon().parry_bonus_s.max(self.shield_def().map(|s| s.parry_bonus_s).unwrap_or(0.0))
+    }
+
+    /// Fraction of incoming damage stopped by a raised shield (bare arm: 25%).
+    pub fn block_reduction(&self) -> f64 {
+        self.shield_def().map(|s| s.block_reduction).unwrap_or(0.25)
+    }
+
+    /// Visible gear fragments for `player_appearance` (upgraded arms / cloaks change it).
+    pub fn appearance_parts(&self) -> Vec<String> {
+        let mut parts = Vec::new();
+        if let Some(c) = self.cloak_def().and_then(|d| d.appearance.clone()) {
+            parts.push(c);
+        }
+        if let Some(w) = self.equipped.as_deref().and_then(item_def).and_then(|d| d.appearance.clone()) {
+            parts.push(w);
+        }
+        if let Some(s) = self.shield_def().and_then(|d| d.appearance.clone()) {
+            parts.push(s);
+        }
+        parts
     }
 
     pub fn quickbar(&self) -> Vec<String> {
-        let owned: Vec<&'static ItemDef> = ITEM_CATALOG
-            .iter()
-            .filter(|d| self.counts.get(d.item_id).copied().unwrap_or(0) > 0)
-            .collect();
-        let food: Vec<String> = owned
-            .iter()
-            .filter(|d| d.is_consumable() && d.tactical.is_empty())
-            .map(|d| d.item_id.to_string())
-            .collect();
-        let tactical: Vec<String> = owned
-            .iter()
-            .filter(|d| d.is_consumable() && !d.tactical.is_empty())
-            .map(|d| d.item_id.to_string())
-            .collect();
+        let owned: Vec<&'static ItemDef> = catalog().iter().filter(|d| self.counts.get(&d.item_id).copied().unwrap_or(0) > 0).collect();
+        let food: Vec<String> = owned.iter().filter(|d| d.is_consumable()).map(|d| d.item_id.clone()).collect();
         let spare: Vec<String> = owned
             .iter()
-            .filter(|d| d.is_weapon() && self.equipped.as_deref() != Some(d.item_id))
-            .map(|d| d.item_id.to_string())
+            .filter(|d| d.is_weapon() && self.equipped.as_deref() != Some(d.item_id.as_str()))
+            .map(|d| d.item_id.clone())
             .collect();
         let mut bar: Vec<String> = food.iter().take(QUICKBAR_SLOTS - 1).cloned().collect();
-        bar.extend(tactical);
         bar.extend(spare);
         for f in food.iter().skip(QUICKBAR_SLOTS - 1) {
             if bar.len() >= QUICKBAR_SLOTS {
@@ -566,7 +398,8 @@ impl PlayerInventory {
             .filter_map(|k| {
                 let qty = *self.counts.get(k)?;
                 let d = item_def(k)?;
-                Some(d.to_wire(qty, self.equipped.as_deref() == Some(d.item_id)))
+                let eq = [&self.equipped, &self.shield, &self.cloak].iter().any(|s| s.as_deref() == Some(d.item_id.as_str()));
+                Some(d.to_wire(qty, eq))
             })
             .collect()
     }
@@ -576,7 +409,7 @@ impl PlayerInventory {
         for k in &self.order {
             if let (Some(&q), Some(d)) = (self.counts.get(k), item_def(k)) {
                 for _ in 0..q {
-                    names.push(d.name.to_string());
+                    names.push(d.name.clone());
                 }
             }
         }
@@ -604,23 +437,18 @@ impl GroundPickup {
 
     pub fn label(&self) -> String {
         let mut parts = Vec::new();
-        if let Some(ref iid) = self.item_id {
-            if let Some(d) = item_def(iid) {
+        if let Some(ref iid) = self.item_id
+            && let Some(d) = item_def(iid) {
                 if self.qty > 1 {
                     parts.push(format!("{} x{}", d.name, self.qty));
                 } else {
-                    parts.push(d.name.to_string());
+                    parts.push(d.name.clone());
                 }
             }
-        }
         if self.silver > 0 {
             parts.push(format!("{}s silver", self.silver));
         }
-        if parts.is_empty() {
-            "Empty pouch".into()
-        } else {
-            parts.join(" + ")
-        }
+        if parts.is_empty() { "Empty pouch".into() } else { parts.join(" + ") }
     }
 
     pub fn dist_to(&self, x: f64, y: f64) -> f64 {
@@ -628,12 +456,7 @@ impl GroundPickup {
     }
 
     pub fn to_wire(&self) -> Value {
-        let icon = self
-            .item_id
-            .as_deref()
-            .and_then(item_def)
-            .map(|d| d.icon)
-            .unwrap_or("coin_pouch");
+        let icon = self.item_id.as_deref().and_then(item_def).map(|d| d.icon.as_str()).unwrap_or("coin_pouch");
         let lbl = self.label();
         json!({
             "id": self.pickup_id,
@@ -658,7 +481,9 @@ pub struct WorldInteractable {
     pub x: f64,
     pub y: f64,
     pub prompt: String,
-    pub requires_open_door: String,
+    pub prop: String,
+    pub text: Vec<String>,
+    pub read_idx: usize,
     pub used: bool,
     pub reusable: bool,
 }
@@ -668,6 +493,16 @@ impl WorldInteractable {
         (self.x - x).hypot(self.y - y)
     }
 
+    /// Next line of text (notice boards rotate through their notices).
+    pub fn read_next(&mut self) -> Option<String> {
+        if self.text.is_empty() {
+            return None;
+        }
+        let t = self.text[self.read_idx % self.text.len()].clone();
+        self.read_idx += 1;
+        Some(t)
+    }
+
     pub fn to_wire(&self) -> Value {
         json!({
             "id": self.interactable_id,
@@ -675,49 +510,32 @@ impl WorldInteractable {
             "kind": self.kind,
             "x": self.x,
             "y": self.y,
-            "radius": 0.9,
+            "radius": INTERACT_WORLD_M,
             "prompt": self.prompt,
+            "prop": self.prop,
             "used": self.used,
             "available": !self.used || self.reusable,
-            "requires_open_door": if self.requires_open_door.is_empty() { Value::Null } else { json!(self.requires_open_door) },
+            "requires_open_door": Value::Null,
         })
     }
 }
 
-pub fn build_interactables() -> Vec<WorldInteractable> {
-    vec![
-        WorldInteractable {
-            interactable_id: "grain_hoard_chest".into(),
-            label: "Guild Grain Hoard".into(),
-            kind: "chest".into(),
-            x: 16.4,
-            y: 16.0,
-            prompt: "Pry open the sealed barley crates".into(),
-            requires_open_door: "shed_gate".into(),
-            used: false,
-            reusable: false,
-        },
-        WorldInteractable {
-            interactable_id: "smuggler_cache".into(),
-            label: "Tarred Smuggler Cache".into(),
-            kind: "cache".into(),
-            x: 17.2,
-            y: 1.6,
-            prompt: "Search the tarred crate under the pier lantern".into(),
-            requires_open_door: String::new(),
-            used: false,
-            reusable: false,
-        },
-        WorldInteractable {
-            interactable_id: "ration_board".into(),
-            label: "Ration Notice Board".into(),
-            kind: "board".into(),
-            x: 10.6,
-            y: 10.3,
-            prompt: "Read the curfew & ration notices".into(),
-            requires_open_door: String::new(),
+/// Interactables declared by a zone (`interactables` in `zones/<id>.json`).
+pub fn build_interactables(zone: &ZoneDef) -> Vec<WorldInteractable> {
+    zone.interactables
+        .iter()
+        .map(|i| WorldInteractable {
+            interactable_id: i.id.clone(),
+            label: i.label.clone(),
+            kind: i.kind.clone(),
+            x: i.pos[0],
+            y: i.pos[1],
+            prompt: format!("Read the {}", i.label.to_ascii_lowercase()),
+            prop: i.prop.clone(),
+            text: i.text.clone(),
+            read_idx: 0,
             used: false,
             reusable: true,
-        },
-    ]
+        })
+        .collect()
 }

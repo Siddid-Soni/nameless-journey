@@ -1,16 +1,19 @@
 [package]
-name = "saltmere-curfew-bell"
+name = "nameless-journey"
 version = "0.1.0"
 edition = "2024"
-description = "SALTMERE: CURFEW BELL — 100% native Rust Bevy client + neural NPC engine (zero Python at game time)"
+description = "The Nameless Journey - native Rust Bevy client + neural NPC engine (data-driven content, zero Python at game time)"
 publish = false
 
 [dependencies]
-saltmere-engine = { path = "../engine_rs" }
+nameless-engine = { path = "../engine_rs" }
 bevy = { version = "0.20.1", default-features = false, features = ["2d", "ui", "audio", "wav"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 crossbeam-channel = "0.5"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std", "bit-set"] }

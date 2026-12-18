@@ -63,14 +63,13 @@ pub fn parse_l3_persona_context(user_text: &str) -> PersonaContext {
             for part in rest.split(',') {
                 let p = part.trim();
                 if let Some(v) = p.strip_prefix("stress=") {
-                    if let Ok(f) = v.trim().split_whitespace().next().unwrap_or("").parse::<f32>() {
+                    if let Ok(f) = v.split_whitespace().next().unwrap_or("").parse::<f32>() {
                         ctx.stress = f;
                     }
-                } else if let Some(v) = p.strip_prefix("patience=") {
-                    if let Ok(f) = v.trim().split_whitespace().next().unwrap_or("").parse::<f32>() {
+                } else if let Some(v) = p.strip_prefix("patience=")
+                    && let Ok(f) = v.split_whitespace().next().unwrap_or("").parse::<f32>() {
                         ctx.patience = f;
                     }
-                }
             }
         } else if trimmed.contains("leaning:") {
             if trimmed.contains("(self-interested)") {
@@ -116,7 +115,7 @@ fn read_f32_vec(r: &mut impl Read, n: usize) -> std::io::Result<Vec<f32>> {
     let mut raw = vec![0u8; n * 4];
     r.read_exact(&mut raw)?;
     let mut out = Vec::with_capacity(n);
-    for c in raw.chunks_exact(4) {
+    for c in raw.as_chunks::<4>().0 {
         out.push(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
     }
     Ok(out)
@@ -214,36 +213,32 @@ impl PersonaBank {
                 continue;
             }
             let mut d = vec![0.0f32; h];
-            if b_alpha != 0.0 {
-                if let Some(bv) = self.base_lived.get(&l) {
+            if b_alpha != 0.0
+                && let Some(bv) = self.base_lived.get(&l) {
                     let sc = b_alpha * self.norm("base", l);
                     for i in 0..h {
                         d[i] += sc * bv[i];
                     }
                 }
-            }
-            if let Some(st) = speech_style {
-                if style_alpha != 0.0 {
-                    if let Some(sv) = self.style_vectors.get(st).and_then(|m| m.get(&l)) {
+            if let Some(st) = speech_style
+                && style_alpha != 0.0
+                    && let Some(sv) = self.style_vectors.get(st).and_then(|m| m.get(&l)) {
                         let key = format!("style:{st}");
                         let sc = style_alpha * self.norm(&key, l);
                         for i in 0..h {
                             d[i] += sc * sv[i];
                         }
                     }
-                }
-            }
             if affect_alpha != 0.0 {
                 for (akey, coef) in [("impatience_stress", friction), ("warmth_trust", warmth)] {
-                    if coef != 0.0 {
-                        if let Some(av) = self.affect_vectors.get(akey).and_then(|m| m.get(&l)) {
+                    if coef != 0.0
+                        && let Some(av) = self.affect_vectors.get(akey).and_then(|m| m.get(&l)) {
                             let key = format!("affect:{akey}");
                             let sc = affect_alpha * coef * self.norm(&key, l);
                             for i in 0..h {
                                 d[i] += sc * av[i];
                             }
                         }
-                    }
                 }
             }
             if d.iter().any(|&v| v.abs() > 0.0) {

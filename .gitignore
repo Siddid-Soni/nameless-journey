@@ -14,3 +14,12 @@ npc_bench/_saltmere_llama.so
 
 # local config (copy of teachers.example.json)
 teachers.json
+
+# Rust + packaging outputs
+game/*/target/
+build/
+dist/
+
+# runtime logs (game + managed llama-server)
+logs/
+.env

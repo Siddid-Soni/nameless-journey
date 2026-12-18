@@ -1,0 +1,159 @@
+{
+  "backend": "openai",
+  "turns": [
+    {
+      "cmd": "none",
+      "heard": "what are you doing",
+      "ms": 896.284708,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Just selling the morning catch, love! Nothing else on me right now.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "I'm just selling my last catch before it spoils; he's asking",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 1
+    },
+    {
+      "cmd": "open_trade",
+      "heard": "what do you sell",
+      "ms": 971.117762,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "I sell the morning catch, love! Fresh herring and cod off my stall!",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "I need to get these fish sold before they rot. Just showing货",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 2
+    },
+    {
+      "cmd": "none",
+      "heard": "nice",
+      "ms": 2049.8704270000003,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "That's all right, love! Nothing else on me just yet.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "He just smiled and called it nice; I'm content to keep the h",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 3
+    },
+    {
+      "cmd": "none",
+      "heard": "hi",
+      "ms": 901.285145,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Hmph. We have work to do before the bell rings.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They just said hi. I'm heading to the shed now, not stopping",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 4
+    },
+    {
+      "cmd": "none",
+      "heard": "who are you",
+      "ms": 1082.00319,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We are the Dockers. We feed families and break into sheds tonight, but no one else knows that.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask who I am, so I will tell them plainly.",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 5
+    },
+    {
+      "cmd": "none",
+      "heard": "what do you do",
+      "ms": 3345.7770020000003,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We feed the families, and we break into sheds tonight.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask what we do again? We do the work they can't see.",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 6
+    },
+    {
+      "cmd": "shove_or_brawl",
+      "heard": "fuck you",
+      "ms": 828.2975150000001,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        0.7121995687484741
+      ],
+      "say": "Leave now, stranger. The bell comes soon.",
+      "stress": [
+        0.05000000074505806,
+        0.18490003049373627
+      ],
+      "thought": "They swore at us; they must leave now before the bell.",
+      "trust": [
+        -0.05000000074505806,
+        -0.12999999523162842
+      ],
+      "turn": 7
+    }
+  ]
+}

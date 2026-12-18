@@ -1,13 +1,19 @@
 [package]
-name = "saltmere-engine"
+name = "nameless-engine"
 version = "0.1.0"
 edition = "2024"
-description = "Native Rust real-time neural NPC game engine for SALTMERE: CURFEW BELL (zero Python at runtime)"
+description = "Native Rust real-time neural NPC engine for The Nameless Journey (data-driven content, zero Python at runtime)"
 publish = false
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 crossbeam-channel = "0.5"
-libc = "0.2"
 crc32fast = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# Same dev profile as the Bevy client: keeps the 30 Hz S1/encoder budget meaningful in tests.
+[profile.dev]
+opt-level = 1

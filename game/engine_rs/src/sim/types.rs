@@ -133,6 +133,8 @@ pub enum LodTier {
     Tier0 = 0,
     Tier1 = 1,
     Tier2 = 2,
+    /// Offline (out of range / other zone): 0.1 Hz abstract schedule sim, no perception or S1.
+    Tier3 = 3,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -300,6 +302,9 @@ pub struct RoutineStop {
     pub dwell_s: f32,
     #[serde(default)]
     pub retreat_on_beats: Vec<String>,
+    /// Optional time-of-day block (`morning` | `work` | `evening_tavern` | `night_sleep`).
+    #[serde(default)]
+    pub time_block: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]

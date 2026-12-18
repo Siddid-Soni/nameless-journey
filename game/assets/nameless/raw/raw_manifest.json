@@ -1,0 +1,294 @@
+{
+  "notes": "Maps each raw Nano Banana download to manifest keys. kind=sheet: one 4x4 character/creature sheet -> sprites.<key>. kind=grid: an N x M grid of independent images -> <section>.<keys[i]> (row-major, \"\" skips a cell).",
+  "jobs": [
+    {
+      "name": "knight",
+      "raw": "knight_sheet.png",
+      "kind": "sheet",
+      "key": "knight",
+      "body_target_h": 58
+    },
+    {
+      "name": "village_guard",
+      "raw": "village_guard_sheet.png",
+      "kind": "sheet",
+      "key": "village_guard",
+      "body_target_h": 58
+    },
+    {
+      "name": "innkeeper",
+      "raw": "innkeeper_sheet.png",
+      "kind": "sheet",
+      "key": "innkeeper",
+      "body_target_h": 58
+    },
+    {
+      "name": "blacksmith",
+      "raw": "blacksmith_sheet.png",
+      "kind": "sheet",
+      "key": "blacksmith",
+      "body_target_h": 58
+    },
+    {
+      "name": "merchant",
+      "raw": "merchant_sheet.png",
+      "kind": "sheet",
+      "key": "merchant",
+      "body_target_h": 58
+    },
+    {
+      "name": "farmer",
+      "raw": "farmer_sheet.png",
+      "kind": "sheet",
+      "key": "farmer",
+      "body_target_h": 58
+    },
+    {
+      "name": "hooded_fence",
+      "raw": "hooded_fence_sheet.png",
+      "kind": "sheet",
+      "key": "hooded_fence",
+      "body_target_h": 58
+    },
+    {
+      "name": "guild_clerk",
+      "raw": "guild_clerk_sheet.png",
+      "kind": "sheet",
+      "key": "guild_clerk",
+      "body_target_h": 58
+    },
+    {
+      "name": "royal_knight",
+      "raw": "royal_knight_sheet.png",
+      "kind": "sheet",
+      "key": "royal_knight",
+      "body_target_h": 58
+    },
+    {
+      "name": "noble_adventurer",
+      "raw": "noble_adventurer_sheet.png",
+      "kind": "sheet",
+      "key": "noble_adventurer",
+      "body_target_h": 58
+    },
+    {
+      "name": "commoner_adventurer",
+      "raw": "commoner_adventurer_sheet.png",
+      "kind": "sheet",
+      "key": "commoner_adventurer",
+      "body_target_h": 58
+    },
+    {
+      "name": "impoverished_adventurer",
+      "raw": "impoverished_adventurer_sheet.png",
+      "kind": "sheet",
+      "key": "impoverished_adventurer",
+      "body_target_h": 58
+    },
+    {
+      "name": "wolf",
+      "raw": "wolf_sheet.png",
+      "kind": "sheet",
+      "key": "wolf",
+      "body_target_h": 48
+    },
+    {
+      "name": "wild_boar",
+      "raw": "wild_boar_sheet.png",
+      "kind": "sheet",
+      "key": "wild_boar",
+      "body_target_h": 48
+    },
+    {
+      "name": "shadow_stalker",
+      "raw": "shadow_stalker_sheet.png",
+      "kind": "sheet",
+      "key": "shadow_stalker",
+      "body_target_h": 48,
+      "preserve_purple": true
+    },
+    {
+      "name": "ruin_wraith",
+      "raw": "ruin_wraith_sheet.png",
+      "kind": "sheet",
+      "key": "ruin_wraith",
+      "body_target_h": 48,
+      "preserve_purple": true
+    },
+    {
+      "name": "portraits",
+      "raw": "portraits_grid.png",
+      "kind": "grid",
+      "section": "portraits",
+      "grid": [
+        4,
+        3
+      ],
+      "keys": [
+        "portrait_knight",
+        "portrait_village_guard",
+        "portrait_innkeeper",
+        "portrait_blacksmith",
+        "portrait_merchant",
+        "portrait_farmer",
+        "portrait_hooded_fence",
+        "portrait_guild_clerk",
+        "portrait_royal_knight",
+        "portrait_noble_adventurer",
+        "portrait_commoner_adventurer",
+        "portrait_impoverished_adventurer"
+      ],
+      "opaque": true,
+      "inset": 0.04
+    },
+    {
+      "name": "tiles",
+      "raw": "tiles_grid.png",
+      "kind": "grid",
+      "section": "tiles",
+      "grid": [
+        4,
+        3
+      ],
+      "keys": [
+        "grass",
+        "forest_floor",
+        "dirt_road",
+        "cobblestone",
+        "farmland",
+        "timber_wall",
+        "stone_wall",
+        "stone_floor",
+        "wood_floor",
+        "roof_thatch",
+        "roof_slate",
+        "ruin_stone"
+      ],
+      "cell_insets": {
+        "ruin_stone": 0.24
+      }
+    },
+    {
+      "name": "props_a",
+      "raw": "props_a_grid.png",
+      "kind": "grid",
+      "section": "props",
+      "grid": [
+        4,
+        4
+      ],
+      "keys": [
+        "tree_oak",
+        "tree_pine",
+        "bush",
+        "rocks",
+        "well",
+        "haystack",
+        "crops",
+        "signpost",
+        "timber_gate",
+        "stone_gate",
+        "market_stall",
+        "tavern_counter",
+        "tavern_table",
+        "hearth",
+        "barrels",
+        "crates"
+      ]
+    },
+    {
+      "name": "props_b",
+      "raw": "props_b_grid.png",
+      "kind": "grid",
+      "section": "props",
+      "grid": [
+        4,
+        4
+      ],
+      "keys": [
+        "forge",
+        "anvil",
+        "guild_desk",
+        "contract_board",
+        "notice_board",
+        "ruin_wall",
+        "ruin_pillar",
+        "campfire_ring",
+        "tent",
+        "snare_trap",
+        "herb_node",
+        "mushroom_node",
+        "timber_node",
+        "relic_node",
+        "spring_node",
+        "caravan_cart"
+      ]
+    },
+    {
+      "name": "props_c",
+      "raw": "props_c_grid.png",
+      "kind": "grid",
+      "section": "props",
+      "grid": [
+        2,
+        1
+      ],
+      "keys": [
+        "lantern",
+        "campfire"
+      ]
+    },
+    {
+      "name": "items",
+      "raw": "items_grid.png",
+      "kind": "grid",
+      "section": "items",
+      "grid": [
+        6,
+        6
+      ],
+      "keys": [
+        "worn_sword",
+        "steel_longsword",
+        "hunting_spear",
+        "dented_shield",
+        "iron_kite_shield",
+        "traveler_cloak",
+        "oiled_leather_cloak",
+        "guild_tabard",
+        "trail_bread",
+        "hearty_stew",
+        "oak_ale",
+        "fresh_water",
+        "waterskin",
+        "raw_meat",
+        "cooked_meat",
+        "redcap_mushroom",
+        "cooked_mushroom",
+        "moonleaf_herb",
+        "timber_bundle",
+        "ruin_relic",
+        "wolf_pelt",
+        "boar_hide",
+        "shadow_fang",
+        "wraith_essence",
+        "tent_kit",
+        "snare_trap",
+        "firewood",
+        "bedroll",
+        "supply_crate",
+        "guild_badge",
+        "silver_locket",
+        "forged_tally",
+        "pawn_ticket",
+        "coin_pouch",
+        "",
+        ""
+      ],
+      "preserve_purple_keys": [
+        "shadow_fang",
+        "wraith_essence"
+      ]
+    }
+  ]
+}

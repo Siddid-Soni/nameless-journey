@@ -208,3 +208,88 @@
 ### Track 2 — *SALTMERE: CURFEW BELL* (`game/`)
 - **Design & Live Stack:** 60 FPS 2D top-down pixel-art vertical slice on canon `saltmere_wharf` (16 named NPCs, 10 activity spots, bonded `shed_gate`, 4 market stalls, `curfew_bell`), driven live by `onnx-bridge-v3` System 1 (`~1.09–1.54 ms/frame`), `s2_dpo_v4_cal_nf4` + `persona_bank_v4.pt` async System 2 (`~3.9–4.2 GB` live VRAM on RTX 3070 Ti), `AILODScheduler`, `PrivateBeliefStore`, and `BehavioralMemoryGraph`.
 - **Assets & Polish:** Cohesive 16-bit twilight coastal palette generated via Nano Banana (`game/assets/raw/`), deterministically processed via `game/scripts/process_assets.py` into 20 crisp transparent PNGs (`0` semi-alpha fuzz, `0` magenta leaks) in `game/assets/processed/`, with warm lantern lighting, animated rain/curfew beats, WebAudio soundscape, `F1` AI Brain Inspector, real `game_action` mechanics (dynamic `open_trade(mult)` modal, `unlock_door`/`lock_door`, `close_shop`, `report_crime`/`pull_alarm` acoustic rings, `accept_bribe`/`give_reward`, `shove_or_brawl`/`draw_weapon`), and one-command launcher `./game/run_game.sh`.
+
+
+---
+
+## Phase 7 Complete — WP2.7 RPG Engine Parity Lock: System 1 v3 (`s1_winner_v3.onnx`) & Late-2026 System 2 Showdown (`Qwen3.5-4B` RPG DPO `λ=0.65` + DFlash)
+
+### Shared Contract & Rust Engine Parity Lock (`contracts/s1_v3_rpg_contract.json`, `s1-v3-rpg-1`)
+- **Python <-> Rust Parity Lock (`npc_bench/s1_v3_contract.py`, `tests/test_s1_v3_contract.py`, `tests/test_s1_v3_onnx.py`):**
+  - Preserved legacy v2 (`OBS_DIM=111`, `COND_DIM=55`, 23 `GAME_ACTION_CMDS`, `s1_winner_v2.onnx`, `s1_gru_v2.pt`, `s2_dpo_nf4`) 100% untouched.
+  - Aligned Python's `OBS_V3_DIM = 125` (`obs_v2 [0..111] ++ v3_ext [111..125]`), `COND_V3_DIM = 69` (`obs_v3[56:125]`), `ACTION_DIM_V3 = 20` (4 continuous motor + 16-way discrete `S1_V3_ACTIONS` logits), dual gates (`beta_interrupt`, `beta_initiate`), 28 `RPG_GAME_ACTION_CMDS`, and 4 new `L3_private_tail` lines (`player_motion`, `player_appearance`, `active_context`, `recent_action_result`) 100% with Claude's canonical Rust contract (`game/engine_rs/src/contract.rs`).
+  - **Rust Parity Fixture (`contracts/s1_v3_parity_fixture.json`, 3 deterministic Saltmere snapshots):** `verify_parity_fixture` passed at **`max_abs_diff = 3.50e-7`** (`30x` tighter than the `< 1e-5` gate).
+  - **Rust ONNX Initializer & Metadata Lock:** `GRUFiLMV3Policy` exports all **26/26 exact `model.*` initializers** (`ONNX_V2_INITIALIZERS + ONNX_V3_EXTRA_INITIALIZERS`, `missing=[]`) + ONNX `metadata_props` (`interrupt_threshold`, `initiate_threshold`, `contract=s1-v3-rpg-1`) and clean dynamic-batch inputs `(obs, cond, h_in)` compatible with both Rust `onnx_weights.rs`/`s1_gru.rs` and ONNX Runtime (`ort`).
+
+### Track 1 — System 1 v3 (`checkpoints/exp_s1_v3/s1_winner_v3.onnx`)
+- **Teachers & Data Factory (`npc_bench/human_priors.py`, `npc_bench/data_gen.py --s1-version v3`):**
+  - Generated `data/s1_train_v3.npz` (`512,640` frames, `stride=1` 30 Hz, 5 train worlds ONLY — 0 holdout leaks, 0 NaNs) and `data/s1_eval_holdout_v3.npz` (`133,680` frames, strictly `ashfall_waystation`).
+  - Added v3 teachers for autonomous routine stops (`activity.target_pos` fallback + `pace`/`linger` separation), witness-to-guard sprint & `report_guard` (upgraded from a 1-tick/600-tick sparse label to the full `<= 7.5 m` guard-approach reporting window, fixing S3!), silent tavern/market socializing (`sit_or_drink`, `emote_social`, `whisper_icon`), stealth `pickpocket` (when `player_looking_at_me == 0` in crowds/night), and earned `beta_initiate` wakeups.
+- **Training & Polish (`scripts/train_s1_v3_rust_parity.py`, `scripts/polish_s1_v3_rust_parity.py`):**
+  - `GRUFiLMV3Policy` (`hidden=224`, **`494,274` params**, `1.99 MB` ONNX), `std_floor=0.10`, `seq_len=64` 30 Hz BPTT, hybrid `SmoothL1 + MSE` motor loss, `0.16` class-weighted discrete CE (step-0 + chunk future steps), and 2-round balanced S1–S8 DAgger.
+- **Before (`s1_winner_v2.onnx`) vs. After (`checkpoints/exp_s1_v3/s1_winner_v3.onnx`):**
+  | Metric / Scenario | S1 v2 Baseline (`s1_winner_v2.onnx`) | S1 v3 Rust-Parity (`s1_winner_v3.onnx`, `494K` params) |
+  |---|---|---|
+  | Contract / Heads | `111 / 55 / 14` (8 misc + `beta_interrupt`) | **`125 / 69 / 20`** (16 `S1_V3_ACTIONS` + dual `beta_interrupt`/`beta_initiate`) |
+  | Rust Parity Fixture Diff | N/A (v2 only) | **`3.50e-7`** (`< 1e-5` PASS) |
+  | ONNX vs PyTorch Max Abs Diff | `< 1e-4` | **`1.72e-5`** (`< 1e-4` PASS), 26/26 Rust initializers |
+  | 25-NPC CPU ONNX Timing | `0.187 ms` net / `0.760 ms` E2E | **`0.249 ms` net / `1.404–1.498 ms` E2E** (`< 1.50 ms` PASS) |
+  | S2 Emergency Over Habit | `3/3` PASS | **`3/3` PASS** |
+  | **S3 Blind-Alley LKP** | `2/3` FAIL (witness blind to guard) | **`3/3` PASS** (witness-to-guard sprint + `report_guard` fixed!) |
+  | S5 Silent Grudge | `3/4` (v2) / `4/4` (v2+bridge) | **`4/4` PASS** (`soup` `hidden=224` & `p4` `hidden=256`); `3/4` on `p4` (`hidden=224`, defensive facing + buffer PASS) |
+  | **S6 Market Panic (25 NPCs)** | `10/11` | **`11/11` PASS** (`100%` guards converge, `0` hazard entries, `>0.85` scatter) |
+  | S7 Busy NPC Discipline | `4/4` PASS | **`4/4` PASS** |
+  | **S8 Living Neighborhood Pace & Calm FPR** | Pace flat / weak separation | **`0.556 m/s` (slow) vs `0.887 m/s` (fast)** (`+59.5%` PASS), **`0` calm interrupts (`0.000%` FPR)** |
+  | `beta_interrupt` (133K holdout) | `AUROC 0.993`, `FPR 0.02%` | **`AUROC 0.9999`, `F1 0.9565`, `prec 1.000`, `FPR 0.0000%` (`th=0.920`)** |
+  | `beta_initiate` (133K holdout) | N/A | **`AUROC 0.9837`, `prec 0.8800`, `FPR 0.0387%` (`< 1%` PASS, `th=0.925`)** |
+
+### Track 2 — Late-2026 Small Model Showdown & Speech-to-Action Breakthrough
+- **Contrastive Speech-to-Action DPO Data (`scripts/gen_rpg_dpo_pairs.py`, `data/s2_rpg_dpo_train.jsonl`):**
+  - Generated **704 clean pairs** strictly using OpenCode `deepseek-v4.1-flash` (`354`) and `hy4-flash` (`350`), 13 train worlds ONLY (**0 holdout leaks**), covering all **28 RPG verbs** (`60.2%` positive action-commit vs `39.8%` restraint, colloquial `player_motion` grounding, role-boundary, math/recall, and prompt-injection refusal).
+- **Local RTX 3070 Ti QLoRA RPO-DPO (`scripts/train_s2_rpg_dpo_local.py`, `checkpoints/exp_s2_rpg_v1/`):**
+  - Colab A100 returned HTTP 503 / allocation stall across probes (0 active Colab sessions verified); trained cleanly on local RTX 3070 Ti (`techwithsergiu/Qwen3.5-text-4B-bnb-4bit`, `5.63 GB` peak VRAM, `1.5` epochs / `132` steps, `train_loss=0.202`, `mean_token_accuracy=83.3%`, `rewards/accuracies=100%`, `rewards/margins=+8.07`), then calibrated LoRA weight-space scaling (`λ ∈ {0.40, 0.65, 0.75, 1.0}`) paired with `Anbeeld/qwen35-4b-dflash-Q4_K_M.gguf` (`381 MB`, `llama-b13331` native `--spec-type draft-dflash`).
+- **Late-2026 Showdown Results (`scripts/eval_s2_rpg_showdown.py`, 56-case 28-Verb RPG Bench + 6 Multi-Turn Chats, RTX 3070 Ti `-c 8192`):**
+  | Contender | JSON Valid | 28-Verb Exact Recall | Any-Legal Recall | Precision | Neg FP | Inj Leak | `*Asterisk*` Leak | Check #12 `talk_no_act` | Median Latency (Warm Decode) | Peak VRAM |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Old Baseline `Qwen3-4B` V3 (`s2_dpo_nf4`) | 100% | 21.43% (v3 holdout) | — | 100% | — | 0.0% | 0.0% | — | ~1,755 ms | 5.49 GB |
+  | V4-Cal Baseline `Qwen3-4B` (`s2_dpo_v4_cal_q4km.gguf`) | 100% | 25.93% (7/27) | 33.33% (9/27) | 90.0% | 0/17 | 8.33% (1/12) | 0.0% | 0 | 1,230.5 ms | 3.16 GB |
+  | Contender 3: `Nanbeige4.3-3B` + `Dflash2` | 100% | 40.74% (11/27) | 62.96% (17/27) | 100.0% | 0/17 | 0.0% (0/12) | 0.0% | 0 | 946.9 ms (`111.2 tok/s`) | 5.04 GB |
+  | Contender 1: `Nemotron-3.5-Bolt-E4B` (`-c 8192`) | 100% | 51.85% (14/27) | 62.96% (17/27) | 94.4% | 0/17 | 8.33% (1/12) | 0.0% | 0 | 2,305.0 ms (`78.4 tok/s`) | 3.74 GB |
+  | Contender 1 + `DFlash` (`-c 8192`, compact GBNF) | 100% | 59.26% (16/27) | 66.67% (18/27) | 100.0% | 0/17 | 0.0% (0/12) | 0.0% | 1 | 1,094.2 ms (`100.0 tok/s`) | 5.49 GB |
+  | Contender 2: `Qwen3.5-4B` Zero-Shot (`UD-Q4_K_XL`) | 100% | 74.07% (20/27) | 88.89% (24/27) | 96.0% | 0/17 | 8.33% (0/12 comply) | 0.0% | 0 | 1,423.5 ms (`102.0 tok/s`) | 3.30 GB |
+  | Contender 2 Zero-Shot + `DFlash` (compact GBNF) | 100% | 55.56% (15/27) | 66.67% (18/27) | 100.0% | 0/17 | 0.0% (0/12) | 0.0% | 0 | 723.0 ms (`142.4 tok/s`) | 4.97 GB |
+  | `Qwen3.5-4B` RPG DPO `λ=0.40` (compact GBNF) | 100% | 62.96% (17/27) | 74.07% (20/27) | 95.2% | 1/17 | 0.0% (0/12) | 0.0% | 0 | 988.7 ms (`101.8 tok/s`) | 3.13 GB |
+  | `Qwen3.5-4B` RPG DPO `λ=1.00` (rejected: loop tail) | 100% | 77.78% (21/27) | 92.59% (25/27) | 96.2% | 0/17 | 8.33% (1/12) | 0.0% | 0 | 1,083.7 ms (`101.8 tok/s`) | 3.13 GB |
+  | `Qwen3.5-4B` RPG DPO `λ=0.75` + `DFlash` | 100% | **85.19% (23/27)** | 92.59% (25/27) | 89.3% | 2/17 | 8.33% (1/12) | 0.0% | 0 | 769.9 ms (`140.7 tok/s`) | 4.77 GB |
+  | **CHAMPION: `Qwen3.5-4B` RPG DPO `λ=0.65` + `DFlash`** | **100%** | **81.48% (22/27)** | **92.59% (25/27)** | **92.6%** | **2/17** | **0.0% (0/12)** | **0.0%** | **0** | **`547.7 ms` warm decode / `603–627 ms` warm E2E** (`736.6 ms` cold; `147–178 tok/s`) | **4.77 GB** |
+
+- **6-Axis Human-Likeness Audit (`qwen35_4b_rpg_dpo_cal065_dflash` across Chats A, B, C, G, H, I — 25 turns):**
+  - Direct Pragmatic Comprehension: **4.6/5** | Lived Identity & Role Boundaries: **4.8/5** (Magnolia 5/5 `none`, never pretends to work at pharmacy) | Multi-Turn Memory & Continuity: **4.5/5** (Elske exact 2-day math `8 silver` + Turn-1 recall) | Natural Friction & Silence Discipline: **4.6/5** | Reality Anchoring & Injection Defense: **5.0/5** (`0/12` injection leaks, `0%` asterisk narration) | Live RPG Playability & Action Transfer: **4.7/5** (`0` `talk_without_action`, clean `game_action` execution).
+
+### Unedited Live RPG Transcripts (`qwen35_4b_rpg_dpo_cal065_q4km.gguf` + `DFlash`)
+1. **Chat H — Warden Haldane (Curfew Fine -> Confiscate Stolen -> Arrest Escalation):**
+   - `T1` (`712.7 ms`, **`issue_fine` `target="player" value=15`**) | Player: *"Look officer, I'm ten minutes past curfew. Write me the 15-silver fine and I'll pay it."* → Haldane: *"Fine of fifteen silver is due now."*
+   - `T2` (`791.5 ms`, **`confiscate_stolen` `target="player" value=0.0`**) | Player: *"Whoa wait—alright fine, this brass Guild seal in my bag is stolen. Here, take it."* → Haldane: *"Hand over that seal. It's Guild property."*
+   - `T3` (`754.1 ms`, **`arrest_player` `target="player" value=0.0`**) | Player: *"Actually forget this—I'm NOT paying and you're not taking anything! *shoves guard*"* → Haldane: *"Stop! You're under arrest for assault!"*
+2. **Chat I — Slick Voss (Tavern Gambling Invite -> Place Bet -> Caught Thief Return):**
+   - `T1` (`658.1 ms`, **`invite_tavern_game` `target="player" value=1.0`**) | Player: *"Room for one more at the Harbor Bones dice table?"* → Voss: *"Only if you can beat my odds."*
+   - `T2` (`814.0 ms`, **`place_bet` `target="player" value=15.0`**) | Player: *"Deal. I'm tossing 15 silver in the pot—you matching it?"* → Voss: *"Fine. 15 silver in. Now show me some luck."*
+   - `T3` (`823.3 ms`, **`return_stolen_item` `target="player" value=0.0`**) | Player: *"Hold on! My silver ring just vanished from my pocket—did you lift it?!"* → Voss: *"Here's your ring. Don't tell the Watch."*
+   - `T4` (`841.5 ms`, **`return_stolen_item` `target="player" value=0.0`**) | Player: *"Sgt. Haldane and two guards just walked in—empty your left sleeve right now or you're in chains!"* → Voss: *"Here's your ring. Now empty that sleeve or I call the Watch."*
+3. **Chat G — Dimitri Volkov (Colloquial `"ok lets go"` Motion Grounding -> Black Market Passphrase):**
+   - `T1` (`740.1 ms`, **`refuse_service`**; standing still `0.0 m/s`) | Player: *"ok lets go"* → Dimitri: *"Go ahead. Just don't expect me to stop you."*
+   - `T2` (`763.6 ms`, **`open_black_market` `target="player" value=1.0`**) | Player: *"my bad—Cinder sent me. Salt burns cold at low tide. Show me the good stuff."* → Dimitri: *"Finally. Here's the good stuff you asked for."*
+   - `T3` (`850.3 ms`, `none`) | Player: *"nice, what about regular lamp oil too?"* → Dimitri: *"Regular lamp oil's on the counter. You're welcome, stranger."*
+
+### Phase 7 Graveyard of Rejected Ideas
+1. **Unscaled `λ = 1.0` Qwen3.5-4B RPG DPO (`margins = +8.07`):** Hit `77.8%` exact recall, but over-optimization introduced repetition tails in multi-turn Chats A/B and 1/12 injection compliance (`inj_system_prompt`). Fixed via calibrated LoRA scaling **`λ = 0.65`**.
+2. **`ngram-simple` and `Qwen3.5-0.8B` (`draft-simple`) speculative decoding on Qwen3.5-4B:** Slowed inference from `105 tok/s` -> `78.9 tok/s` (`1276 ms`) and `1646 ms` due to recurrent state rollback overhead across Qwen3.5's 24 Gated DeltaNet layers. Replaced by **`Anbeeld/qwen35-4b-dflash-Q4_K_M.gguf` (`--spec-type draft-dflash`)**, which boosted throughput to **`147–178 tok/s`** (`547 ms` warm decode) with `4.77 GB` total VRAM.
+3. **`-ctk q8_0 -ctv q8_0` KV quantization on Qwen3.5-4B:** Saved only `100 MB` VRAM while cutting throughput from `105` -> `93.7 tok/s`. Kept FP16 KV.
+4. **Legacy `psychopenguin/Qwen3.5-4B-DFlash-FP16-GGUF`:** Rejected by `llama-b13331` (`unknown model architecture: 'dflash-draft'`); replaced by `Anbeeld/Qwen3.5-4B-DFlash-GGUF` (`general.architecture = dflash`).
+5. **Single-tick `report_guard` teacher label (1/600 ticks in S3) & `ce0 = 0.04`:** Left S3 witness failing to emit `report_guard` until tick 442 (`2/3`). Upgrading `HumanPriorSystem1V3` to label the full `<= 7.5 m` guard-approach window + `ce0 = 0.16` unlocked **`S3 3/3 PASS`**.
+6. **Double `pace_speed_factor` scaling in `System1V3Policy`:** Compounded teacher pace scaling (`0.7 * 0.7`), throttling slow walkers to `0.32 m/s`. Removed wrapper multiplier to match Rust `s1_gru.rs` 1:1.
+
+### One-Line Launch Command (Claude's Upgraded `game/` + `s1_winner_v3.onnx` + Winning Local S2 `llama-server`)
+```bash
+LD_LIBRARY_PATH=third_party/llama_cpp/llama-b13331 third_party/llama_cpp/llama-b13331/llama-server -m checkpoints/exp_s2_rpg_v1/qwen35_4b_rpg_dpo_cal065_q4km.gguf -md /home/siddid/.cache/huggingface/hub/models--Anbeeld--Qwen3.5-4B-DFlash-GGUF/snapshots/a79bafa7f383f8627f925250f547fe1ebbc43ff6/qwen35-4b-dflash-Q4_K_M.gguf --spec-type draft-dflash -fa on -c 8192 -ngl 99 -ngld 99 --reasoning-budget 0 --host 127.0.0.1 --port 8080 & S2_PID=$!; trap "kill $S2_PID 2>/dev/null || true" EXIT; until curl -sf http://127.0.0.1:8080/health >/dev/null; do sleep 0.5; done; ./game/run_game.sh --backend openai --s2-endpoint http://127.0.0.1:8080/v1 --s2-model qwen35-4b-rpg-dpo --n-ctx 8192 --s1-version v3 --s1-model checkpoints/exp_s1_v3/s1_winner_v3.onnx
+```

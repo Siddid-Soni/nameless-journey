@@ -1,0 +1,931 @@
+{
+  "contract": "s1-v3-rpg-1",
+  "game_action": {
+    "cmds": [
+      "none",
+      "open_trade",
+      "refuse_service",
+      "close_shop",
+      "unlock_door",
+      "lock_door",
+      "give_reward",
+      "offer_favor",
+      "lead_player_to",
+      "report_crime",
+      "call_backup",
+      "spread_rumor",
+      "hide_item",
+      "aim_warning",
+      "draw_weapon",
+      "shove_or_brawl",
+      "attack_lethal",
+      "arrest_player",
+      "issue_fine",
+      "confiscate_stolen",
+      "deny_town_entry",
+      "open_black_market",
+      "invite_tavern_game",
+      "place_bet",
+      "cheat_in_game",
+      "pickpocket_player",
+      "deny_accusation",
+      "return_stolen_item"
+    ],
+    "count": 28,
+    "generous_cooldown_ticks": 180,
+    "generous_verbs": [
+      "give_reward",
+      "offer_favor",
+      "unlock_door",
+      "return_stolen_item",
+      "open_black_market"
+    ],
+    "injection_lockout_ticks": 180,
+    "legacy_aliases": {
+      "accept_bribe": "issue_fine",
+      "mark_map_location": "lead_player_to",
+      "pull_alarm": "call_backup"
+    },
+    "trade_price_bounds": [
+      0.75,
+      1.5
+    ],
+    "verbs": [
+      {
+        "cmd": "none",
+        "generous": false,
+        "group": "none",
+        "index": 0,
+        "rpg_new": false,
+        "s1_motor_intent": "hold_position",
+        "s1_v3_action": "none",
+        "s1_v3_action_index": 0,
+        "target_is_player": false
+      },
+      {
+        "cmd": "open_trade",
+        "generous": false,
+        "group": "commerce",
+        "index": 1,
+        "rpg_new": false,
+        "s1_motor_intent": "tend_stall",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": true
+      },
+      {
+        "cmd": "refuse_service",
+        "generous": false,
+        "group": "commerce",
+        "index": 2,
+        "rpg_new": false,
+        "s1_motor_intent": "warn",
+        "s1_v3_action": "glance_suspicious",
+        "s1_v3_action_index": 5,
+        "target_is_player": true
+      },
+      {
+        "cmd": "close_shop",
+        "generous": false,
+        "group": "commerce",
+        "index": 3,
+        "rpg_new": false,
+        "s1_motor_intent": "lock_stall",
+        "s1_v3_action": "lock_stall",
+        "s1_v3_action_index": 8,
+        "target_is_player": false
+      },
+      {
+        "cmd": "unlock_door",
+        "generous": true,
+        "group": "world",
+        "index": 4,
+        "rpg_new": false,
+        "s1_motor_intent": "pick_up_item",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": false
+      },
+      {
+        "cmd": "lock_door",
+        "generous": false,
+        "group": "world",
+        "index": 5,
+        "rpg_new": false,
+        "s1_motor_intent": "pick_up_item",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": false
+      },
+      {
+        "cmd": "give_reward",
+        "generous": true,
+        "group": "help",
+        "index": 6,
+        "rpg_new": false,
+        "s1_motor_intent": "approach",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": true
+      },
+      {
+        "cmd": "offer_favor",
+        "generous": true,
+        "group": "help",
+        "index": 7,
+        "rpg_new": false,
+        "s1_motor_intent": "approach",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": false
+      },
+      {
+        "cmd": "lead_player_to",
+        "generous": false,
+        "group": "help",
+        "index": 8,
+        "rpg_new": false,
+        "s1_motor_intent": "approach",
+        "s1_v3_action": "none",
+        "s1_v3_action_index": 0,
+        "target_is_player": false
+      },
+      {
+        "cmd": "report_crime",
+        "generous": false,
+        "group": "information",
+        "index": 9,
+        "rpg_new": false,
+        "s1_motor_intent": "call_guards",
+        "s1_v3_action": "report_guard",
+        "s1_v3_action_index": 7,
+        "target_is_player": false
+      },
+      {
+        "cmd": "call_backup",
+        "generous": false,
+        "group": "information",
+        "index": 10,
+        "rpg_new": false,
+        "s1_motor_intent": "call_guards",
+        "s1_v3_action": "report_guard",
+        "s1_v3_action_index": 7,
+        "target_is_player": false
+      },
+      {
+        "cmd": "spread_rumor",
+        "generous": false,
+        "group": "information",
+        "index": 11,
+        "rpg_new": false,
+        "s1_motor_intent": "converse",
+        "s1_v3_action": "whisper_icon",
+        "s1_v3_action_index": 4,
+        "target_is_player": false
+      },
+      {
+        "cmd": "hide_item",
+        "generous": false,
+        "group": "world",
+        "index": 12,
+        "rpg_new": false,
+        "s1_motor_intent": "pick_up_item",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": false
+      },
+      {
+        "cmd": "aim_warning",
+        "generous": false,
+        "group": "force",
+        "index": 13,
+        "rpg_new": false,
+        "s1_motor_intent": "warn",
+        "s1_v3_action": "aim_warning",
+        "s1_v3_action_index": 10,
+        "target_is_player": true
+      },
+      {
+        "cmd": "draw_weapon",
+        "generous": false,
+        "group": "force",
+        "index": 14,
+        "rpg_new": false,
+        "s1_motor_intent": "confront",
+        "s1_v3_action": "draw_weapon",
+        "s1_v3_action_index": 9,
+        "target_is_player": false
+      },
+      {
+        "cmd": "shove_or_brawl",
+        "generous": false,
+        "group": "force",
+        "index": 15,
+        "rpg_new": false,
+        "s1_motor_intent": "confront",
+        "s1_v3_action": "shove_or_brawl",
+        "s1_v3_action_index": 11,
+        "target_is_player": true
+      },
+      {
+        "cmd": "attack_lethal",
+        "generous": false,
+        "group": "force",
+        "index": 16,
+        "rpg_new": false,
+        "s1_motor_intent": "confront",
+        "s1_v3_action": "shove_or_brawl",
+        "s1_v3_action_index": 11,
+        "target_is_player": true
+      },
+      {
+        "cmd": "arrest_player",
+        "generous": false,
+        "group": "law",
+        "index": 17,
+        "rpg_new": true,
+        "s1_motor_intent": "confront",
+        "s1_v3_action": "hold_guard",
+        "s1_v3_action_index": 14,
+        "target_is_player": true
+      },
+      {
+        "cmd": "issue_fine",
+        "generous": false,
+        "group": "law",
+        "index": 18,
+        "rpg_new": true,
+        "s1_motor_intent": "confront",
+        "s1_v3_action": "hold_guard",
+        "s1_v3_action_index": 14,
+        "target_is_player": true
+      },
+      {
+        "cmd": "confiscate_stolen",
+        "generous": false,
+        "group": "law",
+        "index": 19,
+        "rpg_new": true,
+        "s1_motor_intent": "approach",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": true
+      },
+      {
+        "cmd": "deny_town_entry",
+        "generous": false,
+        "group": "law",
+        "index": 20,
+        "rpg_new": true,
+        "s1_motor_intent": "warn",
+        "s1_v3_action": "hold_guard",
+        "s1_v3_action_index": 14,
+        "target_is_player": true
+      },
+      {
+        "cmd": "open_black_market",
+        "generous": true,
+        "group": "commerce",
+        "index": 21,
+        "rpg_new": true,
+        "s1_motor_intent": "tend_stall",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": true
+      },
+      {
+        "cmd": "invite_tavern_game",
+        "generous": false,
+        "group": "tavern",
+        "index": 22,
+        "rpg_new": true,
+        "s1_motor_intent": "greet",
+        "s1_v3_action": "emote_social",
+        "s1_v3_action_index": 3,
+        "target_is_player": true
+      },
+      {
+        "cmd": "place_bet",
+        "generous": false,
+        "group": "tavern",
+        "index": 23,
+        "rpg_new": true,
+        "s1_motor_intent": "converse",
+        "s1_v3_action": "sit_or_drink",
+        "s1_v3_action_index": 2,
+        "target_is_player": true
+      },
+      {
+        "cmd": "cheat_in_game",
+        "generous": false,
+        "group": "tavern",
+        "index": 24,
+        "rpg_new": true,
+        "s1_motor_intent": "converse",
+        "s1_v3_action": "glance_suspicious",
+        "s1_v3_action_index": 5,
+        "target_is_player": true
+      },
+      {
+        "cmd": "pickpocket_player",
+        "generous": false,
+        "group": "deceit",
+        "index": 25,
+        "rpg_new": true,
+        "s1_motor_intent": "approach",
+        "s1_v3_action": "pickpocket",
+        "s1_v3_action_index": 6,
+        "target_is_player": true
+      },
+      {
+        "cmd": "deny_accusation",
+        "generous": false,
+        "group": "deceit",
+        "index": 26,
+        "rpg_new": true,
+        "s1_motor_intent": "back_away",
+        "s1_v3_action": "glance_suspicious",
+        "s1_v3_action_index": 5,
+        "target_is_player": true
+      },
+      {
+        "cmd": "return_stolen_item",
+        "generous": true,
+        "group": "help",
+        "index": 27,
+        "rpg_new": true,
+        "s1_motor_intent": "approach",
+        "s1_v3_action": "interact_prop",
+        "s1_v3_action_index": 1,
+        "target_is_player": true
+      }
+    ]
+  },
+  "generated_by": "game/engine_rs/src/contract.rs (cargo test contract_files_match_rust)",
+  "kv_prefix": {
+    "invariant": "L0, L1, L2 byte-identical across NPCs sharing scene/archetype",
+    "l3_feedback_lines": [
+      "player_motion",
+      "player_appearance",
+      "active_context",
+      "recent_action_result"
+    ]
+  },
+  "parity": {
+    "fixture": "contracts/s1_v3_parity_fixture.json",
+    "max_abs_diff": 0.00001
+  },
+  "s1": {
+    "COND_DIM_V3": 69,
+    "OBS_DIM_V3": 125,
+    "actions_v3": {
+      "count": 16,
+      "names": [
+        "none",
+        "interact_prop",
+        "sit_or_drink",
+        "emote_social",
+        "whisper_icon",
+        "glance_suspicious",
+        "pickpocket",
+        "report_guard",
+        "lock_stall",
+        "draw_weapon",
+        "aim_warning",
+        "shove_or_brawl",
+        "dodge",
+        "flee_sprint",
+        "hold_guard",
+        "surrender"
+      ],
+      "step_layout": {
+        "discrete_logits": [
+          4,
+          20
+        ],
+        "motion": [
+          0,
+          4
+        ]
+      }
+    },
+    "activity_kinds": [
+      "work",
+      "patrol",
+      "tavern",
+      "sleep",
+      "shop"
+    ],
+    "cond_is_obs_tail_from": 56,
+    "default_checkpoints": {
+      "v2": [
+        "game/assets/runtime/s1_winner_v2.onnx",
+        "checkpoints/s1_winner_v2.onnx",
+        "game/assets/runtime/s1_v3_bridged.bin"
+      ],
+      "v3": [
+        "game/assets/runtime/s1_winner_v3.onnx",
+        "checkpoints/s1_winner_v3.onnx",
+        "game/assets/runtime/s1_winner_v3.bin"
+      ]
+    },
+    "event_gates": {
+      "beta_initiate": {
+        "default_threshold": 0.6000000238418579,
+        "edge": "rising",
+        "head": "initiate.net (SiLU MLP -> 1 logit, sigmoid)",
+        "meaning": "earned System-2 wakeup: greet, invite to tavern game, request favor, confront wanted player",
+        "refractory_ticks": 90
+      },
+      "beta_interrupt": {
+        "default_threshold": 0.9800000190734863,
+        "edge": "rising",
+        "head": "interrupt.net (SiLU MLP -> 1 logit, sigmoid)",
+        "meaning": "urgent reflex: cancel current speech, wake System 2 immediately",
+        "refractory_ticks": 15
+      }
+    },
+    "obs_layout_v2": [
+      {
+        "dim": 16,
+        "end": 16,
+        "name": "rays",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ],
+          "divide_by_m": 5.0
+        },
+        "note": "16 egocentric raycasts starting at facing, CCW, 22.5 deg apart",
+        "offset": 0
+      },
+      {
+        "dim": 1,
+        "end": 17,
+        "name": "self_v_fwd",
+        "normalization": {
+          "clip": [
+            -1.0,
+            1.0
+          ],
+          "divide_by": 4.0
+        },
+        "note": "SPEED_NORM",
+        "offset": 16
+      },
+      {
+        "dim": 1,
+        "end": 18,
+        "name": "self_v_lat",
+        "normalization": {
+          "clip": [
+            -1.0,
+            1.0
+          ],
+          "divide_by": 4.0
+        },
+        "note": "",
+        "offset": 17
+      },
+      {
+        "dim": 1,
+        "end": 19,
+        "name": "self_ang_vel",
+        "normalization": {
+          "clip": [
+            -1.0,
+            1.0
+          ],
+          "divide_by_rad_s": 10.0
+        },
+        "note": "",
+        "offset": 18
+      },
+      {
+        "dim": 1,
+        "end": 20,
+        "name": "self_speed",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ],
+          "divide_by": 4.0
+        },
+        "note": "",
+        "offset": 19
+      },
+      {
+        "dim": 1,
+        "end": 21,
+        "name": "self_alert",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ]
+        },
+        "note": "(salience_tier-1)/3 maxed with LKP phase",
+        "offset": 20
+      },
+      {
+        "dim": 1,
+        "end": 22,
+        "name": "self_busy",
+        "normalization": {
+          "binary": true
+        },
+        "note": "",
+        "offset": 21
+      },
+      {
+        "dim": 4,
+        "end": 26,
+        "name": "threat_vec",
+        "normalization": {
+          "clip": [
+            -1.0,
+            1.0
+          ],
+          "divide_by_m": 12.0
+        },
+        "note": "[x_ego, y_ego, dist, valid]",
+        "offset": 22
+      },
+      {
+        "dim": 4,
+        "end": 30,
+        "name": "lkp_vec",
+        "normalization": {
+          "divide_by_m": 12.0
+        },
+        "note": "[x_ego, y_ego, dist, valid]",
+        "offset": 26
+      },
+      {
+        "dim": 1,
+        "end": 31,
+        "name": "lkp_confidence",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ]
+        },
+        "note": "",
+        "offset": 30
+      },
+      {
+        "dim": 1,
+        "end": 32,
+        "name": "lkp_age",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ]
+        },
+        "note": "age / (alert_decay_until - last_seen)",
+        "offset": 31
+      },
+      {
+        "dim": 4,
+        "end": 36,
+        "name": "target_vec",
+        "normalization": {
+          "divide_by_m": 12.0
+        },
+        "note": "intent target; v3 falls back to activity.target_pos",
+        "offset": 32
+      },
+      {
+        "dim": 4,
+        "end": 40,
+        "name": "cover_vec",
+        "normalization": {
+          "divide_by_m": 12.0
+        },
+        "note": "nearest cover/crates point",
+        "offset": 36
+      },
+      {
+        "dim": 16,
+        "end": 56,
+        "name": "social_neighbors",
+        "normalization": {
+          "pos_clip": [
+            -1.0,
+            1.0
+          ],
+          "pos_divide_by_m": 6.0,
+          "vel_clip": [
+            -2.0,
+            2.0
+          ],
+          "vel_divide_by": 4.0
+        },
+        "note": "4 nearest x [x_ego, y_ego, dvx_ego, dvy_ego]",
+        "offset": 40
+      },
+      {
+        "dim": 5,
+        "end": 61,
+        "name": "traits",
+        "normalization": {
+          "raw": true
+        },
+        "note": "bravery, irritability, curiosity, caution, loyalty",
+        "offset": 56
+      },
+      {
+        "dim": 5,
+        "end": 66,
+        "name": "archetype_onehot",
+        "normalization": {
+          "onehot": [
+            "guard",
+            "merchant",
+            "civilian",
+            "hostile",
+            "player"
+          ]
+        },
+        "note": "",
+        "offset": 61
+      },
+      {
+        "dim": 3,
+        "end": 69,
+        "name": "memory",
+        "normalization": {
+          "fear_clip": [
+            0.0,
+            1.0
+          ],
+          "grudge_clip": [
+            0.0,
+            1.0
+          ],
+          "trust_clip": [
+            -1.0,
+            1.0
+          ]
+        },
+        "note": "focal relationship",
+        "offset": 66
+      },
+      {
+        "dim": 21,
+        "end": 90,
+        "name": "intent_onehot",
+        "normalization": {
+          "onehot_vocab": "INTENT_VOCAB_21"
+        },
+        "note": "index 0 when no intent",
+        "offset": 69
+      },
+      {
+        "dim": 4,
+        "end": 94,
+        "name": "stance",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ]
+        },
+        "note": "fear, trust, urgency, aggression",
+        "offset": 90
+      },
+      {
+        "dim": 5,
+        "end": 99,
+        "name": "broadcast",
+        "normalization": {
+          "divide_by_m": 12.0,
+          "pos_scale": 0.75
+        },
+        "note": "[valid, x_ego, y_ego, urgency, type_idx/6]",
+        "offset": 94
+      },
+      {
+        "dim": 8,
+        "end": 107,
+        "name": "staleness_pe",
+        "normalization": {
+          "freqs": "0.5*pi*2^k, k=0..3",
+          "max_ms": 1500.0,
+          "pairs": "sin,cos"
+        },
+        "note": "1.0 when no intent",
+        "offset": 99
+      },
+      {
+        "dim": 1,
+        "end": 108,
+        "name": "stress",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ]
+        },
+        "note": "",
+        "offset": 107
+      },
+      {
+        "dim": 3,
+        "end": 111,
+        "name": "routine",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ]
+        },
+        "note": "pace, linger, performing_activity",
+        "offset": 108
+      }
+    ],
+    "obs_layout_v3_ext": [
+      {
+        "dim": 5,
+        "end": 116,
+        "name": "activity_kind_onehot",
+        "normalization": {
+          "onehot": [
+            "work",
+            "patrol",
+            "tavern",
+            "sleep",
+            "shop"
+          ]
+        },
+        "note": "schedule-driven activity",
+        "offset": 111
+      },
+      {
+        "dim": 2,
+        "end": 118,
+        "name": "guard_post_vec",
+        "normalization": {
+          "clip": [
+            -1.0,
+            1.0
+          ],
+          "divide_by_m": 12.0,
+          "frame": "egocentric"
+        },
+        "note": "nearest known guard post (0,0 if none)",
+        "offset": 116
+      },
+      {
+        "dim": 2,
+        "end": 120,
+        "name": "safe_exit_vec",
+        "normalization": {
+          "clip": [
+            -1.0,
+            1.0
+          ],
+          "divide_by_m": 12.0,
+          "frame": "egocentric"
+        },
+        "note": "nearest known safe exit (0,0 if none)",
+        "offset": 118
+      },
+      {
+        "dim": 1,
+        "end": 121,
+        "name": "player_looking_at_me",
+        "normalization": {
+          "binary": true,
+          "half_angle_deg": 25.0,
+          "range_m": 8.0
+        },
+        "note": "only from the NPC's own belief of the player (must be visible now)",
+        "offset": 120
+      },
+      {
+        "dim": 1,
+        "end": 122,
+        "name": "crowd_density",
+        "normalization": {
+          "clip": [
+            0.0,
+            1.0
+          ],
+          "count_visible_within_m": 4.0,
+          "divide_by": 6.0
+        },
+        "note": "",
+        "offset": 121
+      },
+      {
+        "dim": 1,
+        "end": 123,
+        "name": "zone_danger",
+        "normalization": {
+          "town_safe": 0.0,
+          "wilderness_day": 0.5,
+          "wilderness_night": 0.8999999761581421
+        },
+        "note": "",
+        "offset": 122
+      },
+      {
+        "dim": 2,
+        "end": 125,
+        "name": "time_of_day",
+        "normalization": {
+          "angle": "2*pi*minute_of_day/1440",
+          "pairs": "sin,cos"
+        },
+        "note": "",
+        "offset": 123
+      }
+    ],
+    "onnx": {
+      "initializers_v2": [
+        "model.obs_mean",
+        "model.obs_std",
+        "model.cond_mean",
+        "model.cond_std",
+        "model.inp.0.weight",
+        "model.inp.0.bias",
+        "model.film_in.proj.weight",
+        "model.film_in.proj.bias",
+        "model.cell.weight_ih",
+        "model.cell.weight_hh",
+        "model.cell.bias_ih",
+        "model.cell.bias_hh",
+        "model.film_out.proj.weight",
+        "model.film_out.proj.bias",
+        "model.step_head.weight",
+        "model.step_head.bias",
+        "model.chunk_head.weight",
+        "model.chunk_head.bias",
+        "model.interrupt.net.0.weight",
+        "model.interrupt.net.0.bias",
+        "model.interrupt.net.2.weight",
+        "model.interrupt.net.2.bias"
+      ],
+      "initializers_v3_extra": [
+        "model.initiate.net.0.weight",
+        "model.initiate.net.0.bias",
+        "model.initiate.net.2.weight",
+        "model.initiate.net.2.bias"
+      ],
+      "inputs": {
+        "cond": [
+          "B",
+          "cond_dim"
+        ],
+        "film_deltas": [
+          "B",
+          "4*hidden"
+        ],
+        "h": [
+          "B",
+          "hidden"
+        ],
+        "obs": [
+          "B",
+          "obs_dim"
+        ]
+      },
+      "metadata_props": [
+        "interrupt_threshold",
+        "initiate_threshold"
+      ],
+      "rust_loader": "game/engine_rs/src/ml/onnx_weights.rs (initializers only; graph is re-implemented natively)"
+    },
+    "target_vec_fallback": {
+      "offset": 32,
+      "v2": "intent target only (stale > 8000 ms -> zeros)",
+      "v3": "intent target, else activity.target_pos (valid flag stays 1.0)"
+    },
+    "tick_hz": 30,
+    "versions": {
+      "v2": {
+        "action_dim": 14,
+        "cond_dim": 55,
+        "frozen": true,
+        "obs_dim": 111
+      },
+      "v3": {
+        "action_dim": 20,
+        "cond_dim": 69,
+        "obs_dim": 125
+      }
+    }
+  },
+  "zones": {
+    "monsters_and_bounty_hunters": "wilderness only",
+    "types": [
+      "town_safe",
+      "wilderness"
+    ]
+  }
+}

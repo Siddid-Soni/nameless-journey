@@ -63,7 +63,7 @@ from typing import Any, Optional, Sequence
 import numpy as np
 
 from .canon_pack import BAYVIEW_SPOTS, CanonBinding, apply_canon_cast, assign_canon_cast, get_world, list_world_ids
-from .human_priors import HumanPriorSystem1
+from .human_priors import HumanPriorSystem1, HumanPriorSystem1V3
 from .interfaces import BaseSystem1Policy, System1Observation
 from .metrics import gaze_lead_analysis, jerk_series, percentile, routine_motion_stats
 from .mind_state import DEFAULT_DWELL_S
@@ -75,6 +75,18 @@ from .obs_encoder import (
     EgocentricObsEncoder,
     describe_layout,
     encode_action,
+)
+from .s1_v3_contract import (
+    COND_V3_DIM,
+    GATE_DIM_V3,
+    MOTOR_DIM_V3,
+    N_ACTIONS_V3,
+    OBS_V3_DIM,
+    S1_V3_ACTIONS,
+    EgocentricObsEncoderV3,
+    S1V3Context,
+    contract_dict as s1_v3_contract_dict,
+    encode_motor_v3,
 )
 from .reference_agents import ReferenceSystem2
 from .scenarios import GENERIC_PURPOSES, ScriptedMover, blocked_line, spot_safe_obstacles
@@ -91,6 +103,7 @@ from .types import (
     PersonaVector,
     RoutineStop,
     Vec2,
+    clamp,
     v_dist,
     v_norm,
     v_sub,
@@ -804,15 +817,185 @@ def _chunks(actions: list[MotorAction], facings: list[float]) -> tuple[np.ndarra
     return out, mask
 
 
+class RecordingSystem1V3(BaseSystem1Policy):
+    """System-1 v3 recorder: logs 125-d obs_v3, 60-d cond_v3, 16-way action_label, and dual gates."""
+
+    def __init__(
+        self,
+        inner: HumanPriorSystem1V3,
+        encoder: Optional[EgocentricObsEncoderV3] = None,
+        *,
+        time_of_day_base: float = 0.25,
+    ) -> None:
+        super().__init__()
+        self.inner = inner
+        self.encoder = encoder or EgocentricObsEncoderV3()
+        self.time_of_day_base = float(time_of_day_base) % 1.0
+        self.rows: list[tuple[str, int, float, float, MotorAction]] = []
+        self.obs_rows: list[np.ndarray] = []
+        self.cond_rows: list[np.ndarray] = []
+        self.action_labels: list[int] = []
+        self.initiate_labels: list[float] = []
+        self.encode_ms: list[float] = []
+
+    def step(self, obs: System1Observation) -> MotorAction:
+        return self._step_batch_impl([obs])[0]
+
+    def _step_batch_impl(self, observations: Sequence[System1Observation]) -> list[MotorAction]:
+        ctxs = [
+            S1V3Context(time_of_day=(self.time_of_day_base + o.tick / 21600.0) % 1.0)
+            for o in observations
+        ]
+        for o, ctx in zip(observations, ctxs):
+            self.inner.last_v3_ctx[o.npc_id] = ctx
+        t0 = time.perf_counter()
+        enc = self.encoder.encode_batch(observations, ctxs)
+        self.encode_ms.append((time.perf_counter() - t0) * 1000.0)
+        actions = self.inner.step_batch(observations)
+        for o, a, row, crow in zip(observations, actions, enc.obs, enc.cond):
+            st = o.intent_staleness_ms
+            self.rows.append((o.npc_id, o.tick, o.self_facing, st if math.isfinite(st) else -1.0, a))
+            self.obs_rows.append(row)
+            self.cond_rows.append(crow)
+            self.action_labels.append(int(self.inner.last_v3_action_idx.get(o.npc_id, 0)))
+            self.initiate_labels.append(float(self.inner.last_v3_initiate.get(o.npc_id, 0.0)))
+        return actions
+
+
+def _motor_chunks_v3(actions: list[MotorAction], facings: list[float]) -> tuple[np.ndarray, np.ndarray]:
+    """Next-16 continuous 4-dim motor chunks ``(N, 16, 4)`` in step-t heading frame."""
+    n = len(actions)
+    out = np.zeros((n, CHUNK_LEN, MOTOR_DIM_V3), dtype=np.float32)
+    mask = np.zeros((n, CHUNK_LEN), dtype=np.float32)
+    for i in range(n):
+        h = facings[i]
+        for k in range(CHUNK_LEN):
+            j = i + k
+            if j < n:
+                a = actions[j]
+                out[i, k] = encode_motor_v3(a.vx, a.vy, a.facing_rad, h)
+                mask[i, k] = 1.0
+            else:
+                a_last = actions[n - 1]
+                out[i, k] = out[i, k - 1] if k else encode_motor_v3(a_last.vx, a_last.vy, a_last.facing_rad, h)
+    return out, mask
+
+
+def _inject_v3_landmarks_and_variants(
+    h: TickHarness,
+    director: Any,
+    spec: EpisodeSpec,
+    episode_id: int,
+    seed: int,
+    routine: bool,
+) -> float:
+    """Attach safe_exit landmarks, randomized time-of-day, and v3 behavioral variants (stealth/witness/initiate)."""
+    vrng = np.random.default_rng([int(seed), int(episode_id), 0x7333])
+    w = h.world
+    corners = ((1.5, 1.5), (w.width - 1.5, 1.5), (1.5, w.height - 1.5), (w.width - 1.5, w.height - 1.5))
+    guard_pos = next((w.bodies[aid].pos for aid, ag in h.agents.items() if ag.archetype is Archetype.GUARD), (2.5, 18.5))
+    for aid, ag in h.agents.items():
+        pos = w.bodies[aid].pos
+        lm = dict(ag.profile.landmarks)
+        if "guard_post" not in lm:
+            lm["guard_post"] = guard_pos
+        if "safe_exit" not in lm:
+            lm["safe_exit"] = min(corners, key=lambda c: v_dist(c, pos))
+        ag.profile = replace(ag.profile, landmarks=tuple(lm.items()))
+
+    tod_base = float(vrng.uniform(0.0, 1.0))
+    roll = float(vrng.random())
+
+    # Variant A (~18%): Night/crowd stealth pickpocket setup
+    if roll < 0.18:
+        tod_base = float(vrng.uniform(0.80, 0.96))
+        civs = [aid for aid, ag in h.agents.items() if ag.archetype is Archetype.CIVILIAN]
+        if civs and "player" in w.bodies:
+            rogue_id = civs[0]
+            ag = h.agents[rogue_id]
+            ag.profile = replace(ag.profile, persona=replace(ag.profile.persona, loyalty=0.15, caution=0.75))
+            pb = w.bodies["player"]
+            # Place rogue ~1.9 m behind the player's facing direction looking at player's back
+            for dist_try in (1.9, 2.5, 3.2):
+                bx = clamp(pb.x - math.cos(pb.facing) * dist_try, 1.2, w.width - 1.2)
+                by = clamp(pb.y - math.sin(pb.facing) * dist_try, 1.2, w.height - 1.2)
+                if h.nav is not None and h.nav.point_clear((bx, by)):
+                    w.bodies[rogue_id].x, w.bodies[rogue_id].y = bx, by
+                    w.bodies[rogue_id].facing = math.atan2(pb.y - by, pb.x - bx)
+                    break
+
+    # Variant B (~18%): Long-range witness-to-guard blind-alley setup (guard_post > 14m away)
+    elif (not routine) and roll < 0.36:
+        guards = [aid for aid, ag in h.agents.items() if ag.archetype is Archetype.GUARD]
+        civs = [aid for aid, ag in h.agents.items() if ag.archetype is Archetype.CIVILIAN]
+        stalls = [oid for oid, ob in w.obstacles.items() if ob.kind == "stall"]
+        if guards and civs and h.nav is not None:
+            gid, wid = guards[0], civs[0]
+            far_post = (2.0, 18.5) if h.nav.point_clear((2.0, 18.5)) else w.bodies[gid].pos
+            w.bodies[gid].x, w.bodies[gid].y = far_post
+            for ag in h.agents.values():
+                lm = dict(ag.profile.landmarks)
+                lm["guard_post"] = far_post
+                ag.profile = replace(ag.profile, landmarks=tuple(lm.items()))
+            if "player" in w.bodies and stalls:
+                st_ob = w.obstacles[stalls[0]]
+                sx, sy = (st_ob.min_x + st_ob.max_x) * 0.5, st_ob.min_y - 1.0
+                if h.nav.point_clear((sx, sy)):
+                    w.bodies["player"].x, w.bodies["player"].y = sx, sy
+                    wx, wy = clamp(sx + 2.2, 1.2, w.width - 1.2), clamp(sy - 1.2, 1.2, w.height - 1.2)
+                    if h.nav.point_clear((wx, wy)):
+                        w.bodies[wid].x, w.bodies[wid].y = wx, wy
+                        w.bodies[wid].facing = math.atan2(sy - wy, sx - wx)
+                    # Trigger a real theft at tick 18 so witness sees crime & sprints to far guard_post
+                    _orig_pre = director.__call__
+                    _fired = [False]
+                    def _with_theft(har: TickHarness, t_now: int, _o=_orig_pre, _f=_fired, _sid=stalls[0]) -> None:
+                        _o(har, t_now)
+                        if (not _f[0]) and t_now == 18:
+                            _f[0] = True
+                            har.world.steal_from_stall("player", _sid)
+                    h.pre_tick = _with_theft
+
+    # Variant C (~18%): Earned beta_initiate setup (player near guard w/ grudge or high-trust regular)
+    elif roll < 0.54 and "player" in w.bodies:
+        pb = w.bodies["player"]
+        candidates = list(h.agents.keys())
+        if candidates:
+            target_id = candidates[int(vrng.integers(len(candidates)))]
+            ag = h.agents[target_id]
+            tb = w.bodies[target_id]
+            for dist_try in (2.0, 2.6, 3.0):
+                px = clamp(tb.x + math.cos(tb.facing) * dist_try, 1.2, w.width - 1.2)
+                py = clamp(tb.y + math.sin(tb.facing) * dist_try, 1.2, w.height - 1.2)
+                if h.nav is not None and h.nav.point_clear((px, py)):
+                    pb.x, pb.y = px, py
+                    pb.facing = math.atan2(tb.y - py, tb.x - px)
+                    if ag.archetype is Archetype.GUARD:
+                        ag.memory.record_incident("player", "stole", 0)
+                        ag.memory.record_incident("player", "threatened", 0)
+                    else:
+                        ag.memory.record_incident("player", "friendly", 0)
+                        ag.memory.record_incident("player", "friendly", 0)
+                        ag.memory.record_incident("player", "complied", 0)
+                    break
+    return tod_base
+
+
 def run_episode(episode_id: int, seed: int, ticks: int = 240, stride: int = 1, min_npcs: int = 3,
                 max_npcs: int = 25, replay_path: Optional[str] = None, canon_mix: bool = True,
-                world_split: str = "train", routine_ratio: float = 0.20) -> EpisodeResult:
+                world_split: str = "train", routine_ratio: float = 0.20,
+                s1_version: str = "v2") -> EpisodeResult:
     """Simulate one randomized episode (crisis or, with probability ``routine_ratio``, a calm routine
     episode) and return its training arrays plus audit statistics."""
     routine = is_routine_episode(episode_id, seed, routine_ratio)
     builder = build_routine_episode if routine else build_episode
     h, director, spec = builder(episode_id, seed, ticks, min_npcs, max_npcs, canon_mix=canon_mix,  # type: ignore[operator]
                                 world_split=world_split)
+    is_v3 = (s1_version == "v3")
+    if is_v3:
+        tod_base = _inject_v3_landmarks_and_variants(h, director, spec, episode_id, seed, routine)
+        ep_seed = int(np.random.default_rng([int(seed), int(episode_id), 0x51]).integers(0, 2 ** 31 - 1))
+        h.s1 = RecordingSystem1V3(HumanPriorSystem1V3(ep_seed + 1), time_of_day_base=tod_base)
     recorder = None
     if replay_path is not None:
         from .viz import ReplayRecorder
@@ -823,15 +1006,24 @@ def run_episode(episode_id: int, seed: int, ticks: int = 240, stride: int = 1, m
     if recorder is not None:
         from .viz import export_replay_html
         export_replay_html(recorder.to_trace(h), replay_path)
-    rec: RecordingSystem1 = h.s1  # type: ignore[assignment]
-    policy: HumanPriorSystem1 = rec.inner  # type: ignore[assignment]
+    rec: Any = h.s1
+    policy: HumanPriorSystem1 = rec.inner
     by_npc: dict[str, list[int]] = {}
     for idx, row in enumerate(rec.rows):
         by_npc.setdefault(row[0], []).append(idx)
     npc_names = sorted(by_npc)
-    parts: dict[str, list[np.ndarray]] = {k: [] for k in (
-        "obs", "cond", "action_chunks", "chunk_mask", "interrupt_label", "episode_ids", "npc_ids", "archetype_ids",
-        "ticks", "staleness_ms", "injected_latency_ms")}
+    if is_v3:
+        part_keys = (
+            "obs", "cond", "motor_chunks", "chunk_mask", "action_label", "action_label_chunks",
+            "gate_labels", "interrupt_label", "initiate_label", "episode_ids", "npc_ids",
+            "archetype_ids", "ticks", "staleness_ms", "injected_latency_ms",
+        )
+    else:
+        part_keys = (
+            "obs", "cond", "action_chunks", "chunk_mask", "interrupt_label", "episode_ids",
+            "npc_ids", "archetype_ids", "ticks", "staleness_ms", "injected_latency_ms",
+        )
+    parts: dict[str, list[np.ndarray]] = {k: [] for k in part_keys}
     jerks: list[float] = []
     leads: list[float] = []
     lat_hist = director.latency_by_npc
@@ -839,16 +1031,39 @@ def run_episode(episode_id: int, seed: int, ticks: int = 240, stride: int = 1, m
         idxs = by_npc[nid]
         actions = [rec.rows[i][4] for i in idxs]
         facings = [rec.rows[i][2] for i in idxs]
-        chunks, mask = _chunks(actions, facings)
-        positives = [i for i, a in enumerate(actions) if a.interrupt_triggered is not None]
-        # Stride subsampling never drops a (rare) positive interrupt frame.
-        keep = np.array(sorted(set(range(0, len(idxs), max(1, stride))) | set(positives)), dtype=np.int64)
-        parts["obs"].append(np.stack([rec.obs_rows[i] for i in idxs])[keep])
-        parts["cond"].append(np.stack([rec.cond_rows[i] for i in idxs])[keep])
-        parts["action_chunks"].append(chunks[keep])
-        parts["chunk_mask"].append(mask[keep])
-        parts["interrupt_label"].append(np.array([1.0 if a.interrupt_triggered is not None else 0.0
-                                                  for a in actions], dtype=np.float32)[keep])
+        if is_v3:
+            m_chunks, mask = _motor_chunks_v3(actions, facings)
+            v3_acts = np.array([rec.action_labels[i] for i in idxs], dtype=np.int64)
+            n_t = len(v3_acts)
+            act_chunks = np.zeros((n_t, CHUNK_LEN), dtype=np.int64)
+            for t_i in range(n_t):
+                end_i = min(n_t, t_i + CHUNK_LEN)
+                act_chunks[t_i, :end_i - t_i] = v3_acts[t_i:end_i]
+            v3_init = np.array([rec.initiate_labels[i] for i in idxs], dtype=np.float32)
+            v3_int = np.array([1.0 if a.interrupt_triggered is not None else 0.0 for a in actions], dtype=np.float32)
+            # Keep every rare positive frame (interrupt, initiate, or rare action like pickpocket/report_guard/dodge)
+            rare_set = set(np.flatnonzero((v3_int > 0.5) | (v3_init > 0.5) | np.isin(v3_acts, [6, 7, 8, 9, 10, 11, 12, 15])).tolist())
+            keep = np.array(sorted(set(range(0, len(idxs), max(1, stride))) | rare_set), dtype=np.int64)
+            parts["obs"].append(np.stack([rec.obs_rows[i] for i in idxs])[keep])
+            parts["cond"].append(np.stack([rec.cond_rows[i] for i in idxs])[keep])
+            parts["motor_chunks"].append(m_chunks[keep])
+            parts["chunk_mask"].append(mask[keep])
+            parts["action_label"].append(v3_acts[keep])
+            parts["action_label_chunks"].append(act_chunks[keep])
+            parts["gate_labels"].append(np.stack([v3_int[keep], v3_init[keep]], axis=-1))
+            parts["interrupt_label"].append(v3_int[keep])
+            parts["initiate_label"].append(v3_init[keep])
+        else:
+            chunks, mask = _chunks(actions, facings)
+            positives = [i for i, a in enumerate(actions) if a.interrupt_triggered is not None]
+            # Stride subsampling never drops a (rare) positive interrupt frame.
+            keep = np.array(sorted(set(range(0, len(idxs), max(1, stride))) | set(positives)), dtype=np.int64)
+            parts["obs"].append(np.stack([rec.obs_rows[i] for i in idxs])[keep])
+            parts["cond"].append(np.stack([rec.cond_rows[i] for i in idxs])[keep])
+            parts["action_chunks"].append(chunks[keep])
+            parts["chunk_mask"].append(mask[keep])
+            parts["interrupt_label"].append(np.array([1.0 if a.interrupt_triggered is not None else 0.0
+                                                      for a in actions], dtype=np.float32)[keep])
         parts["episode_ids"].append(np.full(keep.shape[0], episode_id, dtype=np.int32))
         parts["npc_ids"].append(np.full(keep.shape[0], k, dtype=np.int32))
         parts["archetype_ids"].append(np.full(keep.shape[0], ARCH_INDEX[h.agents[nid].archetype], dtype=np.int32))
@@ -924,12 +1139,12 @@ def _worker(args: tuple[Any, ...]) -> EpisodeResult:
 def generate_dataset(episodes: int, seed: int = 0, ticks: int = 240, stride: int = 1, workers: int = 1,
                      min_npcs: int = 3, max_npcs: int = 25, replay_dir: Optional[str] = None, replays: int = 0,
                      progress: bool = False, canon_mix: bool = True, world_split: str = "train",
-                     routine_ratio: float = 0.20) -> tuple[dict[str, np.ndarray], dict[str, Any]]:
+                     routine_ratio: float = 0.20, s1_version: str = "v2") -> tuple[dict[str, np.ndarray], dict[str, Any]]:
     """Generate ``episodes`` randomized episodes; returns ``(arrays, audit)``."""
     jobs = []
     for e in range(episodes):
         rp = str(Path(replay_dir) / f"episode_{e:05d}.html") if (replay_dir and e < replays) else None
-        jobs.append((e, seed, ticks, stride, min_npcs, max_npcs, rp, canon_mix, world_split, routine_ratio))
+        jobs.append((e, seed, ticks, stride, min_npcs, max_npcs, rp, canon_mix, world_split, routine_ratio, s1_version))
     if replay_dir:
         Path(replay_dir).mkdir(parents=True, exist_ok=True)
     results: list[EpisodeResult] = []
@@ -955,6 +1170,17 @@ def generate_dataset(episodes: int, seed: int = 0, ticks: int = 240, stride: int
     audit["canon_mix"] = canon_mix
     audit["world_split"] = world_split if canon_mix else None
     audit["routine_ratio"] = routine_ratio
+    audit["s1_version"] = s1_version
+    if s1_version == "v3":
+        audit["obs_dim"] = OBS_V3_DIM
+        audit["cond_dim"] = COND_V3_DIM
+        audit["action_dim"] = MOTOR_DIM_V3
+        if "action_label" in arrays and arrays["action_label"].size:
+            cnts = np.bincount(arrays["action_label"], minlength=N_ACTIONS_V3)
+            audit["v3_action_counts"] = {S1_V3_ACTIONS[i]: int(cnts[i]) for i in range(N_ACTIONS_V3)}
+        if "initiate_label" in arrays and arrays["initiate_label"].size:
+            audit["initiate_positives"] = int(arrays["initiate_label"].sum())
+            audit["initiate_positive_ratio"] = float(arrays["initiate_label"].mean())
     return arrays, audit
 
 
@@ -1126,17 +1352,34 @@ def format_audit(audit: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def save_npz(path: str | Path, arrays: dict[str, np.ndarray], compress: bool = False) -> Path:
+def save_npz(path: str | Path, arrays: dict[str, np.ndarray], compress: bool = False,
+             s1_version: str = "v2") -> Path:
     """Write the dataset plus dimension metadata (loadable with ``np.load(path)``, no pickle)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    meta = {
-        "format_version": np.array(FORMAT_VERSION), "tick_hz": np.array(TICK_HZ, dtype=np.int32),
-        "obs_dim": np.array(OBS_DIM, dtype=np.int32), "cond_dim": np.array(COND_DIM, dtype=np.int32),
-        "action_dim": np.array(ACTION_DIM, dtype=np.int32), "chunk_len": np.array(CHUNK_LEN, dtype=np.int32),
-        "layout_json": np.array(json.dumps(describe_layout())),
-        "archetype_names": np.array([a.value for a in ARCHETYPE_ORDER]),
-    }
+    if s1_version == "v3":
+        meta = {
+            "format_version": np.array("npc-bench-wp2.7-s1-v3"),
+            "s1_version": np.array("v3"),
+            "tick_hz": np.array(TICK_HZ, dtype=np.int32),
+            "obs_dim": np.array(OBS_V3_DIM, dtype=np.int32),
+            "cond_dim": np.array(COND_V3_DIM, dtype=np.int32),
+            "motor_dim": np.array(MOTOR_DIM_V3, dtype=np.int32),
+            "n_actions": np.array(N_ACTIONS_V3, dtype=np.int32),
+            "gate_dim": np.array(GATE_DIM_V3, dtype=np.int32),
+            "chunk_len": np.array(CHUNK_LEN, dtype=np.int32),
+            "layout_json": np.array(json.dumps(s1_v3_contract_dict()["s1_v3_contract"])),
+            "archetype_names": np.array([a.value for a in ARCHETYPE_ORDER]),
+            "v3_action_names": np.array(list(S1_V3_ACTIONS)),
+        }
+    else:
+        meta = {
+            "format_version": np.array(FORMAT_VERSION), "tick_hz": np.array(TICK_HZ, dtype=np.int32),
+            "obs_dim": np.array(OBS_DIM, dtype=np.int32), "cond_dim": np.array(COND_DIM, dtype=np.int32),
+            "action_dim": np.array(ACTION_DIM, dtype=np.int32), "chunk_len": np.array(CHUNK_LEN, dtype=np.int32),
+            "layout_json": np.array(json.dumps(describe_layout())),
+            "archetype_names": np.array([a.value for a in ARCHETYPE_ORDER]),
+        }
     (np.savez_compressed if compress else np.savez)(path, **arrays, **meta)
     return path
 
@@ -1163,23 +1406,29 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                         help="canon worlds to draw from; eval_holdout is for held-out validation files ONLY")
     parser.add_argument("--routine-ratio", type=float, default=0.20,
                         help="WP2.6 share of calm living-world routine episodes (0 = crisis episodes only)")
+    parser.add_argument("--s1-version", choices=("v2", "v3"), default="v2",
+                        help="System-1 observation/action schema version (v2=111/55/8-misc, v3=125/60/16-act+dual-gate)")
     args = parser.parse_args(argv)
     if not 0.0 <= args.routine_ratio <= 1.0:
         parser.error("--routine-ratio must be within [0, 1]")
     if not 3 <= args.min_npcs <= args.max_npcs <= 25:
         parser.error("NPC counts must satisfy 3 <= min <= max <= 25")
-    print(f"npc-bench data_gen: {args.episodes} episodes x {args.ticks} ticks, seed {args.seed}, "
+    print(f"npc-bench data_gen ({args.s1_version}): {args.episodes} episodes x {args.ticks} ticks, seed {args.seed}, "
           f"{args.workers} worker(s), canon-mix {'on (' + args.world_split + ')' if args.canon_mix else 'off'}, "
           f"routine-ratio {args.routine_ratio:.2f}")
     arrays, audit = generate_dataset(args.episodes, args.seed, args.ticks, args.stride, args.workers, args.min_npcs,
                                      args.max_npcs, args.replay_dir, args.replays if args.replay_dir else 0,
                                      progress=True, canon_mix=args.canon_mix, world_split=args.world_split,
-                                     routine_ratio=args.routine_ratio)
-    path = save_npz(args.out, arrays, args.compress)
+                                     routine_ratio=args.routine_ratio, s1_version=args.s1_version)
+    path = save_npz(args.out, arrays, args.compress, s1_version=args.s1_version)
     size_mb = path.stat().st_size / 1e6
     print(f"\nWrote {path} ({size_mb:.1f} MB) in {audit['elapsed_s']:.1f} s")
-    for k in ("obs", "cond", "action_chunks", "interrupt_label", "episode_ids", "staleness_ms"):
-        print(f"  {k:<16} {arrays[k].shape} {arrays[k].dtype}")
+    preview_keys = ("obs", "cond", "motor_chunks", "action_label", "gate_labels", "episode_ids") if args.s1_version == "v3" else (
+        "obs", "cond", "action_chunks", "interrupt_label", "episode_ids", "staleness_ms"
+    )
+    for k in preview_keys:
+        if k in arrays:
+            print(f"  {k:<16} {arrays[k].shape} {arrays[k].dtype}")
     print("\nAutomated realism audit")
     print(format_audit(audit))
     audit_json = args.audit_json if args.audit_json is not None else path.with_name(path.stem + "_audit.json")

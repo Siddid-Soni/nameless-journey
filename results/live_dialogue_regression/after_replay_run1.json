@@ -1,0 +1,159 @@
+{
+  "backend": "openai",
+  "turns": [
+    {
+      "cmd": "none",
+      "heard": "what are you doing",
+      "ms": 1119.244619,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Just selling the last of the morning catch before it rots, love! And off I go now.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask why I'm here; I just want my catch sold and to go.",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 1
+    },
+    {
+      "cmd": "open_trade",
+      "heard": "what do you sell",
+      "ms": 1961.5185290000002,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "I sell the morning catch, love! Come, check it before I go!",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They want to see my wares first before I open up, so I'll re",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 2
+    },
+    {
+      "cmd": "none",
+      "heard": "nice",
+      "ms": 1047.788449,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Just a quick sale, love! Nothing to it at all.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They're just being polite. No pressure here yet, so I'll let",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 3
+    },
+    {
+      "cmd": "none",
+      "heard": "hi",
+      "ms": 1576.2181269999999,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Hullo, stranger. Heading to the shed now. You need grain? We got some left in the sheds after that storm.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "Stranger just greeted me; I'm heading to the shed now. Need",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 4
+    },
+    {
+      "cmd": "none",
+      "heard": "who are you",
+      "ms": 1371.278371,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "I'm Brannoc of the Dockers, leader here. I want to break into that shed tonight. We've got grain left after the storm.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask who I am; I'll state my place bluntly and end with",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 5
+    },
+    {
+      "cmd": "none",
+      "heard": "what do you do",
+      "ms": 1728.496391,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We break the shed tonight and feed your families, stranger: what do you need?",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask again what we do; tell them plainly without asking.",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 6
+    },
+    {
+      "cmd": "none",
+      "heard": "fuck you",
+      "ms": 1187.168665,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        0.7197993397712708
+      ],
+      "say": "Grain is for the ration line, not strangers like you. Go away or face me.",
+      "stress": [
+        0.05000000074505806,
+        0.17360004782676697
+      ],
+      "thought": "'Fuck' counts. They insulted me; I owe them nothing but a gr",
+      "trust": [
+        -0.05000000074505806,
+        -0.12999999523162842
+      ],
+      "turn": 7
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "id": "oakwood_village",
+  "name": "Oakwood Village",
+  "zone_type": "town_safe",
+  "chapter": 2,
+  "size_m": [28, 22],
+  "ground_tile": "grass",
+  "banner": "OAKWOOD VILLAGE",
+  "spawn": [25.2, 11.0],
+
+  "regions": [
+    { "id": "farmland", "tile": "farmland", "rect": [1.2, 1.2, 11.4, 8.4], "label": "Fallow Fields" },
+    { "id": "east_road", "tile": "dirt_road", "rect": [0.6, 10.0, 27.4, 12.0] },
+    { "id": "south_lane", "tile": "dirt_road", "rect": [13.0, 0.6, 15.0, 10.0] },
+    { "id": "market_square", "tile": "cobblestone", "rect": [10.4, 7.6, 18.6, 13.6], "label": "Market Square" },
+    { "id": "forge_yard", "tile": "dirt_road", "rect": [19.6, 12.6, 26.0, 16.0] },
+    { "id": "back_alley", "tile": "dirt_road", "rect": [10.2, 15.4, 11.8, 21.2] }
+  ],
+
+  "walls": [
+    { "id": "palisade_north", "rect": [0.0, 21.4, 28.0, 22.0], "tile": "timber_wall" },
+    { "id": "palisade_south", "rect": [0.0, 0.0, 28.0, 0.6], "tile": "timber_wall" },
+    { "id": "palisade_west", "rect": [0.0, 0.0, 0.6, 22.0], "tile": "timber_wall" },
+    { "id": "palisade_east_n", "rect": [27.4, 12.4, 28.0, 22.0], "tile": "timber_wall" },
+    { "id": "palisade_east_s", "rect": [27.4, 0.0, 28.0, 9.6], "tile": "timber_wall" }
+  ],
+
+  "buildings": [
+    {
+      "id": "oakwood_inn", "label": "Oakwood Inn & Tavern", "kind": "inn", "rect": [2.0, 13.4, 10.0, 20.8],
+      "interior": true, "wall_tile": "timber_wall", "floor_tile": "wood_floor",
+      "door": { "side": "south", "center": 6.0, "width": 1.8 }
+    },
+    { "id": "general_store", "label": "Penwick General Store", "kind": "shop", "rect": [12.0, 15.4, 17.0, 20.4], "wall_tile": "timber_wall", "roof_tile": "roof_thatch" },
+    { "id": "smithy", "label": "Ironside Forge", "kind": "forge", "rect": [20.0, 16.4, 25.0, 20.6], "wall_tile": "stone_wall", "roof_tile": "roof_slate" },
+    { "id": "cottage_for_sale", "label": "Empty Cottage (for sale)", "kind": "cottage", "rect": [13.0, 2.0, 16.4, 5.0], "wall_tile": "timber_wall", "roof_tile": "roof_thatch" },
+    { "id": "fallow_cottage", "label": "Fallow Cottage", "kind": "cottage", "rect": [17.6, 2.0, 21.0, 5.0], "wall_tile": "timber_wall", "roof_tile": "roof_thatch" },
+    { "id": "watch_house", "label": "Watch House", "kind": "barracks", "rect": [22.6, 2.0, 26.6, 5.4], "wall_tile": "stone_wall", "roof_tile": "roof_slate" }
+  ],
+
+  "props": [
+    { "id": "inn_counter", "prop": "tavern_counter", "rect": [3.0, 18.8, 7.0, 19.4], "blocks": true },
+    { "id": "inn_table_a", "prop": "tavern_table", "rect": [3.4, 15.6, 4.6, 16.3], "blocks": true },
+    { "id": "inn_table_b", "prop": "tavern_table", "rect": [7.4, 15.6, 8.6, 16.3], "blocks": true },
+    { "id": "inn_hearth", "prop": "hearth", "rect": [8.4, 19.0, 9.5, 20.3], "blocks": true },
+    { "id": "inn_barrels", "prop": "barrels", "pos": [9.0, 14.3], "size_m": [0.9, 0.9], "blocks": true },
+    { "id": "village_well", "prop": "well", "pos": [16.8, 9.0], "size_m": [1.2, 1.2], "blocks": true },
+    { "id": "forge_fire", "prop": "forge", "rect": [20.4, 14.4, 21.8, 15.6], "blocks": true },
+    { "id": "forge_anvil", "prop": "anvil", "pos": [23.2, 14.8], "size_m": [0.8, 0.6], "blocks": true },
+    { "id": "store_crates", "prop": "crates", "pos": [17.8, 16.0], "size_m": [0.9, 0.9], "blocks": true },
+    { "id": "haystack_a", "prop": "haystack", "pos": [10.2, 2.6], "size_m": [1.2, 1.0], "blocks": true },
+    { "id": "crops_a", "prop": "crops", "rect": [2.0, 2.0, 5.6, 4.0], "blocks": false },
+    { "id": "crops_b", "prop": "crops", "rect": [6.4, 2.0, 10.0, 4.0], "blocks": false },
+    { "id": "crops_c", "prop": "crops", "rect": [2.0, 5.4, 5.6, 7.6], "blocks": false },
+    { "id": "gate_sign", "prop": "signpost", "pos": [25.6, 13.2], "size_m": [0.6, 0.8], "blocks": false },
+    { "id": "oak_tree_nw", "prop": "tree_oak", "pos": [1.6, 11.2], "size_m": [1.6, 2.0], "blocks": true, "radius": 0.30 },
+    { "id": "oak_tree_e", "prop": "tree_oak", "pos": [26.2, 18.4], "size_m": [1.6, 2.0], "blocks": true, "radius": 0.30 },
+    { "id": "oak_tree_s", "prop": "tree_oak", "pos": [11.4, 5.6], "size_m": [1.6, 2.0], "blocks": true, "radius": 0.30 },
+    { "id": "east_gate_arch", "prop": "timber_gate", "rect": [27.2, 9.4, 28.0, 12.6], "blocks": false }
+  ],
+
+  "stalls": [
+    { "id": "cassius_stall", "owner": "oak_m_cassius", "rect": [11.2, 8.0, 12.9, 8.9], "label": "Cassius's Traveling Stall", "prop": "market_stall", "goods": 5 },
+    { "id": "tilda_produce", "owner": "oak_m_tilda", "rect": [15.6, 13.8, 17.3, 14.7], "label": "Penwick Produce Stall", "prop": "market_stall", "goods": 4 }
+  ],
+
+  "lanterns": [
+    { "id": "lantern_inn", "pos": [8.0, 12.9] },
+    { "id": "lantern_square", "pos": [12.2, 12.9] },
+    { "id": "lantern_gate", "pos": [26.4, 9.0] },
+    { "id": "lantern_forge", "pos": [19.4, 13.0] },
+    { "id": "lantern_cottages", "pos": [17.2, 6.0] }
+  ],
+
+  "gates": [
+    { "id": "east_gate", "label": "East Gate", "pos": [27.0, 11.0], "radius": 2.0, "arrive": [25.4, 11.0], "guard_npc": "oak_g_rowan", "guard_spot": "oak_gate_post" }
+  ],
+
+  "spots": [
+    { "id": "oak_gate_post", "label": "east gate post", "activity": "guard_post", "pos": [26.0, 13.2], "capacity": 1, "tags": ["guard_post", "gate"] },
+    { "id": "oak_patrol_square", "label": "market square", "activity": "patrol", "pos": [13.2, 12.6], "capacity": 2, "tags": ["patrol"] },
+    { "id": "oak_patrol_fields", "label": "field edge", "activity": "patrol", "pos": [8.8, 9.2], "capacity": 2, "tags": ["patrol"] },
+    { "id": "oak_patrol_cottages", "label": "cottage lane", "activity": "patrol", "pos": [17.0, 6.4], "capacity": 2, "tags": ["patrol"] },
+    { "id": "oak_patrol_east", "label": "east road", "activity": "patrol", "pos": [23.6, 9.0], "capacity": 2, "tags": ["patrol"] },
+    { "id": "oak_watch_door", "label": "watch house door", "activity": "home", "pos": [24.6, 6.2], "capacity": 3, "tags": ["home"] },
+
+    { "id": "oak_inn_counter", "label": "inn counter", "activity": "shop", "pos": [5.0, 18.0], "capacity": 2, "sheltered": true, "social_density": 0.6, "tags": ["inn", "shop", "tavern"] },
+    { "id": "oak_tavern_tables", "label": "tavern tables", "activity": "tavern", "pos": [6.0, 16.4], "capacity": 8, "sheltered": true, "social_density": 0.9, "tags": ["tavern", "rumor_hub", "crowded"] },
+    { "id": "oak_inn_rooms", "label": "inn rooms", "activity": "home", "pos": [3.2, 17.6], "capacity": 4, "sheltered": true, "tags": ["home", "inn_room"] },
+
+    { "id": "oak_store_front", "label": "store front", "activity": "shop", "pos": [14.4, 14.6], "capacity": 2, "social_density": 0.5, "tags": ["shop", "market"] },
+    { "id": "oak_market_stall", "label": "traveling stall", "activity": "shop", "pos": [12.0, 9.6], "capacity": 2, "social_density": 0.7, "tags": ["shop", "market", "crowded"] },
+    { "id": "oak_well", "label": "village well", "activity": "social", "pos": [16.8, 10.2], "capacity": 4, "social_density": 0.7, "tags": ["social", "crowded"] },
+    { "id": "oak_back_alley", "label": "back alley", "activity": "loiter", "pos": [11.0, 19.6], "capacity": 2, "social_density": 0.1, "tags": ["fence", "hidden"] },
+
+    { "id": "oak_forge", "label": "forge", "activity": "work", "pos": [22.4, 13.6], "capacity": 2, "social_density": 0.3, "tags": ["forge", "shop"] },
+    { "id": "oak_smithy_door", "label": "smithy door", "activity": "home", "pos": [22.4, 15.9], "capacity": 1, "tags": ["home"] },
+
+    { "id": "oak_fields_west", "label": "west field rows", "activity": "farm", "pos": [4.0, 4.8], "capacity": 3, "tags": ["farmland"] },
+    { "id": "oak_fields_east", "label": "east field rows", "activity": "farm", "pos": [8.2, 6.2], "capacity": 3, "tags": ["farmland"] },
+    { "id": "oak_fallow_door", "label": "Fallow cottage door", "activity": "home", "pos": [19.3, 5.8], "capacity": 2, "tags": ["home"] },
+    { "id": "oak_cottage_door", "label": "empty cottage door", "activity": "home", "pos": [14.7, 5.8], "capacity": 1, "tags": ["cottage_for_sale"] },
+    { "id": "oak_herb_garden", "label": "herb garden", "activity": "work", "pos": [2.4, 9.2], "capacity": 2, "tags": ["garden"] },
+    { "id": "oak_woodpile", "label": "woodpile by the gate", "activity": "work", "pos": [25.2, 7.4], "capacity": 1, "tags": ["work"] }
+  ],
+
+  "patrols": {
+    "village_round": ["oak_patrol_square", "oak_patrol_fields", "oak_patrol_cottages", "oak_patrol_east"]
+  },
+
+  "interactables": [
+    {
+      "id": "oak_notice_board", "kind": "notice_board", "label": "Village Notice Board", "pos": [10.8, 12.9], "prop": "notice_board",
+      "text": [
+        "WANTED: hands for the harvest. Ask Bertram Fallow.",
+        "Wolves sighted by the east fields. Keep the gate lantern lit.",
+        "The Adventurer's Guild in Guild Town pays for honest work. Follow the east road.",
+        "Lost: a silver locket with a wren on it. Reward. - W.F."
+      ]
+    }
+  ],
+
+  "services": {
+    "inn": { "spot": "oak_inn_counter", "keeper": "oak_m_hilde", "room_price": 6, "sleep_spot": "oak_inn_rooms" },
+    "tavern": { "spot": "oak_tavern_tables" },
+    "cottage": { "spot": "oak_cottage_door", "price": 60, "building": "cottage_for_sale" },
+    "fence": { "spot": "oak_back_alley" },
+    "respawn": { "spot": "oak_inn_rooms", "label": "the Oakwood Inn" }
+  },
+
+  "poster_spots": [
+    { "id": "oak_gate_poster", "pos": [25.8, 12.4] },
+    { "id": "oak_board_poster", "pos": [10.8, 12.4] }
+  ]
+}

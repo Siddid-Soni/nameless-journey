@@ -1,0 +1,159 @@
+{
+  "backend": "openai",
+  "turns": [
+    {
+      "cmd": "none",
+      "heard": "what are you doing",
+      "ms": 1197.606485,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Just selling the last of my catch before it spoils, love! What do you need?",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": ": \"I'm just selling my catch before the tide gets high; let'",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 1
+    },
+    {
+      "cmd": "open_trade",
+      "heard": "what do you sell",
+      "ms": 1045.890242,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "I've got the last of my catch, love! What do you need?",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "He wants to buy; I'll open the stall so he can see what's on",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 2
+    },
+    {
+      "cmd": "none",
+      "heard": "nice",
+      "ms": 2708.264094,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Just the morning's catch, love! Nothing more for me right now, I'm off after this. What about you?",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "That 'nice' is a polite nod, not a question. I'll keep chitp",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 3
+    },
+    {
+      "cmd": "none",
+      "heard": "hi",
+      "ms": 1439.291501,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Greeting is a waste of breath if you want grain for the line, stranger. I'm here to break the shed tonight.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "A simple greeting. We need to move toward the shed for our r",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 4
+    },
+    {
+      "cmd": "none",
+      "heard": "who are you",
+      "ms": 1196.267056,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We break the shed tonight, and we feed the line. That's who I am and what I do.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "A question from someone not part of my crew; no grudge or gr",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 5
+    },
+    {
+      "cmd": "none",
+      "heard": "what do you do",
+      "ms": 2776.415746,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We break the bonded shed tonight and feed the line. That's all we do.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "Stranger asks what I do again? Already told him we break the",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 6
+    },
+    {
+      "cmd": "shove_or_brawl",
+      "heard": "fuck you",
+      "ms": 864.192835,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        0.7127995491027832
+      ],
+      "say": "I'm breaking the shed tonight, and you owe me nothing.",
+      "stress": [
+        0.05000000074505806,
+        0.18410003185272217
+      ],
+      "thought": "They swore; grudge grows. I warn them off now.",
+      "trust": [
+        -0.05000000074505806,
+        -0.12999999523162842
+      ],
+      "turn": 7
+    }
+  ]
+}

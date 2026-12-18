@@ -10,19 +10,11 @@
 
 use crate::ml::persona_bank::{CANON_STYLES, PersonaBank, PersonaContext, friction_coefficient};
 use std::collections::HashMap;
-use std::ffi::{CStr, CString, c_char, c_float, c_int, c_void};
+use std::ffi::{CString, c_char, c_float, c_int, c_void};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
-pub const PLAYER_TARGET_CMDS: &[&str] = &[
-    "open_trade",
-    "refuse_service",
-    "give_reward",
-    "accept_bribe",
-    "shove_or_brawl",
-    "aim_warning",
-    "attack_lethal",
-];
+pub const PLAYER_TARGET_CMDS: &[&str] = &crate::contract::PLAYER_TARGET_VERBS;
 
 // ---------------------------------------------------------------------------
 // FFI table for `_saltmere_llama.so`
@@ -78,20 +70,95 @@ unsafe impl Sync for LlamaLib {}
 static CACHED_LIB: OnceLock<Result<LlamaLib, String>> = OnceLock::new();
 
 unsafe fn load_sym<T>(handle: *mut c_void, name: &str) -> Result<T, String> {
-    let cname = CString::new(name).unwrap();
-    let ptr = unsafe { libc::dlsym(handle, cname.as_ptr()) };
-    if ptr.is_null() {
-        let err = unsafe {
-            let e = libc::dlerror();
-            if e.is_null() {
-                "unknown dlsym error".to_string()
-            } else {
-                CStr::from_ptr(e).to_string_lossy().into_owned()
-            }
-        };
-        return Err(format!("missing symbol {name}: {err}"));
-    }
+    let ptr = unsafe { dynlib::sym(handle, name) }.map_err(|err| format!("missing symbol {name}: {err}"))?;
     Ok(unsafe { std::mem::transmute_copy(&ptr) })
+}
+
+/// Platform file names for the llama.cpp runtime (`libllama.so` on Linux, `llama.dll` on Windows).
+#[cfg(windows)]
+pub const LLAMA_DEPS: [&str; 3] = ["ggml-base.dll", "ggml.dll", "llama.dll"];
+#[cfg(not(windows))]
+pub const LLAMA_DEPS: [&str; 3] = ["libggml-base.so", "libggml.so", "libllama.so"];
+#[cfg(windows)]
+pub const BRIDGE_LIB_NAMES: &[&str] = &["saltmere_llama.dll", "_saltmere_llama.dll"];
+#[cfg(not(windows))]
+pub const BRIDGE_LIB_NAMES: &[&str] = &["_saltmere_llama.so"];
+
+/// Minimal cross-platform dynamic loader (dlopen on Unix, LoadLibraryExW on Windows).
+mod dynlib {
+    use std::ffi::c_void;
+    use std::path::Path;
+
+    #[cfg(unix)]
+    fn last_error() -> String {
+        use std::ffi::CStr;
+        let e = unsafe { libc::dlerror() };
+        if e.is_null() {
+            "unknown dl error".to_string()
+        } else {
+            unsafe { CStr::from_ptr(e) }.to_string_lossy().into_owned()
+        }
+    }
+
+    /// `global`: export symbols to later loads (RTLD_GLOBAL; a no-op distinction on Windows,
+    /// where an already-loaded module satisfies later imports by base name).
+    #[cfg(unix)]
+    pub unsafe fn open(path: &Path, global: bool) -> Result<*mut c_void, String> {
+        let c = std::ffi::CString::new(path.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
+        let flags = libc::RTLD_NOW | if global { libc::RTLD_GLOBAL } else { libc::RTLD_LOCAL };
+        let h = unsafe { libc::dlopen(c.as_ptr(), flags) };
+        if h.is_null() { Err(last_error()) } else { Ok(h) }
+    }
+
+    #[cfg(unix)]
+    pub unsafe fn sym(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
+        let c = std::ffi::CString::new(name).map_err(|e| e.to_string())?;
+        let p = unsafe { libc::dlsym(handle, c.as_ptr()) };
+        if p.is_null() { Err(last_error()) } else { Ok(p) }
+    }
+
+    /// Make `dir` searchable for DLLs that ggml itself loads later with plain `LoadLibraryW`
+    /// (backend plugins and their deps such as cudart64_12.dll / cublas64_12.dll).
+    #[cfg(unix)]
+    pub fn add_search_dir(_dir: &Path) {}
+
+    #[cfg(windows)]
+    pub fn add_search_dir(dir: &Path) {
+        use std::os::windows::ffi::OsStrExt;
+        let wide: Vec<u16> = dir.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        unsafe { SetDllDirectoryW(wide.as_ptr()) };
+    }
+
+    #[cfg(windows)]
+    unsafe extern "system" {
+        fn SetDllDirectoryW(path: *const u16) -> i32;
+        fn LoadLibraryExW(name: *const u16, file: *mut c_void, flags: u32) -> *mut c_void;
+        fn GetProcAddress(module: *mut c_void, name: *const std::ffi::c_char) -> *mut c_void;
+        fn GetLastError() -> u32;
+    }
+
+    #[cfg(windows)]
+    pub unsafe fn open(path: &Path, _global: bool) -> Result<*mut c_void, String> {
+        use std::os::windows::ffi::OsStrExt;
+        // LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS: resolve the DLL's own
+        // imports (llama.dll, ggml*.dll, cudart64_*.dll) from its folder, then exe dir + System32.
+        const FLAGS: u32 = 0x0000_0100 | 0x0000_1000;
+        let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        let h = unsafe { LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), FLAGS) };
+        if h.is_null() { Err(format!("LoadLibraryExW failed (win32 error {})", unsafe { GetLastError() })) } else { Ok(h) }
+    }
+
+    #[cfg(windows)]
+    pub unsafe fn sym(handle: *mut c_void, name: &str) -> Result<*mut c_void, String> {
+        let c = std::ffi::CString::new(name).map_err(|e| e.to_string())?;
+        let p = unsafe { GetProcAddress(handle, c.as_ptr()) };
+        if p.is_null() { Err(format!("GetProcAddress failed (win32 error {})", unsafe { GetLastError() })) } else { Ok(p) }
+    }
+}
+
+/// Folder holding the packaged executable (portable Windows/Linux builds ship DLLs beside it).
+fn exe_dir() -> Option<PathBuf> {
+    std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf))
 }
 
 pub fn find_llama_lib_dir(repo_root: &Path) -> Option<PathBuf> {
@@ -102,65 +169,49 @@ pub fn find_llama_lib_dir(repo_root: &Path) -> Option<PathBuf> {
         }
     }
     let tp = repo_root.join("third_party").join("llama_cpp");
-    for cand in [
+    let mut cands = vec![
+        repo_root.join("llama"),
         tp.join("llama-b13331"),
         tp.join("build").join("bin"),
         tp.clone(),
-    ] {
-        if cand.join("libllama.so").exists() || cand.join("libllama.so.1").exists() {
-            return Some(cand);
-        }
-    }
-    None
+    ];
+    cands.extend(exe_dir());
+    let main_lib = LLAMA_DEPS[2];
+    cands
+        .into_iter()
+        .find(|cand| cand.join(main_lib).exists() || cand.join(format!("{main_lib}.1")).exists())
 }
 
 pub fn find_bridge_so(repo_root: &Path) -> Option<PathBuf> {
-    for cand in [
-        repo_root.join("npc_bench").join("_saltmere_llama.so"),
-        repo_root
-            .join("game")
-            .join("assets")
-            .join("runtime")
-            .join("_saltmere_llama.so"),
-    ] {
-        if cand.is_file() {
-            return Some(cand);
-        }
-    }
-    None
+    let mut dirs = vec![
+        repo_root.join("npc_bench"),
+        repo_root.join("game").join("assets").join("runtime"),
+        repo_root.join("llama"),
+    ];
+    dirs.extend(exe_dir());
+    dirs.iter()
+        .flat_map(|d| BRIDGE_LIB_NAMES.iter().map(move |n| d.join(n)))
+        .find(|cand| cand.is_file())
 }
 
 fn load_llama_lib(repo_root: &Path) -> Result<&'static LlamaLib, String> {
     let res = CACHED_LIB.get_or_init(|| {
         let lib_dir = find_llama_lib_dir(repo_root)
-            .ok_or_else(|| format!("libllama.so dir not found under {}", repo_root.display()))?;
+            .ok_or_else(|| format!("{} dir not found under {}", LLAMA_DEPS[2], repo_root.display()))?;
         let so_path = find_bridge_so(repo_root)
-            .ok_or_else(|| format!("_saltmere_llama.so not found under {}", repo_root.display()))?;
+            .ok_or_else(|| format!("{} not found under {}", BRIDGE_LIB_NAMES[0], repo_root.display()))?;
 
-        // Preload ggml/llama shared libs with RTLD_GLOBAL so CUDA plugins resolve symbols.
-        for dep in ["libggml-base.so", "libggml.so", "libllama.so"] {
+        dynlib::add_search_dir(&lib_dir);
+        // Preload ggml/llama shared libs globally so the backend plugins (CUDA/CPU) resolve symbols.
+        for dep in LLAMA_DEPS {
             let p = lib_dir.join(dep);
             if p.exists() {
-                let cpath = CString::new(p.to_string_lossy().as_bytes()).unwrap();
-                unsafe {
-                    libc::dlopen(cpath.as_ptr(), libc::RTLD_NOW | libc::RTLD_GLOBAL);
-                }
+                let _ = unsafe { dynlib::open(&p, true) };
             }
         }
 
-        let cso = CString::new(so_path.to_string_lossy().as_bytes()).unwrap();
-        let handle = unsafe { libc::dlopen(cso.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-        if handle.is_null() {
-            let err = unsafe {
-                let e = libc::dlerror();
-                if e.is_null() {
-                    "dlopen returned null".to_string()
-                } else {
-                    CStr::from_ptr(e).to_string_lossy().into_owned()
-                }
-            };
-            return Err(format!("dlopen {}: {err}", so_path.display()));
-        }
+        let handle = unsafe { dynlib::open(&so_path, false) }
+            .map_err(|err| format!("load {}: {err}", so_path.display()))?;
 
         unsafe {
             let lib = LlamaLib {
@@ -241,7 +292,7 @@ impl SayStreamTracker {
             }
         }
         if self.state == 1 {
-            let trimmed = tail.trim_start_matches(|c| matches!(c, ' ' | '\t' | '\r' | '\n' | ':'));
+            let trimmed = tail.trim_start_matches([' ', '\t', '\r', '\n', ':']);
             if trimmed.is_empty() {
                 return String::new();
             }
@@ -351,7 +402,7 @@ pub fn format_chatml(system: &str, user: &str) -> String {
 }
 
 // ---------------------------------------------------------------------------
-// Thread-safe SaltmereLlamaRuntime
+// Thread-safe LlamaRuntime
 // ---------------------------------------------------------------------------
 struct CachedGrammar(*mut c_void);
 unsafe impl Send for CachedGrammar {}
@@ -392,7 +443,7 @@ pub struct GenerateResult {
     pub tokens_generated: usize,
 }
 
-pub struct SaltmereLlamaRuntime {
+pub struct LlamaRuntime {
     inner: Mutex<InnerRuntime>,
     pub model_name: String,
     pub n_embd: usize,
@@ -400,7 +451,7 @@ pub struct SaltmereLlamaRuntime {
     pub n_ctx: usize,
 }
 
-impl SaltmereLlamaRuntime {
+impl LlamaRuntime {
     pub fn open(
         repo_root: &Path,
         model_path: &Path,
@@ -576,13 +627,11 @@ impl SaltmereLlamaRuntime {
             gkey.push_str("|hostile");
         }
         if !rt.grammars.contains_key(&gkey) {
-            if rt.grammars.len() >= 32 {
-                if let Some(old_k) = rt.grammars.keys().next().cloned() {
-                    if let Some(old_g) = rt.grammars.remove(&old_k) {
+            if rt.grammars.len() >= 32
+                && let Some(old_k) = rt.grammars.keys().next().cloned()
+                    && let Some(old_g) = rt.grammars.remove(&old_k) {
                         unsafe { (rt.lib.sl_grammar_free)(old_g.0) };
                     }
-                }
-            }
             let gbnf = build_canon_gbnf(legal_cmds, hostile_trade);
             let cg = CString::new(gbnf).map_err(|_| "NUL in grammar".to_string())?;
             let croot = CString::new("root").unwrap();
@@ -612,7 +661,7 @@ impl SaltmereLlamaRuntime {
         let mut text_so_far = String::new();
         let mut utf8_pending: Vec<u8> = Vec::new();
         let mut tracker = SayStreamTracker::new();
-        let mut cur_pos = full_ids.len() as i32;
+        let start_pos = full_ids.len() as i32;
 
         let mut tok_id = unsafe {
             (rt.lib.sl_sample_step_grammar)(
@@ -626,7 +675,7 @@ impl SaltmereLlamaRuntime {
             )
         };
 
-        for _ in 0..max_toks {
+        for cur_pos in (start_pos..).take(max_toks) {
             if tok_id < 0 || is_eog_inner(&mut rt, tok_id) {
                 break;
             }
@@ -653,7 +702,6 @@ impl SaltmereLlamaRuntime {
             }
             let one = [tok_id];
             eval_tokens_inner(&rt, &one, cur_pos, 0, true)?;
-            cur_pos += 1;
 
             if return_latent && in_header && copy_embd_inner(&rt, &mut embd_buf) {
                 for i in 0..embd_dim {
@@ -967,8 +1015,8 @@ mod tests {
         let obs = vec![0.1f32; OBS_DIM];
         let cond = vec![0.1f32; COND_DIM];
         let h = vec![0.05f32; 2560];
-        s1.push_latent("sw_g_ysolde", &h, 0, None);
-        let out = s1.step_npc("sw_g_ysolde", 1, 0.0, 2.5, &obs, &cond, (false, -1));
+        s1.push_latent("oak_g_rowan", &h, 0, None);
+        let out = s1.step_npc("oak_g_rowan", 1, 0.0, 2.5, &obs, &cond, (false, -1));
         assert!(out.vx.is_finite() && out.vy.is_finite() && out.facing_rad.is_finite());
 
         let pb = PersonaBank::load(&rt_dir.join("persona_bank_v4.bin")).expect("load PersonaBank");
@@ -986,11 +1034,11 @@ mod tests {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap();
         let gguf = repo.join("checkpoints/exp_qwen3_4b_v4_cal/s2_dpo_v4_cal_q4km.gguf");
         let pb = PersonaBank::load(&repo.join("game/assets/runtime/persona_bank_v4.bin")).unwrap();
-        let rt = SaltmereLlamaRuntime::open(repo, &gguf, 999, 3072, 1024, 42).expect("open gguf");
+        let rt = LlamaRuntime::open(repo, &gguf, 999, 3072, 1024, 42).expect("open gguf");
         rt.precompute_persona_styles(&pb, 0.5);
         let sys = "Output ONE JSON object with keys in order: reasoning, mode, intent, stance, target_id, game_action, say.";
-        let prefix = "[L1_SCENE] Saltmere Wharf at dusk.\n[L2_ARCHETYPE] Guard.\n";
-        let tail = "[L3_PRIVATE_TAIL]\n[CHARACTER sw_g_ysolde] Sgt. Ysolde Marr\nspeech_style: terse_blunt\nlegal_game_actions: none warn_off\nheard: player said 'Good evening, Sergeant.'\n";
+        let prefix = "[L1_SCENE] Oakwood Village in the afternoon.\n[L2_ARCHETYPE] Guard.\n";
+        let tail = "[L3_PRIVATE_TAIL]\n[CHARACTER oak_g_rowan] Rowan Hale\nspeech_style: terse_blunt\nlegal_game_actions: none warn_off\nheard: player said 'Good day, warden.'\n";
         let pctx = crate::ml::persona_bank::parse_l3_persona_context(tail);
         let mut streamed = String::new();
         let t0 = std::time::Instant::now();

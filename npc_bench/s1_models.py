@@ -434,7 +434,241 @@ def normalization_stats(obs: np.ndarray, cond: np.ndarray) -> dict[str, np.ndarr
             "cond_mean": cond.mean(0).astype(np.float32), "cond_std": np.maximum(cond.std(0), 1e-3).astype(np.float32)}
 
 
-__all__ = ["ARCHS", "BridgedGRUExportWrapper", "CHECKPOINT_FORMAT", "HAS_NCPS", "ClosedFormCfCCell", "CfCACTFiLMPolicy", "ExportWrapper",
-           "FiLMModulator", "FlowMatchingACTFiLMPolicy", "GRUFiLMPolicy", "InterruptHead", "MODEL_CLASSES",
-           "build_s1_model", "count_params", "export_bridged_gru_onnx", "load_checkpoint", "normalization_stats", "save_checkpoint",
+CHECKPOINT_FORMAT_V3 = "npc-bench-wp2.7-s1-v3-rust"
+
+
+class GRUFiLMV3Policy(_NormMixin):
+    """System 1 v3 GRU + FiLM + ACT policy aligned 100% with Rust ``s1_gru.rs``.
+
+    Architecture & initializer names match ``contracts/s1_v3_rpg_contract.json``:
+    - ``obs_dim = 125``, ``cond_dim = 69`` (``obs[56:125]``)
+    - ``action_dim = 20`` = ``4`` motor ``(v_fwd/4, v_lat/4, cos_rel, sin_rel)`` + ``16``
+      ``S1_V3_ACTIONS`` logits packed in ``step_head`` (step 0) and ``chunk_head`` (steps 1..K-1)
+    - Separate dual event gate heads: ``interrupt`` (``beta_interrupt``) and ``initiate`` (``beta_initiate``)
+    """
+
+    arch = "gru_v3"
+    recurrent = True
+    generative = False
+
+    def __init__(
+        self,
+        obs_dim: int = 125,
+        cond_dim: int = 69,
+        action_dim: int = 20,
+        chunk_len: int = 16,
+        hidden: int = 256,
+        interrupt_width: int = 64,
+        initiate_width: int = 64,
+    ) -> None:
+        super().__init__()
+        self.obs_dim = int(obs_dim)
+        self.cond_dim = int(cond_dim)
+        self.action_dim = int(action_dim)
+        self.motor_dim = 4
+        self.n_actions = int(action_dim) - 4
+        self.chunk_len = int(chunk_len)
+        self.hidden = int(hidden)
+        self.interrupt_width = int(interrupt_width)
+        self.initiate_width = int(initiate_width)
+        self._init_norm(self.obs_dim, self.cond_dim)
+        self.inp = nn.Sequential(nn.Linear(self.obs_dim, self.hidden), nn.SiLU())
+        self.film_in = FiLMModulator(self.cond_dim, self.hidden)
+        self.cell = nn.GRUCell(self.hidden, self.hidden)
+        self.film_out = FiLMModulator(self.cond_dim, self.hidden)
+        self.step_head = nn.Linear(self.hidden, self.action_dim)
+        self.chunk_head = nn.Linear(self.hidden, (self.chunk_len - 1) * self.action_dim)
+        self.interrupt = InterruptHead(self.hidden, self.interrupt_width)
+        self.initiate = InterruptHead(self.hidden, self.initiate_width)
+
+    def config(self) -> dict[str, Any]:
+        return {
+            "hidden": self.hidden,
+            "interrupt_width": self.interrupt_width,
+            "initiate_width": self.initiate_width,
+        }
+
+    def dims(self) -> dict[str, int]:
+        return {
+            "obs_dim": self.obs_dim,
+            "cond_dim": self.cond_dim,
+            "action_dim": self.action_dim,
+            "chunk_len": self.chunk_len,
+        }
+
+    def initial_state(self, batch: int, device: Any = None) -> Tensor:
+        return torch.zeros(batch, self.hidden, device=device)
+
+    def step(
+        self,
+        obs: Tensor,
+        cond: Tensor,
+        h_in: State = None,
+        film_deltas: Optional[tuple[Tensor, Tensor, Tensor, Tensor]] = None,
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        o, c = self._norm(obs, cond)
+        if h_in is None:
+            h_in = self.initial_state(o.shape[0], o.device)
+        if film_deltas is None:
+            x = self.film_in(self.inp(o), c)
+            h_out = self.cell(x, h_in)
+            z = self.film_out(h_out, c)
+        else:
+            dg_in, db_in, dg_out, db_out = film_deltas
+            x = self.film_in(self.inp(o), c, dg_in, db_in)
+            h_out = self.cell(x, h_in)
+            z = self.film_out(h_out, c, dg_out, db_out)
+        first = self.step_head(z).unsqueeze(1)
+        rest = self.chunk_head(z).reshape(-1, self.chunk_len - 1, self.action_dim)
+        action_chunk = torch.cat([first, rest], dim=1)
+        int_logit = self.interrupt(z)
+        init_logit = self.initiate(z)
+        return action_chunk, int_logit, init_logit, h_out
+
+
+class ExportWrapperV3(nn.Module):
+    """Clean ONNX wrapper for Rust ``onnx_weights.rs`` & ``ort``.
+
+    Inputs: ``(obs [B, 125], cond [B, 69], h_in [B, H])``
+    Outputs: ``(action_chunk [B, K, 20], interrupt_logit [B], initiate_logit [B], h_out [B, H])``
+    """
+
+    def __init__(self, model: GRUFiLMV3Policy) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(self, obs: Tensor, cond: Tensor, h_in: Tensor) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        return self.model.step(obs, cond, h_in)
+
+
+def save_v3_checkpoint(
+    model: GRUFiLMV3Policy,
+    path: str | Path,
+    metrics: Optional[Mapping[str, Any]] = None,
+    extra: Optional[Mapping[str, Any]] = None,
+) -> Path:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "format": CHECKPOINT_FORMAT_V3,
+        "arch": model.arch,
+        "dims": model.dims(),
+        "config": model.config(),
+        "normalization": model.normalization(),
+        "params": count_params(model),
+        "state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()},
+        "metrics": dict(metrics or {}),
+        "extra": dict(extra or {}),
+    }
+    torch.save(payload, p)
+    return p
+
+
+def load_v3_checkpoint(path: str | Path, map_location: str = "cpu") -> tuple[GRUFiLMV3Policy, dict[str, Any]]:
+    payload = torch.load(Path(path), map_location=map_location, weights_only=False)
+    if payload.get("format") != CHECKPOINT_FORMAT_V3:
+        raise ValueError(f"{path}: not a {CHECKPOINT_FORMAT_V3} checkpoint (format={payload.get('format')!r})")
+    model = GRUFiLMV3Policy(**payload["dims"], **payload["config"])
+    model.load_state_dict(payload["state_dict"])
+    model.set_normalization(payload["normalization"])
+    model.eval()
+    return model, payload
+
+
+def export_s1_v3_onnx(
+    model_or_ckpt: GRUFiLMV3Policy | str | Path,
+    out_path: str | Path,
+    opset: int = 17,
+    *,
+    interrupt_threshold: Optional[float] = None,
+    initiate_threshold: Optional[float] = None,
+) -> Path:
+    """Export :class:`GRUFiLMV3Policy` to ONNX with dynamic batch axis, exact Rust ``model.*``
+    initializers, and ``metadata_props`` for ``interrupt_threshold`` / ``initiate_threshold``."""
+    payload: dict[str, Any] = {}
+    if isinstance(model_or_ckpt, (str, Path)):
+        model, payload = load_v3_checkpoint(model_or_ckpt, map_location="cpu")
+    else:
+        model = model_or_ckpt
+    extra = payload.get("extra", {})
+    metrics = payload.get("metrics", {})
+    if interrupt_threshold is None:
+        interrupt_threshold = float(extra.get("interrupt_threshold", metrics.get("interrupt_threshold", 0.90)))
+    if initiate_threshold is None:
+        initiate_threshold = float(extra.get("initiate_threshold", metrics.get("initiate_threshold", 0.65)))
+
+    was_training = model.training
+    orig_device = next(model.parameters()).device
+    model = model.to("cpu").eval()
+    try:
+        wrap = ExportWrapperV3(model).eval()
+        b = 4
+        inputs = (
+            torch.zeros(b, model.obs_dim, dtype=torch.float32),
+            torch.zeros(b, model.cond_dim, dtype=torch.float32),
+            torch.zeros(b, model.hidden, dtype=torch.float32),
+        )
+        names_in = ["obs", "cond", "h_in"]
+        names_out = ["action_chunk", "interrupt_logit", "initiate_logit", "h_out"]
+        axes = {n: {0: "batch"} for n in names_in + names_out}
+        out = Path(out_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with torch.no_grad():
+            torch.onnx.export(
+                wrap,
+                inputs,
+                str(out),
+                input_names=names_in,
+                output_names=names_out,
+                dynamic_axes=axes,
+                opset_version=opset,
+                dynamo=False,
+                do_constant_folding=False,
+            )
+        # Embed metadata_props + ensure all 26 Rust initializers live in graph.initializer (even if zero-init was emitted as a Constant node)
+        import onnx
+        from onnx import numpy_helper
+
+        proto = onnx.load(str(out))
+        present = {t.name for t in proto.graph.initializer}
+        promoted: set[str] = set()
+        for k, v in model.state_dict().items():
+            full_name = f"model.{k}"
+            if full_name not in present and v.is_floating_point():
+                arr = v.detach().cpu().numpy().astype(np.float32)
+                proto.graph.initializer.append(numpy_helper.from_array(arr, name=full_name))
+                present.add(full_name)
+                promoted.add(full_name)
+        if promoted:
+            kept_nodes = [
+                nd for nd in proto.graph.node
+                if not (nd.op_type in ("Constant", "Identity") and len(nd.output) == 1 and nd.output[0] in promoted)
+            ]
+            del proto.graph.node[:]
+            proto.graph.node.extend(kept_nodes)
+        meta = {
+            "contract": "s1-v3-rpg-1",
+            "interrupt_threshold": f"{float(interrupt_threshold):.6f}",
+            "initiate_threshold": f"{float(initiate_threshold):.6f}",
+        }
+        existing = {p.key: p for p in proto.metadata_props}
+        for k, v in meta.items():
+            if k in existing:
+                existing[k].value = v
+            else:
+                entry = proto.metadata_props.add()
+                entry.key = k
+                entry.value = v
+        onnx.save(proto, str(out))
+    finally:
+        model.to(orig_device)
+        model.train(was_training)
+    return out
+
+
+__all__ = ["ARCHS", "BridgedGRUExportWrapper", "CHECKPOINT_FORMAT", "CHECKPOINT_FORMAT_V3", "HAS_NCPS",
+           "ClosedFormCfCCell", "CfCACTFiLMPolicy", "ExportWrapper", "ExportWrapperV3",
+           "FiLMModulator", "FlowMatchingACTFiLMPolicy", "GRUFiLMPolicy", "GRUFiLMV3Policy", "InterruptHead",
+           "MODEL_CLASSES", "build_s1_model", "count_params", "export_bridged_gru_onnx", "export_s1_v3_onnx",
+           "load_checkpoint", "load_v3_checkpoint", "normalization_stats", "save_checkpoint", "save_v3_checkpoint",
            "sinusoidal_embedding"]

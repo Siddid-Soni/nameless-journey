@@ -1,0 +1,48 @@
+{
+  "monsters": [
+    {
+      "id": "wolf", "name": "Grey Wolf", "time_window": "day",
+      "hp": 40, "speed": 2.7, "damage": 8, "attack_cooldown_s": 1.3, "attack_range_m": 1.1,
+      "aggro_radius": 6.5, "leash_radius": 14.0, "campfire_attraction_radius": 0.0,
+      "flee_hp_fraction": 0.25, "knockback_resist": 0.2, "radius_m": 0.4,
+      "sprite_key": "wolf",
+      "loot": [
+        { "item": "wolf_pelt", "chance": 0.9, "qty": [1, 1] },
+        { "item": "raw_meat", "chance": 0.7, "qty": [1, 2] }
+      ]
+    },
+    {
+      "id": "wild_boar", "name": "Wild Boar", "time_window": "day",
+      "hp": 60, "speed": 2.2, "damage": 11, "attack_cooldown_s": 1.8, "attack_range_m": 1.0,
+      "aggro_radius": 4.0, "leash_radius": 10.0, "campfire_attraction_radius": 0.0,
+      "flee_hp_fraction": 0.15, "knockback_resist": 0.5, "radius_m": 0.45,
+      "sprite_key": "wild_boar",
+      "loot": [
+        { "item": "boar_hide", "chance": 0.85, "qty": [1, 1] },
+        { "item": "raw_meat", "chance": 1.0, "qty": [2, 3] }
+      ]
+    },
+    {
+      "id": "shadow_stalker", "name": "Shadow Stalker", "time_window": "night",
+      "hp": 85, "speed": 3.2, "damage": 16, "attack_cooldown_s": 1.2, "attack_range_m": 1.2,
+      "aggro_radius": 9.0, "leash_radius": 20.0, "campfire_attraction_radius": 11.0,
+      "flee_hp_fraction": 0.1, "knockback_resist": 0.4, "radius_m": 0.45,
+      "sprite_key": "shadow_stalker",
+      "loot": [
+        { "item": "shadow_fang", "chance": 0.8, "qty": [1, 1] },
+        { "item": "raw_meat", "chance": 0.3, "qty": [1, 1] }
+      ]
+    },
+    {
+      "id": "ruin_wraith", "name": "Ruin Wraith", "time_window": "night",
+      "hp": 110, "speed": 2.1, "damage": 21, "attack_cooldown_s": 1.9, "attack_range_m": 1.4,
+      "aggro_radius": 8.0, "leash_radius": 16.0, "campfire_attraction_radius": 13.0,
+      "flee_hp_fraction": 0.0, "knockback_resist": 0.8, "radius_m": 0.5,
+      "sprite_key": "ruin_wraith",
+      "loot": [
+        { "item": "wraith_essence", "chance": 0.9, "qty": [1, 1] },
+        { "item": "ruin_relic", "chance": 0.2, "qty": [1, 1] }
+      ]
+    }
+  ]
+}

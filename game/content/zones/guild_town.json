@@ -1,0 +1,129 @@
+{
+  "id": "guild_town",
+  "name": "Guild Town",
+  "zone_type": "town_safe",
+  "chapter": 3,
+  "size_m": [30, 24],
+  "ground_tile": "cobblestone",
+  "banner": "GUILD TOWN",
+  "spawn": [2.6, 12.0],
+
+  "regions": [
+    { "id": "green_west", "tile": "grass", "rect": [0.6, 0.6, 10.0, 9.6] },
+    { "id": "green_east", "tile": "grass", "rect": [20.0, 6.6, 29.4, 10.4] },
+    { "id": "gate_road", "tile": "dirt_road", "rect": [0.6, 11.0, 10.0, 13.0] },
+    { "id": "lean_to_hay", "tile": "farmland", "rect": [14.0, 0.6, 20.0, 3.0], "label": "Lean-to by the wall" }
+  ],
+
+  "walls": [
+    { "id": "town_wall_north", "rect": [0.0, 23.4, 30.0, 24.0], "tile": "stone_wall" },
+    { "id": "town_wall_south", "rect": [0.0, 0.0, 30.0, 0.6], "tile": "stone_wall" },
+    { "id": "town_wall_east", "rect": [29.4, 0.0, 30.0, 24.0], "tile": "stone_wall" },
+    { "id": "town_wall_west_n", "rect": [0.0, 13.4, 0.6, 24.0], "tile": "stone_wall" },
+    { "id": "town_wall_west_s", "rect": [0.0, 0.0, 0.6, 10.6], "tile": "stone_wall" }
+  ],
+
+  "buildings": [
+    {
+      "id": "guild_hall", "label": "Adventurer's Guild Hall", "kind": "guild_hall", "rect": [11.0, 14.0, 24.0, 23.0],
+      "interior": true, "wall_tile": "stone_wall", "floor_tile": "stone_floor",
+      "door": { "side": "south", "center": 17.5, "width": 2.2 }
+    },
+    { "id": "gilded_flagon", "label": "The Gilded Flagon Inn", "kind": "inn", "rect": [2.0, 15.4, 8.6, 21.0], "wall_tile": "timber_wall", "roof_tile": "roof_slate" },
+    { "id": "noble_townhouse", "label": "Ashworth Townhouse", "kind": "house", "rect": [25.0, 15.4, 29.0, 21.0], "wall_tile": "stone_wall", "roof_tile": "roof_slate" },
+    { "id": "market_shop", "label": "Town Market Shop", "kind": "shop", "rect": [2.0, 2.0, 7.0, 6.0], "wall_tile": "timber_wall", "roof_tile": "roof_thatch" },
+    { "id": "town_forge", "label": "Town Forge", "kind": "forge", "rect": [8.4, 2.0, 12.4, 5.8], "wall_tile": "stone_wall", "roof_tile": "roof_slate" },
+    { "id": "watch_barracks", "label": "Watch Barracks", "kind": "barracks", "rect": [24.0, 2.0, 28.6, 6.0], "wall_tile": "stone_wall", "roof_tile": "roof_slate" }
+  ],
+
+  "props": [
+    { "id": "guild_desk", "prop": "guild_desk", "rect": [13.0, 20.4, 16.6, 21.1], "blocks": true },
+    { "id": "contract_board", "prop": "contract_board", "rect": [18.6, 21.8, 20.6, 22.2], "blocks": true },
+    { "id": "equipment_counter", "prop": "tavern_counter", "rect": [20.8, 20.4, 23.4, 21.0], "blocks": true },
+    { "id": "royal_table", "prop": "tavern_table", "rect": [12.6, 16.6, 14.2, 17.4], "blocks": true },
+    { "id": "noble_table", "prop": "tavern_table", "rect": [15.6, 17.2, 17.2, 18.0], "blocks": true },
+    { "id": "commoner_table", "prop": "tavern_table", "rect": [19.0, 16.6, 20.6, 17.4], "blocks": true },
+    { "id": "hall_barrels", "prop": "barrels", "pos": [23.2, 15.0], "size_m": [0.8, 0.8], "blocks": true },
+    { "id": "town_fountain", "prop": "well", "pos": [16.0, 8.6], "size_m": [1.6, 1.4], "blocks": true },
+    { "id": "forge_anvil", "prop": "anvil", "pos": [11.4, 7.1], "size_m": [0.8, 0.6], "blocks": true },
+    { "id": "lean_to_hay", "prop": "haystack", "pos": [18.8, 1.8], "size_m": [1.2, 0.9], "blocks": true },
+    { "id": "west_gate_arch", "prop": "stone_gate", "rect": [0.0, 10.4, 0.8, 13.6], "blocks": false },
+    { "id": "tree_green_a", "prop": "tree_oak", "pos": [5.0, 8.4], "size_m": [1.6, 2.0], "blocks": true, "radius": 0.30 },
+    { "id": "tree_green_b", "prop": "tree_oak", "pos": [27.0, 8.6], "size_m": [1.6, 2.0], "blocks": true, "radius": 0.30 }
+  ],
+
+  "stalls": [
+    { "id": "gt_supply_stall", "owner": "gt_m_garrick", "rect": [19.6, 6.8, 21.4, 7.7], "label": "Guild Supply Stall", "prop": "market_stall", "goods": 5 }
+  ],
+
+  "lanterns": [
+    { "id": "lantern_gate", "pos": [2.0, 14.0] },
+    { "id": "lantern_hall", "pos": [15.6, 13.4] },
+    { "id": "lantern_hall_e", "pos": [19.6, 13.4] },
+    { "id": "lantern_inn", "pos": [8.8, 14.6] },
+    { "id": "lantern_plaza", "pos": [13.0, 9.4] },
+    { "id": "lantern_barracks", "pos": [23.4, 6.6] }
+  ],
+
+  "gates": [
+    { "id": "west_gate", "label": "West Gate", "pos": [0.8, 12.0], "radius": 2.0, "arrive": [2.6, 12.0], "guard_npc": "gt_g_bastian", "guard_spot": "gt_gate_post" }
+  ],
+
+  "spots": [
+    { "id": "gt_gate_post", "label": "west gate post", "activity": "guard_post", "pos": [2.2, 14.0], "capacity": 1, "tags": ["guard_post", "gate"] },
+    { "id": "gt_patrol_plaza", "label": "town plaza", "activity": "patrol", "pos": [13.6, 10.2], "capacity": 2, "tags": ["patrol"] },
+    { "id": "gt_patrol_hall", "label": "hall steps", "activity": "patrol", "pos": [17.5, 12.8], "capacity": 2, "tags": ["patrol"] },
+    { "id": "gt_patrol_market", "label": "market lane", "activity": "patrol", "pos": [6.0, 7.6], "capacity": 2, "tags": ["patrol"] },
+    { "id": "gt_patrol_east", "label": "east green", "activity": "patrol", "pos": [24.6, 9.0], "capacity": 2, "tags": ["patrol"] },
+    { "id": "gt_barracks_door", "label": "barracks door", "activity": "home", "pos": [26.2, 6.9], "capacity": 3, "tags": ["home"] },
+
+    { "id": "gt_guild_desk", "label": "guild registration desk", "activity": "work", "pos": [14.8, 19.7], "capacity": 2, "sheltered": true, "social_density": 0.6, "tags": ["guild_desk", "guild_hall"] },
+    { "id": "gt_clerk_post", "label": "behind the guild desk", "activity": "work", "pos": [14.8, 21.9], "capacity": 1, "sheltered": true, "tags": ["guild_hall"] },
+    { "id": "gt_contract_board", "label": "contract board", "activity": "work", "pos": [19.6, 21.1], "capacity": 3, "sheltered": true, "social_density": 0.6, "tags": ["contract_board", "guild_hall"] },
+    { "id": "gt_equipment_counter", "label": "equipment counter", "activity": "shop", "pos": [22.0, 19.7], "capacity": 2, "sheltered": true, "tags": ["shop", "guild_hall", "inn"] },
+    { "id": "gt_quartermaster_post", "label": "behind the equipment counter", "activity": "shop", "pos": [22.0, 21.9], "capacity": 1, "sheltered": true, "tags": ["guild_hall"] },
+    { "id": "gt_royal_table", "label": "royal table", "activity": "tavern", "pos": [13.4, 15.8], "capacity": 3, "sheltered": true, "social_density": 0.7, "tags": ["tavern", "guild_hall", "royal"] },
+    { "id": "gt_noble_table", "label": "noble table", "activity": "tavern", "pos": [16.4, 16.4], "capacity": 3, "sheltered": true, "social_density": 0.7, "tags": ["tavern", "guild_hall", "noble"] },
+    { "id": "gt_commoner_table", "label": "commoner table", "activity": "tavern", "pos": [19.8, 15.8], "capacity": 4, "sheltered": true, "social_density": 0.9, "tags": ["tavern", "guild_hall", "rumor_hub", "crowded", "commoner"] },
+    { "id": "gt_hall_corner", "label": "bench by the hall door", "activity": "tavern", "pos": [22.6, 15.6], "capacity": 3, "sheltered": true, "social_density": 0.5, "tags": ["tavern", "guild_hall", "impoverished"] },
+    { "id": "gt_bunkroom", "label": "guild bunkroom", "activity": "home", "pos": [12.4, 21.8], "capacity": 4, "sheltered": true, "tags": ["home", "inn_room", "guild_hall"] },
+
+    { "id": "gt_inn_door", "label": "Gilded Flagon door", "activity": "home", "pos": [5.2, 14.6], "capacity": 3, "tags": ["home"] },
+    { "id": "gt_townhouse_door", "label": "Ashworth townhouse door", "activity": "home", "pos": [27.0, 14.6], "capacity": 2, "tags": ["home"] },
+    { "id": "gt_lean_to", "label": "lean-to by the south wall", "activity": "home", "pos": [16.4, 3.6], "capacity": 3, "tags": ["home", "rough"] },
+    { "id": "gt_market_front", "label": "market shop front", "activity": "shop", "pos": [4.6, 6.8], "capacity": 2, "social_density": 0.6, "tags": ["shop", "market", "crowded"] },
+    { "id": "gt_forge_yard", "label": "town forge yard", "activity": "work", "pos": [10.4, 7.2], "capacity": 2, "tags": ["forge"] },
+    { "id": "gt_supply_stall_front", "label": "supply stall", "activity": "shop", "pos": [20.5, 8.6], "capacity": 2, "social_density": 0.6, "tags": ["shop", "market"] },
+    { "id": "gt_fountain", "label": "plaza fountain", "activity": "social", "pos": [16.0, 10.4], "capacity": 5, "social_density": 0.8, "tags": ["social", "crowded"] },
+    { "id": "gt_training_green", "label": "training green", "activity": "work", "pos": [25.0, 8.0], "capacity": 4, "tags": ["training"] },
+    { "id": "gt_alley", "label": "alley behind the inn", "activity": "loiter", "pos": [9.6, 18.4], "capacity": 2, "social_density": 0.1, "tags": ["fence", "hidden"] }
+  ],
+
+  "patrols": {
+    "town_round": ["gt_patrol_plaza", "gt_patrol_hall", "gt_patrol_east", "gt_patrol_market"]
+  },
+
+  "interactables": [
+    {
+      "id": "gt_town_notice", "kind": "notice_board", "label": "Town Notice Board", "pos": [9.4, 13.4], "prop": "notice_board",
+      "text": [
+        "The Adventurer's Guild registers any honest blade. Desk inside the hall.",
+        "Caravans: be inside the gate by dusk. The watch will not open for monsters.",
+        "Reward for ruin relics, paid at the guild counter.",
+        "Scratched in the corner: 'The impoverished table eats last. Ask why.'"
+      ]
+    }
+  ],
+
+  "services": {
+    "inn": { "spot": "gt_equipment_counter", "keeper": "gt_m_garrick", "room_price": 4, "sleep_spot": "gt_bunkroom" },
+    "tavern": { "spot": "gt_commoner_table" },
+    "fence": { "spot": "gt_alley" },
+    "respawn": { "spot": "gt_bunkroom", "label": "the guild bunkroom" }
+  },
+
+  "poster_spots": [
+    { "id": "gt_gate_poster", "pos": [2.4, 13.0] },
+    { "id": "gt_hall_poster", "pos": [16.0, 13.0] }
+  ]
+}

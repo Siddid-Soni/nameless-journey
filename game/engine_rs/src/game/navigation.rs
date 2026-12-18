@@ -47,7 +47,7 @@ fn box_normal(p: [f64; 2], b: [f64; 4]) -> (f64, [f64; 2]) {
 }
 
 #[derive(Debug, Clone)]
-pub struct HarborNavGrid {
+pub struct NavGrid {
     pub width: f64,
     pub height: f64,
     pub cell: f64,
@@ -61,7 +61,7 @@ pub struct HarborNavGrid {
     free_centers: Vec<[f64; 2]>,
 }
 
-impl HarborNavGrid {
+impl NavGrid {
     pub fn new(width: f64, height: f64) -> Self {
         let nx = (width / NAV_CELL).ceil() as usize;
         let ny = (height / NAV_CELL).ceil() as usize;
@@ -397,7 +397,7 @@ impl NavNpcState {
 }
 
 pub struct NavAssist {
-    pub nav: HarborNavGrid,
+    pub nav: NavGrid,
     states: HashMap<String, NavNpcState>,
     pub player_space_mult: HashMap<String, f64>,
     pub engaged_npcs: HashMap<String, [f64; 2]>,
@@ -415,7 +415,7 @@ impl NavAssist {
     const STUCK_DISP_M: f64 = 0.06;
     const DETOUR_TICKS: i64 = 12;
 
-    pub fn new(nav: HarborNavGrid) -> Self {
+    pub fn new(nav: NavGrid) -> Self {
         Self {
             nav,
             states: HashMap::new(),
@@ -491,8 +491,8 @@ impl NavAssist {
             .as_ref()
             .map(|i| i.escalation as i32)
             .unwrap_or(0);
-        if let Some(&face_pos) = self.engaged_npcs.get(nid) {
-            if intent_esc < 3 && (act.misc_action == "none" || act.misc_action.is_empty()) {
+        if let Some(&face_pos) = self.engaged_npcs.get(nid)
+            && intent_esc < 3 && (act.misc_action == "none" || act.misc_action.is_empty()) {
                 st.hist.clear();
                 let mut vx = st.v_prev[0] * 0.45;
                 let mut vy = st.v_prev[1] * 0.45;
@@ -532,7 +532,6 @@ impl NavAssist {
                     ..act
                 };
             }
-        }
 
         let mut v = s1v;
         let moving = s1_speed > 0.15;
@@ -555,8 +554,8 @@ impl NavAssist {
                     let goal_w = self.nav.nearest_walkable(goal);
                     let blocked = !self.nav.segment_walkable(pos, goal_w, true)
                         || !self.nav.segment_walkable(pos, look, true);
-                    if blocked {
-                        if let Some(wp) = next_waypoint(&self.nav, st, pos, goal, tick, budget) {
+                    if blocked
+                        && let Some(wp) = next_waypoint(&self.nav, st, pos, goal, tick, budget) {
                             let wx = wp[0] - pos[0];
                             let wy = wp[1] - pos[1];
                             let wl = wx.hypot(wy);
@@ -575,7 +574,6 @@ impl NavAssist {
                                 }
                             }
                         }
-                    }
                     if !routed
                         && !self.nav.walkable(goal)
                         && (goal_w[0] - pos[0]).hypot(goal_w[1] - pos[1]) < 0.3
@@ -681,7 +679,7 @@ impl NavAssist {
 }
 
 fn next_waypoint(
-    nav: &HarborNavGrid,
+    nav: &NavGrid,
     st: &mut NavNpcState,
     pos: [f64; 2],
     goal: [f64; 2],
@@ -729,7 +727,7 @@ fn next_waypoint(
     st.path.get(st.idx).copied()
 }
 
-fn wall_slide(nav: &HarborNavGrid, pos: [f64; 2], v: [f64; 2], in_place: bool) -> (f64, f64) {
+fn wall_slide(nav: &NavGrid, pos: [f64; 2], v: [f64; 2], in_place: bool) -> (f64, f64) {
     let mut vx = v[0];
     let mut vy = v[1];
     let zone = NavAssist::WALL_ZONE_M;
@@ -839,10 +837,10 @@ fn separation(world: &World, nid: &str, pos: [f64; 2], v: [f64; 2], moving: bool
     [v[0] + sx, v[1] + sy]
 }
 
-fn deflect(nav: &HarborNavGrid, pos: [f64; 2], v: [f64; 2]) -> [f64; 2] {
+fn deflect(nav: &NavGrid, pos: [f64; 2], v: [f64; 2]) -> [f64; 2] {
     let sp = v[0].hypot(v[1]);
     let base = v[1].atan2(v[0]);
-    let look = (sp * 0.6).max(0.5).min(NavAssist::LOOKAHEAD_M);
+    let look = (sp * 0.6).clamp(0.5, NavAssist::LOOKAHEAD_M);
     for step in [0.26, 0.52, 0.79, 1.05, 1.31, 1.57] {
         for sgn in [-1.0, 1.0] {
             let ang = base + sgn * step;

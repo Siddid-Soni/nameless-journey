@@ -50,13 +50,10 @@ pub const VISUAL_BIG_GAP_M: f32 = 0.6;
 pub const WALK_SPEED: f32 = 2.85;
 pub const SPRINT_SPEED: f32 = 4.2;
 /// Exactly the server body radius (`npc_bench/world.py` Body.radius).
-pub const PLAYER_RADIUS: f32 = 0.30;
+pub const PLAYER_RADIUS: f32 = 0.35;
 pub const PLAYER_ACCEL: f32 = 28.0;
-pub const WORLD_MIN: f32 = 0.4;
-pub const WORLD_MAX: f32 = 19.6;
-pub const SHORE_Y: f32 = 2.25;
-pub const PIER_MIN_X: f32 = 15.45;
-pub const PIER_MAX_X: f32 = 18.35;
+/// Server body clamp margin (`r + 0.05` in the engine's `World::clamp`).
+pub const WORLD_MARGIN: f32 = PLAYER_RADIUS + 0.05;
 
 /// Interval between position-carrying `move` commands while Kael is moving.
 pub const MOVE_SEND_INTERVAL_MS: f64 = 33.0;
@@ -429,10 +426,18 @@ pub struct Collider {
     pub blocks: bool,
 }
 
-#[derive(Resource, Default)]
+#[derive(Resource)]
 pub struct CollisionWorld {
     pub colliders: Vec<Collider>,
     pub from_server: bool,
+    pub width_m: f32,
+    pub height_m: f32,
+}
+
+impl Default for CollisionWorld {
+    fn default() -> Self {
+        Self { colliders: Vec::new(), from_server: false, width_m: 20.0, height_m: 20.0 }
+    }
 }
 
 fn col(id: &str, x0: f32, y0: f32, x1: f32, y1: f32, kind: &str, blocks: bool) -> Collider {
@@ -446,69 +451,46 @@ fn col(id: &str, x0: f32, y0: f32, x1: f32, y1: f32, kind: &str, blocks: bool) -
 }
 
 impl CollisionWorld {
-    /// Build from `layout.colliders` when the server provides them; otherwise mirror the exact
-    /// obstacle list of `game/backend/world_builder.py` (+ layout stalls/crates/doors).
+    /// Build from `layout.colliders` (the engine always sends the zone's full collider list);
+    /// without it, fall back to the layout's walls, solid buildings, blocking props and stalls.
     pub fn from_layout(layout: &LayoutMeta) -> Self {
         if let Some(list) = &layout.colliders
             && !list.is_empty()
         {
             return Self {
-                colliders: list
-                    .iter()
-                    .map(|c: &ColliderMeta| {
-                        col(
-                            &c.id,
-                            c.min_x,
-                            c.min_y,
-                            c.max_x,
-                            c.max_y,
-                            &c.kind,
-                            c.blocks_movement,
-                        )
-                    })
-                    .collect(),
+                colliders: list.iter().map(|c: &ColliderMeta| col(&c.id, c.min_x, c.min_y, c.max_x, c.max_y, &c.kind, c.blocks_movement)).collect(),
                 from_server: true,
+                width_m: layout.width_m,
+                height_m: layout.height_m,
             };
         }
-        let mut v = vec![
-            col("tavern_main", 1.8, 15.8, 7.6, 18.8, "building", true),
-            col("grain_shed_west", 14.0, 13.7, 15.2, 18.4, "building", true),
-            col("grain_shed_north", 15.2, 17.3, 18.8, 18.4, "building", true),
-            col("grain_shed_east", 17.7, 13.7, 18.8, 17.3, "building", true),
-            col(
-                "grain_shed_south_e",
-                16.6,
-                13.7,
-                17.7,
-                14.4,
-                "building",
-                true,
-            ),
-            col("net_shed_wall", 1.4, 8.6, 3.0, 10.4, "wall", true),
-            col("harbor_water_west", 0.0, 0.0, 15.4, 2.2, "water", true),
-            col("harbor_water_east", 18.4, 0.0, 20.0, 2.2, "water", true),
-        ];
-        for c in &layout.crates {
-            v.push(col(
-                &c.id, c.min_x, c.min_y, c.max_x, c.max_y, "crates", true,
-            ));
+        let mut v: Vec<Collider> = Vec::new();
+        for w in &layout.walls {
+            v.push(col(&w.id, w.min_x, w.min_y, w.max_x, w.max_y, "wall", true));
+        }
+        for b in layout.buildings.iter().filter(|b| !b.interior) {
+            v.push(col(&b.id, b.min_x, b.min_y, b.max_x, b.max_y, "building", true));
+        }
+        for p in layout.props.iter().filter(|p| p.blocks) {
+            v.push(col(&p.id, p.min_x, p.min_y, p.max_x, p.max_y, "prop", true));
         }
         for s in &layout.stalls {
-            v.push(col(
-                &s.id, s.min_x, s.min_y, s.max_x, s.max_y, "stall", true,
-            ));
+            v.push(col(&s.id, s.min_x, s.min_y, s.max_x, s.max_y, "stall", true));
         }
-        // The server registers doors with blocks_movement=False (World.add_door), so the
-        // fallback mirrors that; server-provided colliders may flag doors as blocking.
-        for d in &layout.doors {
-            v.push(col(
-                &d.id, d.min_x, d.min_y, d.max_x, d.max_y, "door", false,
-            ));
-        }
-        Self {
-            colliders: v,
-            from_server: false,
-        }
+        Self { colliders: v, from_server: false, width_m: layout.width_m, height_m: layout.height_m }
+    }
+
+    /// Reachable world rectangle (matches the engine's per-zone bounds clamp).
+    pub fn bounds(&self) -> (Vec2, Vec2) {
+        let w = self.width_m.max(WORLD_MARGIN * 2.0 + 0.1);
+        let h = self.height_m.max(WORLD_MARGIN * 2.0 + 0.1);
+        (Vec2::splat(WORLD_MARGIN), Vec2::new(w - WORLD_MARGIN, h - WORLD_MARGIN))
+    }
+
+    pub fn clamp_world(&self, pos: &mut Vec2) {
+        let (lo, hi) = self.bounds();
+        pos.x = pos.x.clamp(lo.x, hi.x);
+        pos.y = pos.y.clamp(lo.y, hi.y);
     }
 
     pub fn active<'a>(&'a self, doors: &'a [DoorState]) -> impl Iterator<Item = &'a Collider> + 'a {
@@ -560,18 +542,17 @@ impl CollisionWorld {
             };
             out.push(n);
         }
-        if pos.x <= WORLD_MIN + SKIN {
+        let (lo, hi) = self.bounds();
+        if pos.x <= lo.x + SKIN {
             out.push(Vec2::X);
         }
-        if pos.x >= WORLD_MAX - SKIN {
+        if pos.x >= hi.x - SKIN {
             out.push(Vec2::NEG_X);
         }
-        if pos.y <= WORLD_MIN + SKIN
-            || (pos.y <= SHORE_Y + SKIN && !(PIER_MIN_X..=PIER_MAX_X).contains(&pos.x))
-        {
+        if pos.y <= lo.y + SKIN {
             out.push(Vec2::Y);
         }
-        if pos.y >= WORLD_MAX - SKIN {
+        if pos.y >= hi.y - SKIN {
             out.push(Vec2::NEG_Y);
         }
     }
@@ -611,7 +592,7 @@ impl CollisionWorld {
                 }
             }
             let before = *pos;
-            clamp_world(pos);
+            self.clamp_world(pos);
             if *pos != before {
                 moved = true;
                 if pos.x != before.x {
@@ -649,14 +630,6 @@ pub fn clip_velocity(v: Vec2, normals: &[Vec2]) -> Vec2 {
         }
     }
     Vec2::ZERO
-}
-
-pub fn clamp_world(pos: &mut Vec2) {
-    pos.x = pos.x.clamp(WORLD_MIN, WORLD_MAX);
-    pos.y = pos.y.clamp(WORLD_MIN, WORLD_MAX);
-    if pos.y < SHORE_Y && !(PIER_MIN_X..=PIER_MAX_X).contains(&pos.x) {
-        pos.y = SHORE_Y;
-    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -982,30 +955,26 @@ mod tests {
         f
     }
 
-    /// The exact Saltmere Wharf collider list the engine publishes in `world_meta.layout.colliders`.
-    fn saltmere_world() -> CollisionWorld {
-        let raw: [(&str, &str, f32, f32, f32, f32); 17] = [
-            ("tavern_main", "building", 1.8, 15.8, 7.6, 18.8),
-            ("grain_shed_west", "building", 14.0, 13.7, 15.2, 18.4),
-            ("grain_shed_north", "building", 15.2, 17.3, 18.8, 18.4),
-            ("grain_shed_east", "building", 17.7, 13.7, 18.8, 17.3),
-            ("grain_shed_south_e", "building", 16.6, 13.7, 17.7, 14.4),
-            ("shed_gate", "door", 15.2, 13.55, 16.6, 13.95),
-            ("net_shed_wall", "wall", 1.4, 8.6, 3.0, 10.4),
-            ("crates_west", "crates", 2.8, 5.2, 3.8, 6.0),
-            ("crates_mid", "crates", 11.8, 4.6, 12.8, 5.4),
-            ("crates_pier", "crates", 17.6, 7.4, 18.6, 8.3),
-            ("crates_alley", "crates", 8.6, 15.4, 9.6, 16.2),
-            ("harbor_water_west", "water", 0.0, 0.0, 15.4, 2.2),
-            ("harbor_water_east", "water", 18.4, 0.0, 20.0, 2.2),
-            ("wenna_stall", "stall", 6.6, 9.0, 8.2, 9.9),
-            ("hesk_stall", "stall", 9.1, 11.7, 10.7, 12.6),
-            ("bram_stall", "stall", 11.7, 14.9, 13.3, 15.8),
-            ("osric_shed", "stall", 13.5, 12.8, 14.9, 13.5),
-        ];
+    /// Generic multi-collider test zone (24 m x 18 m) matching the engine's layout bounds.
+    const N_BOXES: usize = 8;
+    const TEST_BOXES: [(&str, &str, f32, f32, f32, f32); N_BOXES] = [
+        ("inn", "building", 3.0, 12.0, 9.0, 16.0),
+        ("forge", "building", 15.0, 3.0, 20.0, 7.0),
+        ("crates_a", "prop", 10.0, 8.0, 11.5, 9.0),
+        ("crates_b", "prop", 11.5, 8.0, 12.5, 8.5),
+        ("market_stall", "stall", 6.0, 5.5, 8.0, 6.3),
+        ("well", "prop", 12.0, 12.0, 13.0, 13.0),
+        ("palisade", "wall", 18.0, 13.0, 23.0, 13.5),
+        ("crates_c", "prop", 17.5, 8.0, 18.5, 8.5),
+    ];
+
+    fn test_world() -> CollisionWorld {
         let layout = LayoutMeta {
+            width_m: 24.0,
+            height_m: 18.0,
             colliders: Some(
-                raw.iter()
+                TEST_BOXES
+                    .iter()
                     .map(|&(id, kind, x0, y0, x1, y1)| ColliderMeta {
                         id: id.into(),
                         kind: kind.into(),
@@ -1034,15 +1003,11 @@ mod tests {
         (p - p.clamp(c.min, c.max)).length()
     }
 
-    /// Concave corners / creases of the wharf geometry (two or more simultaneous contacts).
-    const POCKETS: [(f32, f32); 7] = [
-        (16.6, 13.7), // shed_gate x grain_shed_south_e
-        (15.2, 13.7), // shed_gate x grain_shed_west
-        (14.0, 13.5), // osric_shed x grain_shed_west
-        (15.4, 2.2),  // harbour_water_west x pier
-        (18.4, 2.2),  // harbour_water_east x pier
-        (17.7, 14.4), // grain_shed_south_e x grain_shed_east
-        (19.6, 7.8),  // crates_pier x east world bound
+    /// Concave corners / creases of the test geometry (two or more simultaneous contacts).
+    const POCKETS: [(f32, f32); 3] = [
+        (11.5, 8.0),  // crates_a x crates_b
+        (12.5, 8.0),  // crates_b x open floor
+        (18.0, 13.0), // palisade x west end
     ];
 
     const DIRS8: [(i8, i8); 8] = [
@@ -1095,9 +1060,9 @@ mod tests {
     }
 
     #[test]
-    fn collides_with_walls_and_shore() {
-        let layout = LayoutMeta::default();
-        let w = CollisionWorld::from_layout(&layout);
+    fn collides_with_walls_and_world_bounds() {
+        let w = test_world();
+        let (lo, hi) = w.bounds();
         let mut p = PlayerPredictor {
             initialized: true,
             pos: Vec2::new(5.0, 3.0),
@@ -1106,16 +1071,25 @@ mod tests {
         for _ in 0..120 {
             p.step(Vec2::new(0.0, -1.0), false, 1.0 / 60.0, &w, &[]);
         }
-        assert!(p.pos.y >= SHORE_Y - 1e-3);
+        assert!(p.pos.y >= lo.y - 1e-3, "{} < {}", p.pos.y, lo.y);
         let mut q = PlayerPredictor {
             initialized: true,
-            pos: Vec2::new(4.0, 14.0),
+            pos: Vec2::new(4.0, 10.0),
             ..Default::default()
         };
         for _ in 0..120 {
             q.step(Vec2::new(0.0, 1.0), true, 1.0 / 60.0, &w, &[]);
         }
-        assert!(q.pos.y <= 15.8 - PLAYER_RADIUS + 1e-3, "{}", q.pos.y);
+        assert!(q.pos.y <= 12.0 - PLAYER_RADIUS + 1e-3, "{}", q.pos.y);
+        let mut r = PlayerPredictor {
+            initialized: true,
+            pos: Vec2::new(20.0, 10.0),
+            ..Default::default()
+        };
+        for _ in 0..120 {
+            r.step(Vec2::new(1.0, 0.0), true, 1.0 / 60.0, &w, &[]);
+        }
+        assert!(r.pos.x <= hi.x + 1e-3, "{} > {}", r.pos.x, hi.x);
     }
 
     #[test]
@@ -1196,11 +1170,17 @@ mod tests {
     }
 
     #[test]
-    fn dodge_roll_never_penetrates_walls_or_the_shore() {
-        let world = saltmere_world();
+    fn dodge_roll_never_penetrates_walls_or_world_bounds() {
+        let world = test_world();
         let doors = closed_gate();
-        // Roll south into the harbour edge and north into the tavern wall.
-        for (start, held) in [(Vec2::new(6.0, 3.0), -Vec2::Y), (Vec2::new(4.0, 14.8), Vec2::Y), (Vec2::new(15.9, 12.9), Vec2::Y)] {
+        let (lo, hi) = world.bounds();
+        // Roll into the south edge, the inn wall, the palisade and the east bound.
+        for (start, held) in [
+            (Vec2::new(4.0, 2.0), -Vec2::Y),
+            (Vec2::new(4.0, 10.5), Vec2::Y),
+            (Vec2::new(21.0, 12.0), Vec2::Y),
+            (Vec2::new(22.0, 9.0), Vec2::X),
+        ] {
             let mut p = PlayerPredictor { initialized: true, pos: start, ..Default::default() };
             p.try_dodge(held).unwrap();
             for _ in 0..40 {
@@ -1208,9 +1188,11 @@ mod tests {
                 for c in world.active(&doors) {
                     assert!(box_dist(p.pos, c) >= PLAYER_RADIUS - 2e-3, "penetrated {} at {:?}", c.id, p.pos);
                 }
-                if !(PIER_MIN_X..=PIER_MAX_X).contains(&p.pos.x) {
-                    assert!(p.pos.y >= SHORE_Y - 1e-4, "rolled into the harbour");
-                }
+                assert!(
+                    p.pos.x >= lo.x - 1e-4 && p.pos.x <= hi.x + 1e-4 && p.pos.y >= lo.y - 1e-4 && p.pos.y <= hi.y + 1e-4,
+                    "left the zone bounds at {:?}",
+                    p.pos
+                );
             }
         }
     }
@@ -1484,8 +1466,9 @@ mod tests {
                 }
                 p.last_input = input;
                 let step = p.pos - before;
-                let edge = p.pos.x <= WORLD_MIN + 1e-3 || p.pos.x >= WORLD_MAX - 1e-3
-                    || p.pos.y <= SHORE_Y + 1e-3 || p.pos.y >= WORLD_MAX - 1e-3;
+                let (lo, hi) = world.bounds();
+                let edge = p.pos.x <= lo.x + 1e-3 || p.pos.x >= hi.x - 1e-3
+                    || p.pos.y <= lo.y + 1e-3 || p.pos.y >= hi.y - 1e-3;
                 prop_assert!(step.length() <= (SPRINT_SPEED * 1.05 + 1e-3) * dt, "too fast: {}", step.length() / dt);
                 if edge { continue; }
                 if dir != Vec2::ZERO {
@@ -1536,12 +1519,12 @@ mod tests {
             }
         }
 
-        /// 5. Random headings pushed straight into Saltmere Wharf colliders, concave pockets,
-        ///    the shoreline and the closed shed_gate: zero penetration, bounded slide speed and
+        /// 5. Random headings pushed straight into zone colliders, concave pockets,
+        ///    the world bounds and the closed gate: zero penetration, bounded slide speed and
         ///    no wall bounce (never pushed back against the held input).
         #[test]
         fn prop_player_wall_sliding_no_penetration_or_bounce(
-            target in 0usize..(17 + POCKETS.len()),
+            target in 0usize..(N_BOXES + POCKETS.len()),
             side in 0.0f32..1.0,
             aim_u in 0.0f32..1.0,
             aim_v in 0.0f32..1.0,
@@ -1550,11 +1533,12 @@ mod tests {
             sprint in any::<bool>(),
             dts in prop::collection::vec(1.0f32 / 240.0..1.0 / 45.0, 32),
         ) {
-            let world = saltmere_world();
+            let world = test_world();
             let doors = closed_gate();
+            let (lo, hi) = world.bounds();
             let ang = side * std::f32::consts::TAU;
             let out = Vec2::new(ang.cos(), ang.sin());
-            let (aim_pt, start) = if target < 17 {
+            let (aim_pt, start) = if target < N_BOXES {
                 // A random point on the collider, approached from a ring around it.
                 let c = &world.colliders[target];
                 let center = (c.min + c.max) * 0.5;
@@ -1563,12 +1547,12 @@ mod tests {
                 (aim_pt, center + Vec2::new(out.x * (half.x + standoff), out.y * (half.y + standoff)))
             } else {
                 // A concave pocket / corner (multi-contact crease), approached from any side.
-                let (x, y) = POCKETS[target - 17];
+                let (x, y) = POCKETS[target - N_BOXES];
                 let pt = Vec2::new(x, y);
                 (pt, pt + out * (standoff + PLAYER_RADIUS))
             };
             let mut s = start;
-            clamp_world(&mut s);
+            world.clamp_world(&mut s);
             let clear = world.active(&doors).all(|k| box_dist(s, k) >= PLAYER_RADIUS + 0.01);
             if !clear || s != start || s.distance(aim_pt) < 1e-3 {
                 return Ok(()); // start position itself is not walkable
@@ -1586,9 +1570,11 @@ mod tests {
                     let dist = box_dist(p.pos, cc);
                     prop_assert!(dist >= PLAYER_RADIUS - 2e-3, "penetrated {} ({} < {})", cc.id, dist, PLAYER_RADIUS);
                 }
-                if !(PIER_MIN_X..=PIER_MAX_X).contains(&p.pos.x) {
-                    prop_assert!(p.pos.y >= SHORE_Y - 1e-4, "walked into the harbour");
-                }
+                prop_assert!(
+                    p.pos.x >= lo.x - 1e-4 && p.pos.x <= hi.x + 1e-4 && p.pos.y >= lo.y - 1e-4 && p.pos.y <= hi.y + 1e-4,
+                    "walked out of zone bounds at {:?}",
+                    p.pos
+                );
                 let step = p.pos - before;
                 prop_assert!(step.length() <= (speed * 1.05 + 1e-3) * dt, "slide too fast {}", step.length() / dt);
                 prop_assert!(step.dot(d) >= -1e-3, "wall bounce against input: {}", step.dot(d));

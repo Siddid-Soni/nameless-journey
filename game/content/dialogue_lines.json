@@ -1,0 +1,157 @@
+{
+  "player_social": {
+    "greet": "Good day.",
+    "antagonize": "Got a problem?",
+    "defuse": "Easy. Nobody needs trouble.",
+    "inquire": "What's the news around here?",
+    "pay": "Here. Take the coin and let it go."
+  },
+
+  "archetype_lines": {
+    "guard": {
+      "greet": ["Business in town?", "Keep your blade sheathed inside the walls."],
+      "cold": ["You again. I'm watching you."],
+      "antag1": ["Careful how you talk to the watch."],
+      "antag2": ["One more word and you see the cells."],
+      "defuse": ["Fine. Walk on."],
+      "rumor": ["Quiet day. Keep it that way.", "Monsters never pass the walls. The road's another matter."],
+      "bump": ["Watch where you walk."],
+      "loiter": ["Need something, or just standing there?"],
+      "standoff1": ["Sheathe that steel. Now."],
+      "standoff2": ["Drop it or answer to the watch!"],
+      "standoff3": ["Sensible. Keep it that way."],
+      "pay": ["Coin noted. Walk on."]
+    },
+    "merchant": {
+      "greet": ["Looking to buy? Fair prices here.", "Welcome, traveler. Have a look."],
+      "cold": ["Buy or move along."],
+      "antag1": ["No need for that tone."],
+      "antag2": ["Out of my sight before I call the watch."],
+      "defuse": ["Fine, fine. Business as usual."],
+      "rumor": ["Carts are late again. Something on the road.", "Coin's good this season, if you work."],
+      "bump": ["Mind the goods!"],
+      "loiter": ["Buying, or just warming my stall?"],
+      "pay": ["Paid is paid."]
+    },
+    "civilian": {
+      "greet": ["Hello there.", "Good day, traveler."],
+      "cold": ["I'd rather not talk to you."],
+      "antag1": ["What did I do to you?"],
+      "antag2": ["Leave me alone or I'll shout for the watch."],
+      "defuse": ["All right. No harm done."],
+      "rumor": ["Did you hear about the wolves by the fields?", "They say the old ruins glow at night."],
+      "bump": ["Hey, watch it!"],
+      "loiter": ["Can I help you?"],
+      "pay": ["Thanks. I suppose."]
+    }
+  },
+
+  "group_lines": {
+    "royal": {
+      "greet": ["Well met, traveler. The hall is open to all.", "Good day. You have the look of a trained knight."],
+      "rumor": ["The ruins take more than they give. Go by day if you value your life.", "The crown values the guild more than it admits."]
+    },
+    "noble": {
+      "greet": ["Ah, a new face. Do sit, the hall is generous today.", "Good day. Fine weather for a contract."],
+      "rumor": ["The ruin relics fetch a fortune with the right scholar.", "My family's name opens doors. Contracts are another matter."]
+    },
+    "commoner": {
+      "greet": ["Oi, new blade! Grab a stool.", "Fresh face. Looking for work?"],
+      "rumor": ["Wolf contracts pay steady. Ruins pay more, if you live.", "Get back through the gate by dusk. Trust me."]
+    },
+    "impoverished": {
+      "greet": ["Spare a moment, boss? Not coin. Just a moment.", "New here? Mind the cold bench by the door."],
+      "rumor": ["Hard contracts pay us the same. We just take more of them.", "Sleeping by the wall's fine till the rain."]
+    }
+  },
+
+  "ambient": {
+    "town_watch": {
+      "morning": ["Gate's open. Log your carts.", "Morning round, all quiet."],
+      "work": ["Keep the road clear.", "Steel stays sheathed in town."],
+      "evening_tavern": ["One drink. Then the night round.", "Lanterns lit along the walls."],
+      "night_sleep": ["Night watch. All's well.", "Quiet. Too quiet."]
+    },
+    "villager": {
+      "morning": ["Rain by noon, mark me.", "Fields won't plough themselves."],
+      "work": ["Back's aching already.", "Fair price, fair price!"],
+      "evening_tavern": ["Ale's warm and the stew's thick.", "Another day done."],
+      "night_sleep": ["Bolt the door, love.", "Off to bed."]
+    },
+    "trader": {
+      "morning": ["Fresh from the east road!", "Cloaks, spears, news from Guild Town!"],
+      "work": ["Guild Town prices, village patience!", "Everything must go before the next cart."],
+      "evening_tavern": ["The road was quiet today. Lucky.", "One more story, then bed."],
+      "night_sleep": ["Never travel at night. Never."]
+    },
+    "guild_staff": {
+      "morning": ["Board's posted. Line up.", "Bunks are four silver a night."],
+      "work": ["Next at the desk.", "Contracts signed in ink, not promises."],
+      "evening_tavern": ["Hall's filling up.", "Stew's on the counter."],
+      "night_sleep": ["Desk is closed. Come back at dawn."]
+    },
+    "royal": {
+      "morning": ["Steel before breakfast.", "A fine morning for drills."],
+      "work": ["Discipline wins contracts.", "The ruins will keep until we are ready."],
+      "evening_tavern": ["To the guild, and all who serve it.", "Rest well tonight."],
+      "night_sleep": ["Goodnight. Keep your blades close."]
+    },
+    "noble": {
+      "morning": ["Is the fountain always this loud?", "Breakfast was adequate."],
+      "work": ["Another round for the table!", "Relics, relics. Everyone wants relics."],
+      "evening_tavern": ["Dice? I feel lucky tonight.", "My cousin worries too much."],
+      "night_sleep": ["Off to the townhouse."]
+    },
+    "commoner": {
+      "morning": ["Training green, then the board.", "Boots dried overnight. Small mercies."],
+      "work": ["Two wolves, eleven silver each. Not bad.", "Who's buying pelts?"],
+      "evening_tavern": ["Arm wrestle? Loser buys.", "Ha! Told you the boar would charge."],
+      "night_sleep": ["Bunks are full again."]
+    },
+    "impoverished": {
+      "morning": ["First to the board gets the work.", "Patched the boots again."],
+      "work": ["Anyone need a scout? Cheap.", "The bench by the door, as always."],
+      "evening_tavern": ["Leftovers count as dinner.", "One more contract and I fix this sword."],
+      "night_sleep": ["Straw's warm enough.", "Night, old timers."]
+    }
+  },
+
+  "pair_talks": [
+    { "a": "oak_c_bertram", "b": "oak_c_wren", "tone": "warm", "lines": [["b", "Father, can I go see Guild Town one day?"], ["a", "When the harvest's in. Maybe."], ["b", "You always say maybe."]] },
+    { "a": "oak_m_hilde", "b": "oak_c_agnes", "tone": "warm", "lines": [["a", "Your herbs saved my stew again, Agnes."], ["b", "And your stew saved my bones."]] },
+    { "a": "oak_g_rowan", "b": "oak_g_mira", "tone": "warm", "lines": [["b", "You let Silas through again without a look."], ["a", "He's harmless."], ["b", "Nobody's harmless, Rowan."]] },
+    { "a": "oak_m_silas", "b": "oak_g_rowan", "tone": "whisper", "lines": [["a", "Twenty silver, Rowan. I'm a patient man."], ["b", "Not here. Not now."]], "secret_from": ["oak_g_mira"], "cover": "Fine evening for a walk." },
+    { "a": "oak_m_cassius", "b": "oak_m_tilda", "tone": "warm", "lines": [["a", "Guild Town wants your harvest by week's end."], ["b", "Then their cart had better come early."]] },
+    { "a": "oak_c_tobin", "b": "oak_m_dorran", "tone": "warm", "lines": [["a", "Arm wrestle for the charcoal price?"], ["b", "I'd break your arm and your price."]] },
+    { "a": "gt_c_brenna", "b": "gt_c_finn", "tone": "warm", "lines": [["a", "Wolf contract again?"], ["b", "Steady pay. Steady wolves."], ["a", "Ha. Fair."]] },
+    { "a": "gt_r_aurelian", "b": "gt_p_jory", "tone": "warm", "lines": [["a", "Your blade is chipped. The smith owes me a favor."], ["b", "I'll fix my own sword, ser."], ["a", "As you like."]] },
+    { "a": "gt_n_cedric", "b": "gt_n_isolde", "tone": "whisper", "lines": [["b", "Where is your real sword, Cedric?"], ["a", "Polishing. Drop it."]], "secret_from": ["gt_r_aurelian"], "cover": "Lovely weather, isn't it?" },
+    { "a": "gt_r_seraphine", "b": "gt_c_petra", "tone": "warm", "lines": [["a", "Self-taught, you said?"], ["b", "Mostly. Herbs and stubbornness."], ["a", "Interesting."]] },
+    { "a": "gt_p_nell", "b": "gt_s_odile", "tone": "whisper", "lines": [["b", "Herb contract. Safe. Take it before the board goes up."], ["a", "You're a saint, Odile."]], "secret_from": ["gt_n_cedric"], "cover": "Just asking about the bunks." },
+    { "a": "gt_g_lena", "b": "gt_c_brenna", "tone": "warm", "lines": [["a", "Back before dusk this time?"], ["b", "For you? Always."]] },
+    { "a": "gt_m_garrick", "b": "gt_c_finn", "tone": "warm", "lines": [["a", "Three pelts at guild rate?"], ["b", "Four, if the boar cooperates."]] }
+  ],
+
+  "witness_shouts": {
+    "theft": "Thief! Watch, thief!",
+    "pickpocket": "Pickpocket! Stop!",
+    "assault": "Help! Guards!",
+    "guard_assault": "He struck the watch! Guards!",
+    "knockout": "Murder! Guards, quick!",
+    "shove": "Hey! Watch!",
+    "brawl": "Fight! Somebody get the watch!",
+    "trespass": "Intruder!",
+    "default": "Guards! Over here!"
+  },
+
+  "mock_replies": {
+    "guard": ["Keep it civil and we'll get along.", "Town's quiet. Let's keep it that way.", "Ask at the inn if you need a bed."],
+    "merchant": ["Have a look at my goods. Fair prices.", "If you're buying, I'm listening.", "Busy day. What do you need?"],
+    "civilian": ["Hm. Can't say I know much about that.", "Mind the road after dark.", "It's an ordinary day here, mostly."]
+  },
+
+  "hunters": {
+    "demand": "Your face is worth {bounty} silver to the watch. Pay me and walk free, or I take it from your body.",
+    "arrive": "Bounty hunter {name} is tracking you along the road!"
+  }
+}

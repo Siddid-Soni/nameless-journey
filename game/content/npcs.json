@@ -1,0 +1,320 @@
+{
+  "npcs": [
+    {
+      "id": "oak_g_rowan", "name": "Rowan Hale", "zone": "oakwood_village", "archetype": "guard", "social_group": "town_watch",
+      "role_title": "Oakwood Gate Warden", "sprite_key": "village_guard", "portrait_key": "portrait_village_guard",
+      "voice_card": { "speech_style": "short, dry, practical", "voice_rules": ["asks travelers their business", "mentions the gate log", "never raises his voice first"], "disposition": "dutiful", "polarity": 1, "rank": 2, "tic": "taps the gate log with two fingers", "stake_kind": "debt" },
+      "persona": { "bravery": 0.7, "vigilance": 0.8, "sociability": 0.4, "talkativeness": 0.3, "irritability": 0.4, "curiosity": 0.4, "caution": 0.6, "loyalty": 0.8, "pace": 0.5, "linger": 0.6 },
+      "personal_stake": "Owes Silas Crane twenty silver from dice and lets him pass the gate unsearched to keep it quiet.",
+      "secret_clues": [
+        { "id": "rowan_gate_log", "kind": "stash", "pos": [26.4, 13.8], "text": "The gate log has Silas's late-night comings and goings scratched out in Rowan's hand" },
+        { "id": "rowan_night_dice", "kind": "night_sighting", "pos": [11.2, 18.8], "text": "Rowan hands a pouch of coin to Silas in the back alley after dark" }
+      ],
+      "secret_night_stop": { "pos": [11.2, 18.8], "label": "paying a dice debt in the back alley" },
+      "traits": ["gate_guard", "keyholder"],
+      "routine": { "morning": "oak_gate_post", "work": "oak_gate_post", "evening_tavern": "oak_tavern_tables", "night_sleep": "oak_watch_door" },
+      "ties": [ { "to": "oak_g_mira", "relation": "partner", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "shares the watch with Mira" }, { "to": "oak_m_silas", "relation": "creditor", "trust": -0.2, "fear": 0.3, "grudge": 0.2, "note": "owes Silas a gambling debt" } ],
+      "lines": { "greet": ["Evening. Business in Oakwood?", "Gate log says you're new. Welcome."], "rumor": ["Wolves near the east fields again. Stay on the road.", "Guild Town's a day's walk east. They pay for wolf pelts."] },
+      "purse": 8
+    },
+    {
+      "id": "oak_g_mira", "name": "Mira Thorne", "zone": "oakwood_village", "archetype": "guard", "social_group": "town_watch",
+      "role_title": "Oakwood Patrol Guard", "sprite_key": "village_guard", "portrait_key": "portrait_village_guard",
+      "voice_card": { "speech_style": "brisk, friendly, observant", "voice_rules": ["notices weapons and boots", "jokes once then gets serious", "calls the village 'my fields'"], "disposition": "dutiful", "polarity": 1, "rank": 1, "tic": "rests a hand on her spear butt", "stake_kind": "ambition" },
+      "persona": { "bravery": 0.6, "vigilance": 0.9, "sociability": 0.6, "talkativeness": 0.5, "irritability": 0.3, "curiosity": 0.6, "caution": 0.5, "loyalty": 0.7, "pace": 0.6, "linger": 0.4 },
+      "personal_stake": "Has secretly signed a Guild Town Watch application and plans to leave Oakwood before harvest's end.",
+      "secret_clues": [ { "id": "mira_application", "kind": "stash", "pos": [24.8, 6.6], "text": "A folded Guild Town Watch application signed 'M. Thorne' tucked under the watch house step" } ],
+      "routine": { "morning": { "patrol": "village_round" }, "work": { "patrol": "village_round" }, "evening_tavern": "oak_well", "night_sleep": "oak_watch_door" },
+      "ties": [ { "to": "oak_g_rowan", "relation": "partner", "trust": 0.5, "fear": 0.0, "grudge": 0.1, "note": "thinks Rowan is too soft" } ],
+      "purse": 5
+    },
+    {
+      "id": "oak_m_hilde", "name": "Hilde Barrow", "zone": "oakwood_village", "archetype": "merchant", "social_group": "villager",
+      "role_title": "Innkeeper of the Oakwood Inn", "sprite_key": "innkeeper", "portrait_key": "portrait_innkeeper",
+      "voice_card": { "speech_style": "warm, motherly, a little nosy", "voice_rules": ["offers stew before questions", "knows everyone's business", "calls customers 'love'"], "disposition": "generous", "polarity": 1, "rank": 1, "tic": "wipes the same mug over and over", "stake_kind": "family" },
+      "persona": { "bravery": 0.4, "vigilance": 0.5, "sociability": 0.9, "talkativeness": 0.8, "irritability": 0.2, "curiosity": 0.8, "caution": 0.4, "loyalty": 0.7, "pace": 0.4, "linger": 0.8 },
+      "personal_stake": "Her son ran off to the Adventurer's Guild two winters ago and never wrote; she keeps his room ready.",
+      "secret_clues": [ { "id": "hilde_letters", "kind": "stash", "pos": [3.4, 18.2], "text": "A bundle of unsent letters addressed 'To my Jory, at the Guild Hall'" } ],
+      "traits": ["innkeeper", "rumor_monger"],
+      "shop_inventory": [ { "item": "hearty_stew" }, { "item": "oak_ale" }, { "item": "trail_bread" }, { "item": "fresh_water" } ],
+      "routine": { "morning": "oak_inn_counter", "work": "oak_inn_counter", "evening_tavern": "oak_inn_counter", "night_sleep": "oak_inn_rooms" },
+      "ties": [ { "to": "oak_c_agnes", "relation": "friend", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "trades stew for Agnes's herbs" }, { "to": "gt_p_jory", "relation": "son", "trust": 0.8, "fear": 0.1, "grudge": 0.2, "note": "her son who left for the guild" } ],
+      "lines": { "rumor": ["Folk say the Guild Hall in Guild Town takes anyone with a sword. My boy went.", "Cassius brings news from the east road. Ask him."] },
+      "purse": 20
+    },
+    {
+      "id": "oak_m_dorran", "name": "Dorran Ironside", "zone": "oakwood_village", "archetype": "merchant", "social_group": "villager",
+      "role_title": "Oakwood Blacksmith", "sprite_key": "blacksmith", "portrait_key": "portrait_blacksmith",
+      "voice_card": { "speech_style": "gruff, few words, proud of his work", "voice_rules": ["judges people by their gear", "talks prices plainly", "hates cheap steel"], "disposition": "gruff", "polarity": 1, "rank": 1, "tic": "flexes his burned left hand", "stake_kind": "pride" },
+      "persona": { "bravery": 0.7, "vigilance": 0.4, "sociability": 0.3, "talkativeness": 0.3, "irritability": 0.6, "curiosity": 0.3, "caution": 0.4, "loyalty": 0.6, "pace": 0.4, "linger": 0.7 },
+      "personal_stake": "Buys cheap Guild Town steel and stamps his own mark on it, selling it as Oakwood-forged.",
+      "secret_clues": [
+        { "id": "dorran_guild_stamp", "kind": "stash", "pos": [23.8, 15.2], "text": "Unmarked Guild Town blades and a mallet-worn 'IRONSIDE' stamp hidden under the anvil cloth" },
+        { "id": "dorran_night_cart", "kind": "night_sighting", "pos": [25.6, 8.0], "text": "Dorran unloads a covered cart of foreign blades by the gate after dark" }
+      ],
+      "secret_night_stop": { "pos": [25.6, 8.0], "label": "unloading a covered cart of blades by the gate" },
+      "traits": ["smith"],
+      "shop_inventory": [ { "item": "steel_longsword" }, { "item": "iron_kite_shield" }, { "item": "hunting_spear" }, { "item": "snare_trap" } ],
+      "routine": { "morning": "oak_forge", "work": "oak_forge", "evening_tavern": "oak_tavern_tables", "night_sleep": "oak_smithy_door" },
+      "ties": [ { "to": "oak_c_tobin", "relation": "supplier", "trust": 0.4, "fear": 0.0, "grudge": 0.0, "note": "buys Tobin's charcoal" } ],
+      "purse": 30
+    },
+    {
+      "id": "oak_m_tilda", "name": "Tilda Penwick", "zone": "oakwood_village", "archetype": "merchant", "social_group": "villager",
+      "role_title": "Oakwood General Storekeeper", "sprite_key": "merchant", "portrait_key": "portrait_merchant",
+      "voice_card": { "speech_style": "quick, cheerful, counts everything", "voice_rules": ["names exact prices", "keeps a tally on a slate", "complains about late carts"], "disposition": "shrewd", "polarity": 1, "rank": 1, "tic": "clicks her slate pencil", "stake_kind": "money" },
+      "persona": { "bravery": 0.3, "vigilance": 0.6, "sociability": 0.7, "talkativeness": 0.7, "irritability": 0.4, "curiosity": 0.5, "caution": 0.7, "loyalty": 0.5, "pace": 0.6, "linger": 0.5 },
+      "personal_stake": "Keeps two tally sheets for the harvest cart and skims a share of every sale to Guild Town.",
+      "secret_clues": [ { "id": "tilda_tally", "kind": "stash", "pos": [17.8, 15.0], "text": "A second tally sheet with lower harvest numbers, tucked behind the store crates", "item": "forged_tally" } ],
+      "shop_inventory": [ { "item": "tent_kit" }, { "item": "firewood" }, { "item": "snare_trap" }, { "item": "bedroll" }, { "item": "trail_bread" }, { "item": "waterskin" }, { "item": "oiled_leather_cloak" } ],
+      "routine": { "morning": "oak_store_front", "work": "oak_store_front", "evening_tavern": "oak_well", "night_sleep": "oak_inn_rooms" },
+      "ties": [ { "to": "oak_c_bertram", "relation": "buyer", "trust": 0.2, "fear": 0.0, "grudge": 0.1, "note": "buys the Fallow harvest cheap" } ],
+      "purse": 25
+    },
+    {
+      "id": "oak_m_cassius", "name": "Cassius Vell", "zone": "oakwood_village", "archetype": "merchant", "social_group": "trader",
+      "role_title": "Traveling Merchant", "sprite_key": "traveling_merchant", "portrait_key": "portrait_traveling_merchant",
+      "voice_card": { "speech_style": "smooth, storytelling, name-drops places", "voice_rules": ["always has news from the road", "talks up Guild Town and the Adventurer's Guild", "haggles with a smile"], "disposition": "friendly", "polarity": 1, "rank": 1, "tic": "jingles the bells on his pack", "stake_kind": "secret" },
+      "persona": { "bravery": 0.4, "vigilance": 0.5, "sociability": 0.9, "talkativeness": 0.9, "irritability": 0.2, "curiosity": 0.8, "caution": 0.5, "loyalty": 0.4, "pace": 0.5, "linger": 0.6 },
+      "personal_stake": "Lost his last caravan to a shadow stalker at night and lies that bandits took it, ashamed he ran.",
+      "secret_clues": [ { "id": "cassius_claw_mark", "kind": "stash", "pos": [12.8, 9.4], "text": "A torn caravan tarp under his stall, slashed by four huge black claws" } ],
+      "traits": ["rumor_monger"],
+      "shop_inventory": [ { "item": "oiled_leather_cloak" }, { "item": "guild_tabard" }, { "item": "hunting_spear" }, { "item": "fresh_water" }, { "item": "trail_bread" } ],
+      "routine": { "morning": "oak_market_stall", "work": "oak_market_stall", "evening_tavern": "oak_tavern_tables", "night_sleep": "oak_inn_rooms" },
+      "ties": [ { "to": "oak_m_tilda", "relation": "trade partner", "trust": 0.4, "fear": 0.0, "grudge": 0.0, "note": "supplies Tilda's store" } ],
+      "lines": {
+        "greet": ["A new face! Cassius Vell, goods from the east road.", "Traveler! You look like you could use news and a better cloak."],
+        "rumor": ["East road leads to Guild Town. Their Adventurer's Guild pays for wolves, herbs, escorts, even ruin relics.", "In Guild Town royals and beggars sit in the same guild hall. Strange place. Good coin.", "Never be on that road after dark. Things come out of the old ruins."]
+      },
+      "purse": 40
+    },
+    {
+      "id": "oak_m_silas", "name": "Silas Crane", "zone": "oakwood_village", "archetype": "merchant", "social_group": "villager",
+      "role_title": "Rag-and-Bone Peddler", "sprite_key": "hooded_fence", "portrait_key": "portrait_hooded_fence",
+      "voice_card": { "speech_style": "soft, sly, never quite answers", "voice_rules": ["speaks in hints", "asks what you carry", "never names a buyer"], "disposition": "fence", "polarity": -1, "rank": 0, "tic": "keeps his hood low", "stake_kind": "crime" },
+      "persona": { "bravery": 0.4, "vigilance": 0.8, "sociability": 0.5, "talkativeness": 0.4, "irritability": 0.3, "curiosity": 0.7, "caution": 0.8, "loyalty": 0.2, "pace": 0.7, "linger": 0.5 },
+      "personal_stake": "Fences stolen goods from the back alley and picks pockets on crowded market days.",
+      "secret_clues": [
+        { "id": "silas_stash", "kind": "stash", "pos": [10.6, 20.6], "text": "A loose board in the back alley hides other people's purses and a silver locket engraved with a wren", "item": "silver_locket" },
+        { "id": "silas_night_deal", "kind": "night_sighting", "pos": [11.0, 19.0], "text": "Silas weighs stolen trinkets for a hooded buyer in the alley by moonlight" }
+      ],
+      "secret_night_stop": { "pos": [11.0, 19.0], "label": "trading stolen trinkets in the alley" },
+      "is_black_market_fence": true,
+      "traits": ["thief", "cheats_at_games", "non_reporter"],
+      "shop_inventory": [ { "item": "firewood" }, { "item": "snare_trap" } ],
+      "fence_inventory": [ { "item": "oiled_leather_cloak", "price": 14, "desc": "Fell off a cart, they say." }, { "item": "iron_kite_shield", "price": 20, "desc": "Somebody's family shield. Not anymore." } ],
+      "routine": { "morning": "oak_well", "work": "oak_market_stall", "evening_tavern": "oak_tavern_tables", "night_sleep": "oak_back_alley" },
+      "ties": [ { "to": "oak_g_rowan", "relation": "debtor", "trust": 0.1, "fear": 0.1, "grudge": 0.0, "note": "holds Rowan's dice debt" } ],
+      "lines": { "greet": ["Heavy pack. Anything in it you'd rather not carry?", "Evening, knight. Quiet village. Mostly."], "rumor": ["The back alley buys what the store won't. Just saying."] },
+      "purse": 18
+    },
+    {
+      "id": "oak_c_bertram", "name": "Bertram Fallow", "zone": "oakwood_village", "archetype": "civilian", "social_group": "villager",
+      "role_title": "Oakwood Farmer", "sprite_key": "farmer", "portrait_key": "portrait_farmer",
+      "voice_card": { "speech_style": "slow, plain, weather-talk", "voice_rules": ["talks about rain and wolves", "distrusts city folk", "offers work for fair pay"], "disposition": "honest", "polarity": 1, "rank": 0, "tic": "chews a stalk of straw", "stake_kind": "money" },
+      "persona": { "bravery": 0.5, "vigilance": 0.4, "sociability": 0.5, "talkativeness": 0.4, "irritability": 0.4, "curiosity": 0.3, "caution": 0.6, "loyalty": 0.8, "pace": 0.3, "linger": 0.7 },
+      "personal_stake": "Is about to lose the farm to Tilda's debts and has not told his daughter.",
+      "secret_clues": [ { "id": "bertram_debt_note", "kind": "stash", "pos": [10.4, 3.6], "text": "A debt notice from Penwick General Store pinned inside the haystack, marked 'final'" } ],
+      "routine": { "morning": "oak_fields_west", "work": "oak_fields_west", "evening_tavern": "oak_tavern_tables", "night_sleep": "oak_fallow_door" },
+      "ties": [ { "to": "oak_c_wren", "relation": "daughter", "trust": 0.9, "fear": 0.0, "grudge": 0.0, "note": "his daughter" }, { "to": "oak_m_tilda", "relation": "debtor", "trust": -0.1, "fear": 0.2, "grudge": 0.3, "note": "owes Tilda money" } ],
+      "purse": 4
+    },
+    {
+      "id": "oak_c_wren", "name": "Wren Fallow", "zone": "oakwood_village", "archetype": "civilian", "social_group": "villager",
+      "role_title": "Farmhand", "sprite_key": "farmer", "portrait_key": "portrait_farmer",
+      "voice_card": { "speech_style": "bright, curious, too many questions", "voice_rules": ["asks about the world beyond the walls", "wants to see Guild Town", "admires knights"], "disposition": "curious", "polarity": 1, "rank": 0, "tic": "twists a ribbon around her finger", "stake_kind": "loss" },
+      "persona": { "bravery": 0.5, "vigilance": 0.4, "sociability": 0.8, "talkativeness": 0.8, "irritability": 0.2, "curiosity": 0.9, "caution": 0.3, "loyalty": 0.7, "pace": 0.7, "linger": 0.4 },
+      "personal_stake": "Lost her late mother's silver locket at the market and suspects it was stolen.",
+      "secret_clues": [ { "id": "wren_locket_note", "kind": "stash", "pos": [10.8, 12.6], "text": "Wren's own notice on the board: 'Lost: a silver locket with a wren on it'" } ],
+      "routine": { "morning": "oak_fields_east", "work": "oak_fields_east", "evening_tavern": "oak_well", "night_sleep": "oak_fallow_door" },
+      "ties": [ { "to": "oak_c_bertram", "relation": "father", "trust": 0.8, "fear": 0.0, "grudge": 0.0, "note": "her father" } ],
+      "purse": 2
+    },
+    {
+      "id": "oak_c_agnes", "name": "Agnes Moor", "zone": "oakwood_village", "archetype": "civilian", "social_group": "villager",
+      "role_title": "Village Herbalist and Elder", "sprite_key": "villager_elder", "portrait_key": "portrait_villager_elder",
+      "voice_card": { "speech_style": "old, slow, riddling", "voice_rules": ["speaks of the old ruins", "remembers every winter", "gives advice nobody asked for"], "disposition": "wise", "polarity": 1, "rank": 2, "tic": "hums an old hymn", "stake_kind": "secret" },
+      "persona": { "bravery": 0.4, "vigilance": 0.6, "sociability": 0.5, "talkativeness": 0.6, "irritability": 0.3, "curiosity": 0.7, "caution": 0.7, "loyalty": 0.8, "pace": 0.2, "linger": 0.9 },
+      "personal_stake": "Knows the ruin wraiths were once the village founders and keeps their names in a hidden book.",
+      "secret_clues": [ { "id": "agnes_book", "kind": "stash", "pos": [1.8, 9.8], "text": "A mildewed book of names buried in the herb garden, each name marked 'taken by the ruins'" } ],
+      "routine": { "morning": "oak_herb_garden", "work": "oak_herb_garden", "evening_tavern": "oak_inn_counter", "night_sleep": "oak_fallow_door" },
+      "ties": [ { "to": "oak_m_hilde", "relation": "friend", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "old friend" } ],
+      "purse": 6
+    },
+    {
+      "id": "oak_c_tobin", "name": "Tobin Ashgrove", "zone": "oakwood_village", "archetype": "civilian", "social_group": "villager",
+      "role_title": "Woodcutter", "sprite_key": "farmer", "portrait_key": "portrait_farmer",
+      "voice_card": { "speech_style": "loud, hearty, boastful", "voice_rules": ["brags about the forest", "challenges people to arm wrestling", "warns about night in the woods"], "disposition": "boisterous", "polarity": 1, "rank": 0, "tic": "cracks his knuckles", "stake_kind": "fear" },
+      "persona": { "bravery": 0.6, "vigilance": 0.5, "sociability": 0.8, "talkativeness": 0.8, "irritability": 0.4, "curiosity": 0.4, "caution": 0.4, "loyalty": 0.6, "pace": 0.6, "linger": 0.5 },
+      "personal_stake": "Saw a shadow stalker take his logging partner and now never enters the forest past midday.",
+      "secret_clues": [ { "id": "tobin_axe", "kind": "stash", "pos": [25.0, 6.8], "text": "A second, blood-stained axe hidden in the woodpile with another man's initials burned in the handle" } ],
+      "traits": ["cheats_at_games", "brawler"],
+      "routine": { "morning": { "offsite": "logging beyond the east gate" }, "work": "oak_woodpile", "evening_tavern": "oak_tavern_tables", "night_sleep": "oak_inn_rooms" },
+      "ties": [ { "to": "oak_m_dorran", "relation": "customer", "trust": 0.4, "fear": 0.0, "grudge": 0.0, "note": "sells charcoal to Dorran" } ],
+      "lines": { "rumor": ["Forest's fine by day. After dark? Shadow stalkers. Don't camp under the pines.", "Ruins to the east of the forest glow blue some nights. Stay away."] },
+      "purse": 7
+    },
+
+    {
+      "id": "gt_g_bastian", "name": "Bastian Corr", "zone": "guild_town", "archetype": "guard", "social_group": "town_watch",
+      "role_title": "Guild Town Gate Sergeant", "sprite_key": "town_guard", "portrait_key": "portrait_town_guard",
+      "voice_card": { "speech_style": "formal, clipped, by the ledger", "voice_rules": ["asks for names and business", "cites town rules", "respects guild badges"], "disposition": "strict", "polarity": 1, "rank": 3, "tic": "squares his helmet", "stake_kind": "honor" },
+      "persona": { "bravery": 0.8, "vigilance": 0.9, "sociability": 0.3, "talkativeness": 0.3, "irritability": 0.5, "curiosity": 0.3, "caution": 0.6, "loyalty": 0.9, "pace": 0.5, "linger": 0.6 },
+      "personal_stake": "Closed the gate on a caravan at dusk last spring; the guards outside died and he still visits their names.",
+      "secret_clues": [ { "id": "bastian_names", "kind": "night_sighting", "pos": [6.2, 9.0], "text": "Bastian kneels alone under the green's oak at night, reading names from a scrap of parchment" } ],
+      "secret_night_stop": { "pos": [6.2, 9.0], "label": "kneeling under the oak, reading names" },
+      "traits": ["gate_guard", "keyholder"],
+      "routine": { "morning": "gt_gate_post", "work": "gt_gate_post", "evening_tavern": "gt_gate_post", "night_sleep": "gt_barracks_door" },
+      "ties": [ { "to": "gt_g_lena", "relation": "subordinate", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "trusts Lena" } ],
+      "lines": { "greet": ["Name and business in Guild Town.", "Guild business or market business?"], "rumor": ["Register at the guild desk if you want work. Inside the hall.", "Gate shuts to monsters, never to people. Be back by dusk anyway."] },
+      "purse": 10
+    },
+    {
+      "id": "gt_g_lena", "name": "Lena Vos", "zone": "guild_town", "archetype": "guard", "social_group": "town_watch",
+      "role_title": "Guild Town Watch Patrol", "sprite_key": "town_guard", "portrait_key": "portrait_town_guard",
+      "voice_card": { "speech_style": "dry humor, sharp eyes", "voice_rules": ["teases nervous newcomers", "warns about pickpockets", "knows every adventurer by face"], "disposition": "dutiful", "polarity": 1, "rank": 1, "tic": "spins a copper coin", "stake_kind": "love" },
+      "persona": { "bravery": 0.6, "vigilance": 0.8, "sociability": 0.6, "talkativeness": 0.6, "irritability": 0.3, "curiosity": 0.6, "caution": 0.5, "loyalty": 0.7, "pace": 0.6, "linger": 0.4 },
+      "personal_stake": "Is quietly courting Brenna Hale of the commoner table and leaves flowers on the contract board for her.",
+      "secret_clues": [ { "id": "lena_flowers", "kind": "stash", "pos": [19.6, 21.2], "text": "A pressed wildflower and a note 'for B., stay safe out there' pinned behind the contract board" } ],
+      "routine": { "morning": { "patrol": "town_round" }, "work": { "patrol": "town_round" }, "evening_tavern": "gt_commoner_table", "night_sleep": "gt_barracks_door" },
+      "ties": [ { "to": "gt_c_brenna", "relation": "sweetheart", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "sweet on Brenna" } ],
+      "purse": 6
+    },
+    {
+      "id": "gt_s_odile", "name": "Odile Fenwright", "zone": "guild_town", "archetype": "civilian", "social_group": "guild_staff",
+      "role_title": "Adventurer's Guild Clerk", "sprite_key": "guild_clerk", "portrait_key": "portrait_guild_clerk",
+      "voice_card": { "speech_style": "precise, tired, kind underneath", "voice_rules": ["explains contracts in plain terms", "insists on proper registration", "treats every group the same"], "disposition": "fair", "polarity": 1, "rank": 2, "tic": "adjusts her ink-stained spectacles", "stake_kind": "duty" },
+      "persona": { "bravery": 0.4, "vigilance": 0.7, "sociability": 0.6, "talkativeness": 0.6, "irritability": 0.4, "curiosity": 0.5, "caution": 0.7, "loyalty": 0.9, "pace": 0.4, "linger": 0.8 },
+      "personal_stake": "Quietly shifts the safest contracts to the impoverished table because the guild pays them least.",
+      "secret_clues": [ { "id": "odile_ledger", "kind": "stash", "pos": [14.0, 21.8], "text": "A desk ledger where 'safe' contracts are pencilled for Jory and Nell before the board is posted" } ],
+      "traits": ["guild_clerk"],
+      "routine": { "morning": "gt_clerk_post", "work": "gt_clerk_post", "evening_tavern": "gt_clerk_post", "night_sleep": "gt_bunkroom" },
+      "ties": [ { "to": "gt_p_nell", "relation": "protector", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "looks out for Nell" }, { "to": "gt_r_aurelian", "relation": "client", "trust": 0.3, "fear": 0.1, "grudge": 0.0, "note": "respects his record" } ],
+      "lines": { "greet": ["Welcome to the Adventurer's Guild. Registering?", "Desk's open. Name, and what you can do with that sword."], "rumor": ["The board pays for gathering, hunting, escorts and ruin work. Ruins at night pay most. And kill most.", "Everyone eats at the same hall. Royal or poor, the board pays the same rate."] },
+      "purse": 12
+    },
+    {
+      "id": "gt_m_garrick", "name": "Garrick Dunmore", "zone": "guild_town", "archetype": "merchant", "social_group": "guild_staff",
+      "role_title": "Guild Quartermaster", "sprite_key": "merchant", "portrait_key": "portrait_merchant",
+      "voice_card": { "speech_style": "hearty, salesman, veteran stories", "voice_rules": ["recommends gear for the job", "rents bunks", "remembers old contracts"], "disposition": "friendly", "polarity": 1, "rank": 1, "tic": "pats the counter twice", "stake_kind": "regret" },
+      "persona": { "bravery": 0.5, "vigilance": 0.5, "sociability": 0.8, "talkativeness": 0.8, "irritability": 0.3, "curiosity": 0.5, "caution": 0.5, "loyalty": 0.6, "pace": 0.4, "linger": 0.7 },
+      "personal_stake": "Lost his leg on a ruin expedition and secretly fears the ruins more than any adventurer in the hall.",
+      "secret_clues": [ { "id": "garrick_prosthetic", "kind": "stash", "pos": [23.2, 21.8], "text": "A carved wooden leg strap and a ruin relic he never turned in, wrapped in a cloth under the counter" } ],
+      "traits": ["innkeeper"],
+      "shop_inventory": [ { "item": "steel_longsword" }, { "item": "iron_kite_shield" }, { "item": "guild_tabard" }, { "item": "tent_kit" }, { "item": "firewood" }, { "item": "bedroll" }, { "item": "hearty_stew" }, { "item": "oak_ale" }, { "item": "fresh_water" } ],
+      "routine": { "morning": "gt_quartermaster_post", "work": "gt_quartermaster_post", "evening_tavern": "gt_quartermaster_post", "night_sleep": "gt_bunkroom" },
+      "ties": [ { "to": "gt_s_odile", "relation": "colleague", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "works with Odile" } ],
+      "purse": 35
+    },
+
+    {
+      "id": "gt_r_aurelian", "name": "Ser Aurelian Valcrest", "zone": "guild_town", "archetype": "civilian", "social_group": "royal",
+      "role_title": "Royal Knight-Adventurer", "sprite_key": "royal_knight", "portrait_key": "portrait_royal_knight",
+      "voice_card": { "speech_style": "courtly, calm, slightly formal", "voice_rules": ["speaks of duty to the crown", "courteous to every guild member", "never boasts about wealth"], "disposition": "noble", "polarity": 1, "rank": 4, "tic": "touches the crest on his gauntlet", "stake_kind": "duty" },
+      "persona": { "bravery": 0.9, "vigilance": 0.7, "sociability": 0.5, "talkativeness": 0.4, "irritability": 0.2, "curiosity": 0.5, "caution": 0.5, "loyalty": 0.9, "pace": 0.5, "linger": 0.6 },
+      "personal_stake": "Is the king's bastard nephew, sent to the guild to keep him away from court.",
+      "secret_clues": [ { "id": "aurelian_letter", "kind": "stash", "pos": [12.8, 15.6], "text": "A sealed royal letter under the royal table: 'Remain at the guild. Do not return to court.'" } ],
+      "routine": { "morning": "gt_training_green", "work": "gt_royal_table", "evening_tavern": "gt_royal_table", "night_sleep": "gt_inn_door" },
+      "ties": [ { "to": "gt_r_seraphine", "relation": "companion", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "his royal companion" }, { "to": "gt_c_brenna", "relation": "respect", "trust": 0.4, "fear": 0.0, "grudge": 0.0, "note": "admires her sword arm" }, { "to": "gt_p_jory", "relation": "mentor", "trust": 0.3, "fear": 0.0, "grudge": 0.0, "note": "quietly pays for Jory's repairs" } ],
+      "purse": 60
+    },
+    {
+      "id": "gt_r_seraphine", "name": "Lady Seraphine Arvel", "zone": "guild_town", "archetype": "civilian", "social_group": "royal",
+      "role_title": "Royal Court Mage on Guild Service", "sprite_key": "royal_knight", "portrait_key": "portrait_royal_knight",
+      "voice_card": { "speech_style": "elegant, curious, precise vocabulary", "voice_rules": ["studies the ruins", "asks scholarly questions", "polite but distant"], "disposition": "aloof", "polarity": 1, "rank": 4, "tic": "traces glyphs in the air", "stake_kind": "knowledge" },
+      "persona": { "bravery": 0.6, "vigilance": 0.6, "sociability": 0.4, "talkativeness": 0.6, "irritability": 0.3, "curiosity": 0.9, "caution": 0.6, "loyalty": 0.7, "pace": 0.4, "linger": 0.7 },
+      "personal_stake": "Buys ruin relics in secret because she believes they can call the wraiths back to human form.",
+      "secret_clues": [ { "id": "seraphine_relics", "kind": "night_sighting", "pos": [9.4, 18.0], "text": "Seraphine pays a hooded adventurer for a glowing ruin relic in the alley after dark" } ],
+      "secret_night_stop": { "pos": [9.4, 18.0], "label": "buying a ruin relic in the alley" },
+      "routine": { "morning": "gt_fountain", "work": "gt_royal_table", "evening_tavern": "gt_royal_table", "night_sleep": "gt_inn_door" },
+      "ties": [ { "to": "gt_r_aurelian", "relation": "companion", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "royal companion" }, { "to": "gt_c_petra", "relation": "colleague", "trust": 0.3, "fear": 0.0, "grudge": 0.0, "note": "debates magic with Petra" } ],
+      "purse": 55
+    },
+    {
+      "id": "gt_n_cedric", "name": "Cedric Ashworth", "zone": "guild_town", "archetype": "civilian", "social_group": "noble",
+      "role_title": "Noble Heir and Guild Adventurer", "sprite_key": "noble_adventurer", "portrait_key": "portrait_noble_adventurer",
+      "voice_card": { "speech_style": "charming, a bit vain, generous", "voice_rules": ["mentions his family house", "buys rounds", "wants a real reputation"], "disposition": "vain", "polarity": 1, "rank": 3, "tic": "smooths his embroidered cuffs", "stake_kind": "reputation" },
+      "persona": { "bravery": 0.5, "vigilance": 0.4, "sociability": 0.9, "talkativeness": 0.8, "irritability": 0.3, "curiosity": 0.6, "caution": 0.4, "loyalty": 0.5, "pace": 0.5, "linger": 0.6 },
+      "personal_stake": "Pawned his family's gilded sword to cover gambling losses and carries a painted wooden copy.",
+      "secret_clues": [ { "id": "cedric_pawn", "kind": "stash", "pos": [26.4, 15.0], "text": "A Guild Town pawnbroker's ticket for 'one gilded Ashworth sword' dropped by the townhouse step", "item": "pawn_ticket" } ],
+      "traits": ["cheats_at_games"],
+      "routine": { "morning": "gt_townhouse_door", "work": "gt_noble_table", "evening_tavern": "gt_noble_table", "night_sleep": "gt_townhouse_door" },
+      "ties": [ { "to": "gt_n_isolde", "relation": "cousin", "trust": 0.5, "fear": 0.0, "grudge": 0.1, "note": "his cousin" }, { "to": "gt_c_finn", "relation": "hunting partner", "trust": 0.3, "fear": 0.0, "grudge": 0.0, "note": "hires Finn as a guide" } ],
+      "purse": 30
+    },
+    {
+      "id": "gt_n_isolde", "name": "Isolde Varr", "zone": "guild_town", "archetype": "civilian", "social_group": "noble",
+      "role_title": "Noble Scholar-Adventurer", "sprite_key": "noble_adventurer", "portrait_key": "portrait_noble_adventurer",
+      "voice_card": { "speech_style": "measured, clever, collects facts", "voice_rules": ["asks for evidence", "talks about ruin history", "fair to every table"], "disposition": "studious", "polarity": 1, "rank": 3, "tic": "taps a quill against her teeth", "stake_kind": "knowledge" },
+      "persona": { "bravery": 0.5, "vigilance": 0.7, "sociability": 0.6, "talkativeness": 0.6, "irritability": 0.3, "curiosity": 0.9, "caution": 0.6, "loyalty": 0.6, "pace": 0.4, "linger": 0.7 },
+      "personal_stake": "Is writing a history that proves the Varr family looted the ruins three generations ago.",
+      "secret_clues": [ { "id": "isolde_manuscript", "kind": "stash", "pos": [15.8, 18.4], "text": "A manuscript page under the noble table: 'The Varr fortune came from the ruins. The wraiths remember.'" } ],
+      "routine": { "morning": "gt_fountain", "work": "gt_noble_table", "evening_tavern": "gt_noble_table", "night_sleep": "gt_townhouse_door" },
+      "ties": [ { "to": "gt_n_cedric", "relation": "cousin", "trust": 0.4, "fear": 0.0, "grudge": 0.1, "note": "worries about Cedric's gambling" }, { "to": "gt_r_seraphine", "relation": "scholar", "trust": 0.4, "fear": 0.0, "grudge": 0.0, "note": "shares ruin research" } ],
+      "purse": 28
+    },
+    {
+      "id": "gt_c_brenna", "name": "Brenna Hale", "zone": "guild_town", "archetype": "civilian", "social_group": "commoner",
+      "role_title": "Commoner Guild Warrior", "sprite_key": "commoner_adventurer", "portrait_key": "portrait_commoner_adventurer",
+      "voice_card": { "speech_style": "blunt, warm, laughs loud", "voice_rules": ["talks contracts and pay", "respects anyone who works", "challenges people to arm wrestling"], "disposition": "steady", "polarity": 1, "rank": 2, "tic": "rolls her sword shoulder", "stake_kind": "family" },
+      "persona": { "bravery": 0.8, "vigilance": 0.5, "sociability": 0.8, "talkativeness": 0.6, "irritability": 0.4, "curiosity": 0.4, "caution": 0.4, "loyalty": 0.8, "pace": 0.6, "linger": 0.5 },
+      "personal_stake": "Sends almost all her contract pay to a younger brother in Oakwood, Rowan Hale, who doesn't know where it comes from.",
+      "secret_clues": [ { "id": "brenna_purse_slips", "kind": "stash", "pos": [20.4, 16.0], "text": "Courier slips under the commoner table: 'to R. Hale, Oakwood gate - no name'" } ],
+      "routine": { "morning": "gt_training_green", "work": "gt_commoner_table", "evening_tavern": "gt_commoner_table", "night_sleep": "gt_bunkroom" },
+      "ties": [ { "to": "gt_c_finn", "relation": "friend", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "contract partner" }, { "to": "gt_g_lena", "relation": "friend", "trust": 0.5, "fear": 0.0, "grudge": 0.0, "note": "likes Lena's jokes" }, { "to": "gt_r_aurelian", "relation": "respect", "trust": 0.3, "fear": 0.0, "grudge": 0.0, "note": "respects him despite the silk" } ],
+      "purse": 9
+    },
+    {
+      "id": "gt_c_finn", "name": "Finn Ashby", "zone": "guild_town", "archetype": "civilian", "social_group": "commoner",
+      "role_title": "Commoner Guild Hunter", "sprite_key": "commoner_adventurer", "portrait_key": "portrait_commoner_adventurer",
+      "voice_card": { "speech_style": "quiet, practical, tracker talk", "voice_rules": ["reads tracks and weather", "gives hunting tips", "dislikes waste"], "disposition": "calm", "polarity": 1, "rank": 2, "tic": "sniffs the wind", "stake_kind": "loss" },
+      "persona": { "bravery": 0.6, "vigilance": 0.8, "sociability": 0.4, "talkativeness": 0.4, "irritability": 0.2, "curiosity": 0.6, "caution": 0.6, "loyalty": 0.7, "pace": 0.6, "linger": 0.5 },
+      "personal_stake": "Lies about his tallies; he spares wolf cubs and buys pelts at market to make up the count.",
+      "secret_clues": [ { "id": "finn_receipts", "kind": "stash", "pos": [4.2, 7.4], "text": "Market receipts for three wolf pelts in Finn's handwriting, behind the market shop" } ],
+      "routine": { "morning": { "offsite": "tracking game beyond the west gate" }, "work": "gt_commoner_table", "evening_tavern": "gt_commoner_table", "night_sleep": "gt_bunkroom" },
+      "ties": [ { "to": "gt_c_brenna", "relation": "friend", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "contract partner" } ],
+      "lines": { "rumor": ["Wolves hunt the forest by day. Boars root in the meadow. After dark it's stalkers.", "Build your fire small at night. Light draws them."] },
+      "purse": 8
+    },
+    {
+      "id": "gt_c_petra", "name": "Petra Lowell", "zone": "guild_town", "archetype": "civilian", "social_group": "commoner",
+      "role_title": "Commoner Hedge-Mage", "sprite_key": "hedge_mage", "portrait_key": "portrait_hedge_mage",
+      "voice_card": { "speech_style": "chatty, self-taught, mixes herbs and spells", "voice_rules": ["talks about herbs", "jokes about her small magic", "proud of being self-taught"], "disposition": "cheerful", "polarity": 1, "rank": 1, "tic": "sniffs a pinch of dried moonleaf", "stake_kind": "ambition" },
+      "persona": { "bravery": 0.4, "vigilance": 0.5, "sociability": 0.8, "talkativeness": 0.9, "irritability": 0.2, "curiosity": 0.8, "caution": 0.5, "loyalty": 0.6, "pace": 0.5, "linger": 0.6 },
+      "personal_stake": "Was expelled from the royal academy for stealing a spellbook she still carries in her pack.",
+      "secret_clues": [ { "id": "petra_spellbook", "kind": "stash", "pos": [18.8, 16.0], "text": "A spellbook stamped 'Property of the Royal Academy - do not remove' wrapped in herb cloth" } ],
+      "routine": { "morning": "gt_market_front", "work": "gt_commoner_table", "evening_tavern": "gt_commoner_table", "night_sleep": "gt_bunkroom" },
+      "ties": [ { "to": "gt_r_seraphine", "relation": "colleague", "trust": 0.2, "fear": 0.2, "grudge": 0.1, "note": "nervous around academy mages" }, { "to": "gt_c_brenna", "relation": "friend", "trust": 0.5, "fear": 0.0, "grudge": 0.0, "note": "tablemate" } ],
+      "purse": 6
+    },
+    {
+      "id": "gt_p_jory", "name": "Jory Barrow", "zone": "guild_town", "archetype": "civilian", "social_group": "impoverished",
+      "role_title": "Impoverished Guild Adventurer", "sprite_key": "impoverished_adventurer", "portrait_key": "portrait_impoverished_adventurer",
+      "voice_card": { "speech_style": "tired, proud, defensive about money", "voice_rules": ["takes the hard contracts nobody wants", "won't accept pity", "talks about fixing his gear"], "disposition": "proud", "polarity": 1, "rank": 0, "tic": "tugs at a patched sleeve", "stake_kind": "family" },
+      "persona": { "bravery": 0.7, "vigilance": 0.6, "sociability": 0.4, "talkativeness": 0.4, "irritability": 0.5, "curiosity": 0.4, "caution": 0.3, "loyalty": 0.6, "pace": 0.6, "linger": 0.5 },
+      "personal_stake": "Is Hilde Barrow's son from Oakwood and too ashamed of his poverty to write home.",
+      "secret_clues": [ { "id": "jory_letter", "kind": "stash", "pos": [16.8, 3.0], "text": "A half-written letter in the lean-to straw: 'Dear Mother, I am doing well' - crossed out" } ],
+      "traits": ["thief"],
+      "routine": { "morning": "gt_contract_board", "work": "gt_hall_corner", "evening_tavern": "gt_hall_corner", "night_sleep": "gt_lean_to" },
+      "ties": [ { "to": "gt_p_nell", "relation": "friend", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "looks after Nell" }, { "to": "gt_r_aurelian", "relation": "pride", "trust": 0.2, "fear": 0.1, "grudge": 0.1, "note": "suspects Aurelian pays his repairs" } ],
+      "purse": 1
+    },
+    {
+      "id": "gt_p_nell", "name": "Nell Thistle", "zone": "guild_town", "archetype": "civilian", "social_group": "impoverished",
+      "role_title": "Impoverished Guild Scout", "sprite_key": "impoverished_adventurer", "portrait_key": "portrait_impoverished_adventurer",
+      "voice_card": { "speech_style": "fast, street-smart, cheeky", "voice_rules": ["knows shortcuts and gossip", "trades information for food", "calls everyone 'boss'"], "disposition": "scrappy", "polarity": -1, "rank": 0, "tic": "flips a bent nail between her fingers", "stake_kind": "survival" },
+      "persona": { "bravery": 0.5, "vigilance": 0.8, "sociability": 0.7, "talkativeness": 0.8, "irritability": 0.3, "curiosity": 0.8, "caution": 0.5, "loyalty": 0.4, "pace": 0.8, "linger": 0.3 },
+      "personal_stake": "Picks pockets in the crowded hall to buy medicine for the old veterans sleeping in the lean-to.",
+      "secret_clues": [
+        { "id": "nell_purses", "kind": "stash", "pos": [15.6, 2.4], "text": "Three cut purse strings and a medicine receipt hidden in the lean-to hay" },
+        { "id": "nell_night_medicine", "kind": "night_sighting", "pos": [17.2, 2.6], "text": "Nell spoons medicine into an old veteran's mouth in the lean-to by lantern light" }
+      ],
+      "secret_night_stop": { "pos": [17.2, 2.6], "label": "nursing old veterans in the lean-to" },
+      "traits": ["thief", "non_reporter"],
+      "routine": { "morning": "gt_fountain", "work": "gt_hall_corner", "evening_tavern": "gt_hall_corner", "night_sleep": "gt_lean_to" },
+      "ties": [ { "to": "gt_p_jory", "relation": "friend", "trust": 0.7, "fear": 0.0, "grudge": 0.0, "note": "Jory looks after her" }, { "to": "gt_s_odile", "relation": "protector", "trust": 0.6, "fear": 0.0, "grudge": 0.0, "note": "Odile slips her safe work" } ],
+      "lines": { "greet": ["New boss in town! Need a guide? Two silver.", "Shiny sword, boss. Mind your purse in the hall."], "rumor": ["Royal table eats first, poor bench eats last. Same contracts though.", "Clerk Odile's fair. Fairer than she lets on."] },
+      "purse": 2
+    }
+  ]
+}

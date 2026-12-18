@@ -1,0 +1,159 @@
+{
+  "backend": "openai",
+  "turns": [
+    {
+      "cmd": "none",
+      "heard": "what are you doing",
+      "ms": 1315.146352,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Just selling my last catch and heading home, love! What do you mean?",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "I'm just selling this last catch and need to get home before",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 1
+    },
+    {
+      "cmd": "open_trade",
+      "heard": "what do you sell",
+      "ms": 1015.1950139999999,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Here's the last of it, love! Fresh herring and salt cod, if you'll take them.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They want to see what I've got. Time for the stall, then off",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 2
+    },
+    {
+      "cmd": "none",
+      "heard": "nice",
+      "ms": 2016.120566,
+      "name": "Wenna Thorne",
+      "npc": "sw_m_wenna",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "Nice! But I'm done selling; heading home now, love! See ya later! Good luck on the quays, love. Bye! G'bye!",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "Heh, nice? Price is high enough for a loaf, but I'm done. G'",
+      "trust": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "turn": 3
+    },
+    {
+      "cmd": "none",
+      "heard": "hi",
+      "ms": 1405.6597319999998,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "hi, stranger. we're heading to the shed approach now. get back here later if you want grain for the quay.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "stranger just greeted; I'm heading to the shed approach now.",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 4
+    },
+    {
+      "cmd": "none",
+      "heard": "who are you",
+      "ms": 1185.721371,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We're the ones who feed the quay when the loaves run out, stranger. Don't get caught by the Watch after dusk.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask who I am; I won't name my gang but hint at our goal",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 5
+    },
+    {
+      "cmd": "none",
+      "heard": "what do you do",
+      "ms": 1015.377789,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        1.0
+      ],
+      "say": "We feed the quay when loaves run out; no deals here, stranger.",
+      "stress": [
+        0.05000000074505806,
+        0.05000000074505806
+      ],
+      "thought": "They ask what I do; I say we feed the quay but won't trade.",
+      "trust": [
+        -0.05000000074505806,
+        -0.05000000074505806
+      ],
+      "turn": 6
+    },
+    {
+      "cmd": "shove_or_brawl",
+      "heard": "fuck you",
+      "ms": 935.357537,
+      "name": "Brannoc Tull",
+      "npc": "sw_c_brannoc",
+      "patience": [
+        1.0,
+        0.7139995098114014
+      ],
+      "say": "Shut your mouth, stranger. Go home before the Watch sees you.",
+      "stress": [
+        0.05000000074505806,
+        0.18250003457069397
+      ],
+      "thought": "They called me a liar now. I'll make them regret that word.",
+      "trust": [
+        -0.05000000074505806,
+        -0.12999999523162842
+      ],
+      "turn": 7
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "board_size": 4,
+  "rotate_every_minutes": 1440,
+  "contracts": [
+    {
+      "id": "gather_moonleaf", "type": "gathering", "title": "Moonleaf for the Healer",
+      "desc": "Bring three moonleaf herbs from the dense forest floor.",
+      "giver": "gt_c_petra", "danger": "low",
+      "objective": { "kind": "collect_item", "item": "moonleaf_herb", "qty": 3 },
+      "reward": { "silver": 16, "items": [], "familiarity": 1 }
+    },
+    {
+      "id": "gather_timber", "type": "gathering", "title": "Timber for the Palisade",
+      "desc": "Oakwood's walls need repair. Cut and deliver two timber bundles.",
+      "giver": "gt_s_odile", "danger": "low",
+      "objective": { "kind": "collect_item", "item": "timber_bundle", "qty": 2 },
+      "reward": { "silver": 12, "items": [], "familiarity": 1 }
+    },
+    {
+      "id": "hunt_wolves", "type": "hunting", "title": "Wolves by the East Fields",
+      "desc": "Cull two grey wolves that have been stalking the road by day.",
+      "giver": "gt_c_finn", "danger": "medium",
+      "objective": { "kind": "kill_monster", "monster": "wolf", "qty": 2 },
+      "reward": { "silver": 22, "items": [], "familiarity": 2 }
+    },
+    {
+      "id": "hunt_boar", "type": "hunting", "title": "The Meadow Boar",
+      "desc": "A wild boar keeps tearing up the meadow. Bring it down.",
+      "giver": "gt_c_brenna", "danger": "medium",
+      "objective": { "kind": "kill_monster", "monster": "wild_boar", "qty": 1 },
+      "reward": { "silver": 18, "items": [{ "id": "raw_meat", "qty": 1 }], "familiarity": 2 }
+    },
+    {
+      "id": "escort_supplies", "type": "escort", "title": "Supplies to Oakwood Before Nightfall",
+      "desc": "Carry a sealed supply crate to Tilda Penwick in Oakwood Village. Arrive before 20:00 or the pay is halved.",
+      "giver": "gt_s_odile", "danger": "medium",
+      "objective": { "kind": "deliver", "item": "supply_crate", "qty": 1, "to_zone": "oakwood_village", "to_npc": "oak_m_tilda", "before_minute": 1200 },
+      "grant_items": [{ "id": "supply_crate", "qty": 1 }],
+      "reward": { "silver": 26, "items": [], "familiarity": 2 },
+      "late_reward_fraction": 0.5
+    },
+    {
+      "id": "ruin_relic", "type": "ruin_expedition", "title": "Recover a Ruin Relic",
+      "desc": "Scholars want a carved relic from the abandoned ruins. Safer by day. Much worse at night.",
+      "giver": "gt_n_isolde", "danger": "high",
+      "objective": { "kind": "collect_item", "item": "ruin_relic", "qty": 1 },
+      "reward": { "silver": 45, "items": [], "familiarity": 3 }
+    },
+    {
+      "id": "ruin_clear", "type": "ruin_expedition", "title": "Lay a Ruin Wraith to Rest",
+      "desc": "A ruin wraith haunts the old stones after dark. Destroy one. Night work only.",
+      "giver": "gt_r_aurelian", "danger": "deadly",
+      "objective": { "kind": "kill_monster", "monster": "ruin_wraith", "qty": 1 },
+      "reward": { "silver": 70, "items": [], "familiarity": 4 }
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "title": "The Nameless Journey",
+  "subtitle": "v0.1 playable testing draft",
+  "genre": "Medieval fantasy RPG - adventure, exploration, life simulation, survival",
+  "philosophy": "Towns are for living. The wilderness is for adventure. The Adventurer's Guild connects the two.",
+  "start_zone": "oakwood_village",
+  "zones": ["oakwood_village", "wilderness", "guild_town"],
+  "currency": { "name": "silver", "symbol": "s" },
+
+  "player": {
+    "id": "player",
+    "name": "Kael",
+    "title": "Wandering Knight",
+    "sprite_key": "knight",
+    "portrait_key": "portrait_knight",
+    "spawn": [25.2, 11.0],
+    "facing_deg": 180,
+    "silver": 14,
+    "hp": 100,
+    "stamina": 100,
+    "appearance": "road-dusty wandering knight in a traveler cloak, worn sword and dented shield",
+    "items": [
+      { "id": "worn_sword", "qty": 1 },
+      { "id": "dented_shield", "qty": 1 },
+      { "id": "traveler_cloak", "qty": 1 },
+      { "id": "trail_bread", "qty": 1 },
+      { "id": "waterskin", "qty": 1 }
+    ],
+    "equipped": { "weapon": "worn_sword", "shield": "dented_shield", "cloak": "traveler_cloak" },
+    "survival": { "hunger": 20, "thirst": 20, "fatigue": 25 },
+    "backstory": "An ordinary wandering knight from no prestigious family. Basic sword-and-shield training, no remarkable deeds, no destiny. He left his old life for reasons he rarely discusses and earns coin hunting, escorting caravans, and taking temporary work."
+  },
+
+  "clock": {
+    "start_minute": 900,
+    "ticks_per_game_minute": 120,
+    "dawn_minute": 300,
+    "dusk_minute": 1110,
+    "night_start_minute": 1200,
+    "wake_minute": 420,
+    "beats": [
+      { "id": "morning", "from_minute": 300, "label": "Morning" },
+      { "id": "midday", "from_minute": 660, "label": "Midday" },
+      { "id": "dusk", "from_minute": 1080, "label": "Dusk" },
+      { "id": "night", "from_minute": 1260, "label": "Night" }
+    ]
+  },
+
+  "links": [
+    { "a": { "zone": "oakwood_village", "gate": "east_gate" }, "b": { "zone": "wilderness", "gate": "west_road_end" } },
+    { "a": { "zone": "wilderness", "gate": "east_road_end" }, "b": { "zone": "guild_town", "gate": "west_gate" } }
+  ],
+
+  "chapters": [
+    {
+      "id": "ch1_wanderer", "number": 1, "title": "The Wanderer",
+      "summary": "Tired from the road, with a worn sword, a dented shield and a little coin, you reach the timber walls of Oakwood Village.",
+      "trigger": { "kind": "start" }
+    },
+    {
+      "id": "ch2_oakwood", "number": 2, "title": "Oakwood Village",
+      "summary": "A small farming and trade village. Rest, work, trade, listen. Travelers talk about a walled town with an Adventurer's Guild down the eastern road.",
+      "trigger": { "kind": "talk_count", "zone": "oakwood_village", "count": 1 }
+    },
+    {
+      "id": "ch3_guild", "number": 3, "title": "The Adventurer's Guild",
+      "summary": "Guild Town's hall connects work, gear and gossip. Royals, nobles, commoners and the poor all take contracts here, side by side.",
+      "trigger": { "kind": "enter_zone", "zone": "guild_town" }
+    },
+    {
+      "id": "ch4_beyond", "number": 4, "title": "Beyond the Town",
+      "summary": "Gathering, hunting, escorts and ruin expeditions. Nothing forces you out of the gates - but the wilderness pays, and it bites back after dark.",
+      "trigger": { "kind": "contract_accepted" }
+    }
+  ],
+
+  "lore": {
+    "oakwood_village": {
+      "setting_summary": "a small farming and trade village behind timber walls on the eastern road; farmers, a forge, an inn and a weekly market",
+      "active_tension": "wolves and boars have been seen near the fields, and the harvest cart to Guild Town is late",
+      "laws": ["no drawn steel inside the walls", "theft is fined or jailed by the village watch", "the gate stays open day and night; monsters never pass the walls"],
+      "public_facts": ["the Oakwood Inn rents rooms and pours ale", "Dorran keeps the forge by the east road", "a traveling merchant comes through from Guild Town", "the Adventurer's Guild posts paid work in Guild Town to the east"],
+      "beat_notes": {
+        "morning": "carts creak out to the fields and the forge fire is lit",
+        "midday": "the market square is busy and the fields are full of hands",
+        "dusk": "farmers drift to the inn as lanterns are lit along the road",
+        "night": "the village sleeps behind its walls while the watch walks the palisade"
+      },
+      "archetypes": {
+        "guard": { "faction_name": "Oakwood Village Watch", "short_tag": "watch", "public_duty": "keep the gate and the peace inside the timber walls", "attitude_toward_strangers": "polite but watchful toward armed travelers", "rival_faction": "thieves and troublemakers", "jargon_terms": ["gate log", "palisade round", "the stocks"] },
+        "merchant": { "faction_name": "Oakwood Traders", "short_tag": "trade", "public_duty": "sell food, tools and supplies to farmers and travelers", "attitude_toward_strangers": "friendly to anyone with coin", "rival_faction": "Guild Town prices", "jargon_terms": ["market day", "fair price", "on credit"] },
+        "civilian": { "faction_name": "Oakwood villagers", "short_tag": "village", "public_duty": "work the fields, the woods and the village", "attitude_toward_strangers": "curious about travelers, wary of trouble", "rival_faction": "none", "jargon_terms": ["the harvest", "the east road", "the old ruins"] }
+      }
+    },
+    "guild_town": {
+      "setting_summary": "a walled market town built around the stone hall of the Adventurer's Guild, where contracts, gear and rumors change hands",
+      "active_tension": "night predators have pushed out of the old ruins and the contract board is fuller than usual",
+      "laws": ["no drawn steel inside the walls", "guild members settle disputes at the desk, not with blades", "the walls hold back every monster, day and night"],
+      "public_facts": ["anyone may register at the guild desk", "the contract board pays for gathering, hunting, escorts and ruin work", "royal, noble, common and poor adventurers all share the guild hall", "the quartermaster sells gear and rents bunks"],
+      "beat_notes": {
+        "morning": "the contract board is posted and adventurers queue at the desk",
+        "midday": "the hall is half empty while parties work beyond the walls",
+        "dusk": "parties hurry back through the gate before dark",
+        "night": "the guild hall tables fill with stories, dice and ale"
+      },
+      "archetypes": {
+        "guard": { "faction_name": "Guild Town Watch", "short_tag": "watch", "public_duty": "hold the walls and the gate and keep the streets peaceful", "attitude_toward_strangers": "businesslike with adventurers, strict with troublemakers", "rival_faction": "thieves and brawlers", "jargon_terms": ["gate ledger", "wall watch", "the cells"] },
+        "merchant": { "faction_name": "Guild Hall staff", "short_tag": "guild", "public_duty": "sell gear and supplies and keep the hall running", "attitude_toward_strangers": "every adventurer is a customer", "rival_faction": "none", "jargon_terms": ["guild rate", "contract pay", "bunk fee"] },
+        "civilian": { "faction_name": "Adventurer's Guild members", "short_tag": "guild", "public_duty": "take contracts beyond the walls and share the hall in peace", "attitude_toward_strangers": "sizing up newcomers by their gear and manners", "rival_faction": "none inside the hall", "jargon_terms": ["contract", "the board", "the ruins", "night run"] }
+      }
+    },
+    "wilderness": {
+      "setting_summary": "the open country between Oakwood Village and Guild Town: a rural road, dense forest, hill campsites and abandoned ruins",
+      "active_tension": "caravans race the dusk while nocturnal predators stir in the forest and ruins",
+      "laws": ["no walls out here", "travelers camp by firelight", "bounty hunters work the road"],
+      "public_facts": ["the road links Oakwood Village and Guild Town", "wolves and boars roam by day", "shadow stalkers and ruin wraiths hunt at night"],
+      "beat_notes": {
+        "morning": "mist lifts off the road and caravans set out",
+        "midday": "the road is busy and the forest is calm",
+        "dusk": "caravans hurry for the gates and travelers seek a campsite",
+        "night": "deadlier things move between the trees and the ruins"
+      },
+      "archetypes": {
+        "guard": { "faction_name": "road wardens", "short_tag": "road", "public_duty": "escort caravans", "attitude_toward_strangers": "wary", "rival_faction": "bandits", "jargon_terms": ["the road"] },
+        "merchant": { "faction_name": "caravan traders", "short_tag": "caravan", "public_duty": "move goods between towns", "attitude_toward_strangers": "nervous on the road", "rival_faction": "bandits", "jargon_terms": ["before dusk"] },
+        "civilian": { "faction_name": "travelers", "short_tag": "road", "public_duty": "reach a town alive", "attitude_toward_strangers": "careful", "rival_faction": "none", "jargon_terms": ["campfire"] }
+      }
+    }
+  },
+
+  "guild": {
+    "zone": "guild_town",
+    "desk_spot": "gt_guild_desk",
+    "board_spot": "gt_contract_board",
+    "clerk_npc": "gt_s_odile",
+    "hall_building": "guild_hall",
+    "registration_fee": 0,
+    "registration_title": "ordinary wandering knight",
+    "max_active_contracts": 2
+  },
+
+  "defeat": {
+    "toll_fraction": 0.15,
+    "toll_min": 2,
+    "wake_hp": 35,
+    "lose_items_kinds": ["material"],
+    "message": "You wake wounded at {place}. Someone dragged you to safety - for a fee of {toll} silver."
+  },
+
+  "hunters": {
+    "names": ["Grell the Tracker", "Saska Vane"],
+    "sprite_key": "bounty_hunter",
+    "hp": 90,
+    "damage": 12
+  }
+}

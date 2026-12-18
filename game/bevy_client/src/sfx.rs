@@ -5,7 +5,7 @@
 //! `AudioPlayer`. If no audio device exists, Bevy's audio backend simply logs and every play
 //! request becomes a harmless no-op.
 //!
-//! A quiet looping harbor ambience (low-passed tide wash, plus soft rain patter during the
+//! A quiet looping world ambience (low-passed night wind wash, plus soft rain patter during the
 //! `rain` beat) runs underneath, faded by `ui.muted` and silent until the title is dismissed.
 
 use crate::state::{Session, UiState};
@@ -47,7 +47,7 @@ pub enum Sfx {
     Bump,
     /// Lantern lit: breathy match-flare whoosh.
     Lantern,
-    /// World event: distant harbor horn.
+    /// World event: distant town horn.
     Event,
 }
 
@@ -454,7 +454,7 @@ pub fn make_lantern() -> Vec<f32> {
     })
 }
 
-/// Atmospheric distant harbor horn with a soft nautical chime on top.
+/// Atmospheric distant town horn with a soft chime on top.
 pub fn make_event() -> Vec<f32> {
     synth(1.4, |t, _| {
         let swell = (t / 0.3).min(1.0) * (-(t - 0.3).max(0.0) / 0.45).exp();
@@ -539,7 +539,7 @@ fn build_bank(mut commands: Commands, mut sources: ResMut<Assets<AudioSource>>) 
         event: sources.add(source(make_event())),
     };
     commands.insert_resource(bank);
-    // Ambience beds start silent; `update_ambience` fades them in once the wharf is entered.
+    // Ambience beds start silent; `update_ambience` fades them in once the world starts.
     for (kind, samples) in [(AmbienceKind::Tide, make_tide_loop()), (AmbienceKind::Rain, make_rain_loop())] {
         commands.spawn((
             AudioPlayer(sources.add(source(samples))),
@@ -693,7 +693,7 @@ mod tests {
     }
 
     #[test]
-    fn living_harbor_waveforms_are_sane() {
+    fn living_world_waveforms_are_sane() {
         let all: [(&str, Vec<f32>, f32, f32); 8] = [
             ("witness", make_witness(), 0.3, 0.5),
             ("wanted", make_wanted(), 1.0, 1.4),

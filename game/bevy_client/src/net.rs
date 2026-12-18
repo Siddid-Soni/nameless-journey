@@ -1,4 +1,4 @@
-//! Native in-process Rust engine link (`saltmere-engine`).
+//! Native in-process Rust engine link (`nameless-engine`).
 //!
 //! Runs the 30 Hz neural NPC simulation + System-1 GRU/Bridge + System-2 llama.cpp directly inside
 //! this binary on dedicated background threads, communicating over `crossbeam_channel`: zero Python,
@@ -7,7 +7,7 @@
 use crate::protocol::{NetEvent, ServerMsg};
 use bevy::prelude::*;
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use saltmere_engine::game::engine::{
+use nameless_engine::game::engine::{
     NativeEngineConfig, NativeEngineHandle, discover_repo_root, spawn_native_engine,
 };
 use std::path::{Path, PathBuf};
@@ -28,28 +28,70 @@ pub fn mono_ms() -> f64 {
 pub struct EngineConfig {
     /// `live` (native Rust GRU+Bridge S1 + llama.cpp GGUF S2) or `fast-mock`.
     pub backend: String,
-    pub python: Option<PathBuf>,
-    pub bridge_script: Option<PathBuf>,
+    /// World content directory (`--content-dir`, default `game/content`).
+    pub content_dir: Option<PathBuf>,
     pub seed: Option<u64>,
     pub model: Option<String>,
     pub persona_bank: Option<String>,
-    pub compile_decode: bool,
-    pub verbose: bool,
+    /// System-1 contract version (`auto` default: v3 when its checkpoint exists, else `v2`).
+    pub s1_version: String,
+    /// Explicit S1 checkpoint (`.onnx` / `.bin`).
+    pub s1_model: Option<String>,
+    /// OpenAI-compatible local endpoint for `--backend openai`.
+    pub s2_endpoint: Option<String>,
+    pub s2_model: Option<String>,
+    /// llama.cpp / endpoint context cap.
+    pub n_ctx: u32,
+    /// S2 decoding overrides (`None` = engine defaults 0.65 / 0.90 / 1.12).
+    pub s2_temperature: Option<f32>,
+    pub s2_top_p: Option<f32>,
+    pub s2_repeat_penalty: Option<f32>,
+    /// Max anti-loop / contradiction retries per S2 turn (`None` = engine default 2).
+    pub s2_retries: Option<u32>,
 }
 
 impl Default for EngineConfig {
     fn default() -> Self {
         Self {
             backend: "live".into(),
-            python: None,
-            bridge_script: None,
+            content_dir: None,
             seed: None,
             model: None,
             persona_bank: None,
-            compile_decode: false,
-            verbose: false,
+            s1_version: "auto".into(),
+            s1_model: None,
+            s2_endpoint: None,
+            s2_model: None,
+            n_ctx: 8192,
+            s2_temperature: None,
+            s2_top_p: None,
+            s2_repeat_penalty: None,
+            s2_retries: None,
         }
     }
+}
+
+/// Engine S2 options from the launcher config (CLI overrides on top of the engine defaults).
+pub fn s2_options(cfg: &EngineConfig) -> nameless_engine::game::s2_worker::S2Options {
+    let mut o = nameless_engine::game::s2_worker::S2Options {
+        n_ctx: cfg.n_ctx,
+        endpoint: cfg.s2_endpoint.clone(),
+        endpoint_model: cfg.s2_model.clone().unwrap_or_else(|| "local-s2".into()),
+        ..Default::default()
+    };
+    if let Some(t) = cfg.s2_temperature {
+        o.sampling.temperature = t;
+    }
+    if let Some(p) = cfg.s2_top_p {
+        o.sampling.top_p = p;
+    }
+    if let Some(r) = cfg.s2_repeat_penalty {
+        o.sampling.repeat_penalty = r;
+    }
+    if let Some(n) = cfg.s2_retries {
+        o.anti_loop_retries = n;
+    }
+    o
 }
 
 /// Shared ownership of the in-process native engine handle so shutdown is idempotent across
@@ -61,11 +103,6 @@ pub struct EngineProcess {
 }
 
 impl EngineProcess {
-    pub fn pid(&self) -> Option<u32> {
-        // In-process native engine (no child process).
-        None
-    }
-
     pub fn shutdown(&self) {
         if self.shut_down.swap(true, Ordering::SeqCst) {
             return;
@@ -120,6 +157,7 @@ pub fn shutdown_engine_on_exit(mut exits: MessageReader<AppExit>, net: Option<Re
 }
 
 /// Parse one protocol line. Blank lines, unknown message types and garbage yield `None`.
+#[cfg(test)]
 pub fn parse_line(line: &str) -> Option<ServerMsg> {
     let line = line.trim();
     if line.is_empty() {
@@ -129,12 +167,13 @@ pub fn parse_line(line: &str) -> Option<ServerMsg> {
         Ok(ServerMsg::Unknown) => None,
         Ok(msg) => Some(msg),
         Err(e) => {
-            eprintln!("[saltmere-net] ignoring unparsable engine line ({e}): {}", clip(line, 120));
+            eprintln!("[nameless-net] ignoring unparsable engine line ({e}): {}", clip(line, 120));
             None
         }
     }
 }
 
+#[cfg(test)]
 fn clip(s: &str, n: usize) -> String {
     if s.chars().count() <= n {
         s.to_string()
@@ -158,7 +197,15 @@ pub fn resolve_repo_root() -> Result<PathBuf, String> {
             return Ok(r);
         }
     }
-    Err("could not locate game/assets/runtime/saltmere_canon.json in repo root".into())
+    Err("could not locate game/content/world.json in a repo root".into())
+}
+
+/// `auto` (or anything unparsable) picks v3 when a v3 checkpoint is on disk, else frozen v2.
+pub fn resolve_s1_version(requested: &str, repo_root: &Path) -> nameless_engine::contract::S1Version {
+    use nameless_engine::contract::S1Version;
+    let v = S1Version::parse(requested).unwrap_or_else(|| S1Version::auto_detect(repo_root));
+    println!("[nameless] System-1 contract: {} (requested {requested})", v.as_str());
+    v
 }
 
 /// Start the native in-process Rust engine and its protocol forwarder thread.
@@ -170,7 +217,7 @@ pub fn spawn_engine(cfg: EngineConfig) -> NetLink {
     let repo_root = match resolve_repo_root() {
         Ok(r) => r,
         Err(e) => {
-            eprintln!("[saltmere] ERROR: {e}");
+            eprintln!("[nameless] ERROR: {e}");
             let _ = in_tx.send(NetEvent::Disconnected(e));
             let (dummy_tx, _) = unbounded();
             return NetLink {
@@ -188,14 +235,18 @@ pub fn spawn_engine(cfg: EngineConfig) -> NetLink {
     let native_cfg = NativeEngineConfig {
         backend: cfg.backend.clone(),
         repo_root: repo_root.clone(),
+        content_dir: cfg.content_dir.clone(),
         seed: cfg.seed.unwrap_or(42),
         model_path: cfg.model.as_deref().map(PathBuf::from),
         persona_bank_path: cfg.persona_bank.as_deref().map(PathBuf::from),
         style_alpha: 0.5,
+        s1_version: resolve_s1_version(&cfg.s1_version, &repo_root),
+        s1_model_path: cfg.s1_model.as_deref().map(PathBuf::from),
+        s2: s2_options(&cfg),
     };
 
     println!(
-        "[saltmere] engine: native Rust in-process (backend={}, root={})",
+        "[nameless] engine: native Rust in-process (backend={}, root={})",
         native_cfg.backend,
         repo_root.display()
     );
@@ -207,7 +258,7 @@ pub fn spawn_engine(cfg: EngineConfig) -> NetLink {
 
     let fwd_engine = engine.clone();
     thread::Builder::new()
-        .name("saltmere-engine-rx".into())
+        .name("nameless-engine-rx".into())
         .spawn(move || {
             let mut connected = false;
             while let Ok(val) = msg_rx.recv() {
@@ -226,7 +277,7 @@ pub fn spawn_engine(cfg: EngineConfig) -> NetLink {
                         }
                     }
                     Err(e) => {
-                        eprintln!("[saltmere-net] skipping invalid native message: {e}");
+                        eprintln!("[nameless-net] skipping invalid native message: {e}");
                     }
                 }
             }
@@ -270,12 +321,11 @@ mod tests {
             backend: "fast-mock".into(),
             ..Default::default()
         });
-        assert!(link.engine.pid().is_none(), "native engine runs in-process (no child process)");
-
         let deadline = Instant::now() + Duration::from_secs(10);
-        let (mut got_connected, mut got_meta, mut got_state, mut got_beat) = (false, false, false, false);
+        let (mut got_connected, mut got_meta, mut got_state, mut got_beat, mut got_zone) =
+            (false, false, false, false, false);
         let mut first_beat: Option<String> = None;
-        while Instant::now() < deadline && !(got_connected && got_meta && got_state && got_beat) {
+        while Instant::now() < deadline && !(got_connected && got_meta && got_state && got_beat && got_zone) {
             match link.rx.recv_timeout(Duration::from_millis(100)) {
                 Ok(NetEvent::Connected) => {
                     got_connected = true;
@@ -283,11 +333,17 @@ mod tests {
                 }
                 Ok(NetEvent::Msg { msg: ServerMsg::WorldMeta(wm), recv_ms }) => {
                     assert!(got_connected && recv_ms >= 0.0);
-                    assert_eq!(wm.layout.world_id, "saltmere_wharf");
+                    assert_eq!(wm.layout.world_id, "oakwood_village");
                     got_meta = true;
                 }
+                Ok(NetEvent::Msg { msg: ServerMsg::ZoneChange(z), .. }) => {
+                    assert_eq!((z.zone.as_str(), z.zone_id.as_str(), z.banner.as_str()), ("town_safe", "oakwood_village", "OAKWOOD VILLAGE"));
+                    got_zone = true;
+                }
                 Ok(NetEvent::Msg { msg: ServerMsg::State(f), .. }) => {
-                    assert_eq!(f.npcs.len(), 16);
+                    assert_eq!(f.npcs.len(), 11);
+                    assert_eq!(f.rpg.zone_id, "oakwood_village");
+                    assert_eq!(f.rpg.zone_name, "Oakwood Village");
                     got_state = true;
                     match &first_beat {
                         None => {
@@ -301,7 +357,7 @@ mod tests {
                 _ => {}
             }
         }
-        assert!(got_connected && got_meta && got_state && got_beat, "missing native frames");
+        assert!(got_connected && got_meta && got_state && got_beat && got_zone, "missing native frames");
         let t0 = Instant::now();
         drop(link);
         assert!(t0.elapsed() < Duration::from_secs(2));

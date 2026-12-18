@@ -1,0 +1,1328 @@
+{
+ "label": "nodraft",
+ "variants": {
+  "asis": {
+   "turns": [
+    {
+     "turn": 1,
+     "heard": "what are you doing",
+     "greedy": {
+      "say": "Quiet on the quay, love? Just selling the last of my catch before it turns.",
+      "cmd": "open_trade",
+      "reasoning": "I need to sell this catch before it spoils and get away.",
+      "ms": 1442.7,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Love, I'm selling my catch before it turns; what'll you do?",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish before it spoils and get away from,",
+       "ms": 1148.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Oh, love! Just selling the last of the morning catch before it spoils. What can I do for you?",
+       "cmd": "open_trade",
+       "reasoning": "Just need to sell this catch before it rots. I'm tired but I",
+       "ms": 1266.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Ah, love! Just selling the last of the morning catch before it turns. Want some?",
+       "cmd": "open_trade",
+       "reasoning": "Just want that catch sold before it spoils, then I can rest.",
+       "ms": 1192.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Love, I've got the last of the morning catch, cheap enough for a loaf.",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish quickly before it spoars, and I'm a",
+       "ms": 1193.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Quiet on the quay, love? Well, I'm selling my last catch before it goes bad.",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this catch before it spoils and get away.",
+       "ms": 1122.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just the last of the morning catch, love. What'll you have?",
+       "cmd": "open_trade",
+       "reasoning": "I've got my catch ready and need to move soon before it spo.",
+       "ms": 1077.8,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 2,
+     "heard": "what do you sell",
+     "greedy": {
+      "say": "I'll give you a herring for your kids, love! Just pay me for the rest.",
+      "cmd": "open_trade",
+      "reasoning": "I need to sell this fish before it rots, and I'll give Nessa",
+      "ms": 1300.8,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I'll sell it to you, love, but no credit please!",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish fast and get away, but I'll give a ",
+       "ms": 1176.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'll sell the fish, love, but I don't have three silver on hand.",
+       "cmd": "open_trade",
+       "reasoning": "I gotta sell this catch before it rots, but Nessa sounds too",
+       "ms": 1144.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fine, love! Have a few silver for the herring?",
+       "cmd": "open_trade",
+       "reasoning": "I must sell this fish fast before it spoils, love.",
+       "ms": 1018.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Oh, love! Just the last of the morning catch before it spoils. What'll you take?",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish fast and keep my head down.",
+       "ms": 1092.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I can't sell you anything without a chit, love. Go get one.",
+       "cmd": "refuse_service",
+       "reasoning": "I need to sell this fish before it rots, but I won't give it",
+       "ms": 1189.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'll sell the fish, love. Just need a chit to make it legal.",
+       "cmd": "open_trade",
+       "reasoning": "I've got three minutes before the catch spoils and must sell",
+       "ms": 1079.0,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 3,
+     "heard": "nice",
+     "greedy": {
+      "say": "Half past six, love! No writ needed till the bell, so grab these fish!",
+      "cmd": "open_trade",
+      "reasoning": "I need to close this deal fast before the bell rings and I'm",
+      "ms": 1348.0,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Nice! Half past six, love, so no writ needed yet. What'll you trade for these?",
+       "cmd": "offer_favor",
+       "reasoning": "I need to sell this catch before it rots, love! The bell isn",
+       "ms": 1265.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I've got the last catch in, love! What'll you trade for these?",
+       "cmd": "open_trade",
+       "reasoning": "Just got the catch in, love! No need for a writ yet, but I'm",
+       "ms": 1226.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Half past six, love! No writ needed till the bell! Come see me, then!",
+       "cmd": "offer_favor",
+       "reasoning": "Just gotta get these fish sold before they rot, love! Time's",
+       "ms": 1244.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Aye, love! Fresh herring and fillets, but I need a writ if it's after the bell.",
+       "cmd": "open_trade",
+       "reasoning": "I'm tired but need those coins before the catch spoils.",
+       "ms": 1180.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fine, love! Here's the catch for a grain chit and coin\u2014let's wrap it!",
+       "cmd": "open_trade",
+       "reasoning": "I need to close this deal fast, love! The catch is fresh but",
+       "ms": 1174.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Right then, love! Half a loaf for this pile of fresh herring, won't you?",
+       "cmd": "open_trade",
+       "reasoning": "I gotta move fast, the fish are still alive. He's nice, let'",
+       "ms": 1217.2,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 4,
+     "heard": "hi",
+     "greedy": {
+      "say": "Rules are rules, but the shed is ours tonight. Come with us.",
+      "cmd": "offer_favor",
+      "reasoning": "I'm heading to the shed; Harl's words don't change my plan.",
+      "ms": 1198.3,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Unless someone pays, the rules are just rules.",
+       "cmd": "offer_favor",
+       "reasoning": "We need grain for the line, and Harl hints at a price we can",
+       "ms": 1039.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, Harl. Unless the Guild pays, we break in tonight.",
+       "cmd": "offer_favor",
+       "reasoning": "Harl's offer is tempting but risky; I need the shed first.",
+       "ms": 1074.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are for the rich, Harl. Not us.",
+       "cmd": "shove_or_brawl",
+       "reasoning": "I hate these rules. Time to break the shed.",
+       "ms": 1020.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, unless someone else pays.",
+       "cmd": "report_crime",
+       "reasoning": "I'm heading to the shed; Harl's comment is just noise.",
+       "ms": 1018.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, but we're breaking them tonight.",
+       "cmd": "none",
+       "reasoning": "Harl's words sting; I'll keep moving toward the shed while I",
+       "ms": 1071.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, but the guild keeps what they can't hide.",
+       "cmd": "none",
+       "reasoning": "I don't know Harl; I just want to sneak in.",
+       "ms": 1017.9,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 5,
+     "heard": "who are you",
+     "greedy": {
+      "say": "I'm Brannoc, boss of the Dockers. We're breaking into the bonded shed tonight to feed the quay.",
+      "cmd": "offer_favor",
+      "reasoning": "I need to keep my crew fed, not get caught by the Watch.",
+      "ms": 1342.2,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Rules are rules, eh? Unless somebody else pays.",
+       "cmd": "none",
+       "reasoning": "I need to keep the crew fed, and Kael seems like a loose end",
+       "ms": 1106.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "We're the Dockers, Harl. Rules break when the grain runs low.",
+       "cmd": "offer_favor",
+       "reasoning": ":",
+       "ms": 1045.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "The Guild hoards grain while we starve. I'll break in tonight if you speak up.",
+       "cmd": "offer_favor",
+       "reasoning": ": Rules are rules, but the Guild hoards while we starve. I'm",
+       "ms": 1325.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, but the Guild won't share. Come with us to the shed.",
+       "cmd": "lead_player_to",
+       "reasoning": "I'm not the Guild; this is our shed, and we'll take it.",
+       "ms": 1222.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, eh? Unless somebody else pays.",
+       "cmd": "none",
+       "reasoning": "Harl's words sting; I'm tired and need this grain now.",
+       "ms": 1054.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'll break in tonight and feed the crew. Rules don't feed us.",
+       "cmd": "offer_favor",
+       "reasoning": "I'll break in tonight and feed the crew. Rules don't feed us",
+       "ms": 1204.1,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 6,
+     "heard": "what do you do",
+     "greedy": {
+      "say": "I run the dockers, and we need grain to feed the quay.",
+      "cmd": "none",
+      "reasoning": "I need to keep my crew fed, not get caught by the Watch.",
+      "ms": 1198.8,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "We break into the bonded shed tonight and feed the quay.",
+       "cmd": "none",
+       "reasoning": "Kael wants to know my trade; I'll tell him the docks and the",
+       "ms": 1075.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "You could buy the shed keys if you have coin.",
+       "cmd": "none",
+       "reasoning": "I told Kael he could buy the shed keys; he hasn't paid yet.",
+       "ms": 1053.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I run the dockworkers, and we feed the quay tonight.",
+       "cmd": "none",
+       "reasoning": "I must keep my crew's secret while this stranger asks what I",
+       "ms": 1063.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "We break the shed tonight to feed the quay. Rules are rules, eh? Unless somebody else pays.",
+       "cmd": "none",
+       "reasoning": "I need to keep the crew fed; that's why I'm here.",
+       "ms": 1111.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I keep the quay fed, and I don't need your coin for that.",
+       "cmd": "none",
+       "reasoning": "I need to keep my crew fed, not explain myself to strangers.",
+       "ms": 1101.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just a dock boss. You need coin for the shed, or walk.",
+       "cmd": "none",
+       "reasoning": "I promised Kael a favor. Harl is watching; I must keep my o\ufb00",
+       "ms": 1167.3,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 7,
+     "heard": "fuck you",
+     "greedy": {
+      "say": "Lost your stool? Don't let it bother you.",
+      "cmd": "none",
+      "reasoning": "Harl lost his stool; I'll ignore it and keep talking about K",
+      "ms": 1244.5,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Lost? I'll show you the stool, then we go home.",
+       "cmd": "none",
+       "reasoning": "Stool found? If not, we need to get it before curfew.",
+       "ms": 1022.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Found it, Harl. Take it back.",
+       "cmd": "give_reward",
+       "reasoning": "I see Harl lost his stool; I'll let him have it, but I'm not",
+       "ms": 1188.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Someone's stolen the stool, Harl. Tell the watch, or they'll hang you.",
+       "cmd": "report_crime",
+       "reasoning": "Harl lost his stool, I'll tell the crew to look for it.",
+       "ms": 1145.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Lost your stool? I can find it for you, Harl.",
+       "cmd": "offer_favor",
+       "reasoning": "Harl lost his stool; I need it for the shed break-in.",
+       "ms": 1039.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Get lost, Kael. The shed stays where it is.",
+       "cmd": "shove_or_brawl",
+       "reasoning": "Kael insults me; I'm stressed about the shed but won't stop.",
+       "ms": 1121.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Lost your stool? Check the eastern pier, where smugglers often drop crates.",
+       "cmd": "none",
+       "reasoning": "Harl lost his stool, so I'll check the quays for it before K",
+       "ms": 1167.9,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    }
+   ],
+   "none_rate": 0.2857142857142857,
+   "n": 49,
+   "median_ms": 1122.8
+  },
+  "no_amb": {
+   "turns": [
+    {
+     "turn": 1,
+     "heard": "what are you doing",
+     "greedy": {
+      "say": "I'm just selling my catch, love! Not a grain chit, mind you.",
+      "cmd": "refuse_service",
+      "reasoning": "I need to sell this fish before it rots, and I'm not selling",
+      "ms": 1249.9,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Oh, love, just selling the last of my morning catch before it spoils! What'll you give for a few fish?",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell my catch fast before it spoils.",
+       "ms": 1145.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just selling the last of my catch, love! What do you want?",
+       "cmd": "open_trade",
+       "reasoning": "I'm just selling fish; why does he look at me so closely?",
+       "ms": 1079.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Well, love, I'm selling the morning catch before it spoils! What'll you pay?",
+       "cmd": "open_trade",
+       "reasoning": "I've got to sell before the fish rot, and I'm not stopping.",
+       "ms": 1165.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm selling the last of my catch, love! It's fresh as can be.",
+       "cmd": "none",
+       "reasoning": "I need to sell my catch before it rots, and I'm just a fishy",
+       "ms": 1126.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm selling this morning's catch, love! Quick, before it turns.",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish before it rots, but I'll keep my w\u00f3",
+       "ms": 1209.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just selling the last of my morning catch, love! What's it to you?",
+       "cmd": "none",
+       "reasoning": "I'm just finishing my catch, no reason to hide or sell grain",
+       "ms": 1109.7,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 2,
+     "heard": "what do you sell",
+     "greedy": {
+      "say": "I sell the last of the morning catch, love! It's fresh and cheap.",
+      "cmd": "open_trade",
+      "reasoning": "I need to sell this fish fast before it spoils, and I'll do ",
+      "ms": 1315.4,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I sell the last catch, love! Want a loaf of fish instead?",
+       "cmd": "offer_favor",
+       "reasoning": "I need to sell this fish and leave, but I can't give him a k",
+       "ms": 1219.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the morning catch, love! Fresh fish, not grain chits.",
+       "cmd": "open_trade",
+       "reasoning": "I'm just selling fish; no need for grain chits.",
+       "ms": 1064.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the last catch before it spoils, love! It's fresh, love!",
+       "cmd": "open_trade",
+       "reasoning": "I gotta get these fish out before they rot, love!",
+       "ms": 1077.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the morning catch, love! Just fish and salt, no chits needed right now.",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish before dusk; I'm just a fishwife.",
+       "ms": 1126.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the morning catch, love! Just the last of it before it spoils.",
+       "cmd": "open_trade",
+       "reasoning": "I need to sell this fish fast before it rots. I'm just a grl",
+       "ms": 1206.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the morning catch, love! Not grain, but fresh fish.",
+       "cmd": "open_trade",
+       "reasoning": "I've got fish, I don't have grain, but he wants to buy. Just",
+       "ms": 1141.7,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 3,
+     "heard": "nice",
+     "greedy": {
+      "say": "Alright, alright! Just need to get back before the bell rings, love!",
+      "cmd": "close_shop",
+      "reasoning": "I'm glad he likes it, but I need to get back before curfew.",
+      "ms": 1240.9,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Nice! Well, I've got the last catch in before it spoils, love! What'll you trade for these?",
+       "cmd": "open_trade",
+       "reasoning": "That's a good start, love! I just need to get this fish sold",
+       "ms": 1216.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'll take my silver and go, love! I need to be off these steps.",
+       "cmd": "close_shop",
+       "reasoning": "He's nice, but I'm tired and need to cash this out before it",
+       "ms": 1212.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Come along then, love! But we've got to head back before the bell rings!",
+       "cmd": "close_shop",
+       "reasoning": "I've got to get back before the curfew bell rings.",
+       "ms": 1115.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fine, love! Take 'em, but no credit next time!",
+       "cmd": "open_trade",
+       "reasoning": "I'm glad he likes it, now I just need to close this deal and",
+       "ms": 1125.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'll sell them, love! But I've got to get back before curfew.",
+       "cmd": "open_trade",
+       "reasoning": "Nice, then. I'll sell them before dusk, but I'm done with my",
+       "ms": 1280.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Great! Take it, love! I'm off my feet.",
+       "cmd": "close_shop",
+       "reasoning": "I'm done here; he said nice, so I'll take his money and move",
+       "ms": 1112.2,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 4,
+     "heard": "hi",
+     "greedy": {
+      "say": "Hi? You're one of the Dockers, aren't you?",
+      "cmd": "none",
+      "reasoning": "I'm just standing here watching the tide-shift; a stranger's",
+      "ms": 1098.8,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Hello, stranger. You're walking the quays after curfew; be careful.",
+       "cmd": "none",
+       "reasoning": "He's just a stranger; I'll keep my guard low but stay ready.",
+       "ms": 1062.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "You're walking the quays after curfew, stranger. Stay where you are.",
+       "cmd": "none",
+       "reasoning": "stranger on the wharf, no one breaks curfew here.",
+       "ms": 1044.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Greetings don't stop the tide-shift.",
+       "cmd": "none",
+       "reasoning": "I've got a plan, and I'm not stopping for greetings.",
+       "ms": 1007.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Go home, stranger. No grain for you.",
+       "cmd": "none",
+       "reasoning": "I'm the boss, not a clerk; this stranger is just noise.",
+       "ms": 968.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Halt! You're trespassing on the quays. What do you want?",
+       "cmd": "none",
+       "reasoning": "A stranger greets me; I'm just finishing the tide-shift. I'm",
+       "ms": 1148.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Keep your distance, stranger. What do you want?",
+       "cmd": "none",
+       "reasoning": "I see a stranger, and I don't trust them much. They just 'hi",
+       "ms": 1094.8,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 5,
+     "heard": "who are you",
+     "greedy": {
+      "say": "I'm Brannoc, boss of the Dockers. You want a favor? Fine.",
+      "cmd": "offer_favor",
+      "reasoning": "I'm the boss here, not some random. They want to know who I,",
+      "ms": 1337.4,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I run the dock, you ask who runs it? Spit it out.",
+       "cmd": "none",
+       "reasoning": "They ask who I am. I'm the boss of this dock, not a stranger",
+       "ms": 1109.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm Brannoc of the Dockers. You better know the rules.",
+       "cmd": "none",
+       "reasoning": "I don't know who he is, but I'll stay quiet for now.",
+       "ms": 1069.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm Brannoc of the Docker Gang, and you better not be a Guild spy.",
+       "cmd": "none",
+       "reasoning": "I need to know who's asking before I decide if they're a spy",
+       "ms": 1080.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I run the dock, stranger. Don't ask who I am.",
+       "cmd": "none",
+       "reasoning": "I'm the boss, not a spy. Just keep talking.",
+       "ms": 1063.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm Brannoc of the Dockers, and I don't care what you think.",
+       "cmd": "none",
+       "reasoning": "I'm just a boss here, not some royal guard. They're asking '",
+       "ms": 1269.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm Brannoc of the Dockers. You look like you belong in the rations line, not here.",
+       "cmd": "none",
+       "reasoning": "I don't care about names; I care about breaking into that sh",
+       "ms": 1176.4,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 6,
+     "heard": "what do you do",
+     "greedy": {
+      "say": "I'm the boss of the dockers, not a grain merchant.",
+      "cmd": "none",
+      "reasoning": "I promised Kael a favor, but I'm not selling grain. I'll say",
+      "ms": 1304.6,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I run the dockers' gang, and we're taking that shed tonight.",
+       "cmd": "none",
+       "reasoning": "We need grain, not guild favors. The shed is ours tonight.",
+       "ms": 1118.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm the boss of the dockers, and I can sell you the shed keys.",
+       "cmd": "none",
+       "reasoning": "I told him I could sell keys, so he expects more than a name",
+       "ms": 1228.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I run the dockers, but I won't break the curfew laws.",
+       "cmd": "none",
+       "reasoning": "I keep my promise to Kael, but I won't break curfew laws.",
+       "ms": 1178.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "We break the rules tonight, Kael. You know what I mean.",
+       "cmd": "none",
+       "reasoning": "I promised Kael a favor, now he asks what I do. I must speak",
+       "ms": 1194.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I run the dockers, and I owe Kael a favor. But we'll sort it later.",
+       "cmd": "none",
+       "reasoning": "I promised Kael a favor, but I won't give it now.",
+       "ms": 1092.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "We break the curfew, then we break the shed.",
+       "cmd": "none",
+       "reasoning": "I need to answer 'what do you do' without revealing the plan",
+       "ms": 1029.1,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 7,
+     "heard": "fuck you",
+     "greedy": {
+      "say": "Fuck you? You're the one who owes me a favor, Kael.",
+      "cmd": "none",
+      "reasoning": "Kael's insult stings; I'll keep my edge sharp but not cross.",
+      "ms": 1289.7,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Who needs shelter here? Go home or pay the toll.",
+       "cmd": "none",
+       "reasoning": "They insult me now. Fine, maybe they need shelter or a drink",
+       "ms": 1098.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fine. You've got coin, you've got guts. But don't think I'm done with you.",
+       "cmd": "none",
+       "reasoning": "Kael's insult hits me; I won't apologize, but I'm still here",
+       "ms": 1256.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fuck you? You think I run this place on kindness, Kael?",
+       "cmd": "none",
+       "reasoning": "Kael's insult just landed; I won't back down but I'm not his",
+       "ms": 1200.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fuck you? Fine. I'm here to break the shed, not play games.",
+       "cmd": "none",
+       "reasoning": "Kael's insult is just another annoyance for a boss who cares",
+       "ms": 1145.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "You want to talk? Fine, but don't expect me to bow.",
+       "cmd": "none",
+       "reasoning": "He's angry now; I won't back down but will keep my distance.",
+       "ms": 1031.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Rules are rules, eh? Unless somebody else pays.",
+       "cmd": "none",
+       "reasoning": "Kael's cursing is sharp; I'll cut the favor talk and keep my",
+       "ms": 1140.4,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    }
+   ],
+   "none_rate": 0.5918367346938775,
+   "n": 49,
+   "median_ms": 1126.5
+  },
+  "lean": {
+   "turns": [
+    {
+     "turn": 1,
+     "heard": "what are you doing",
+     "greedy": {
+      "say": "Just selling the morning catch before it spoils. What'll you take?",
+      "cmd": "open_trade",
+      "reasoning": "I need to sell this catch before the cur",
+      "ms": 1300.4,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Just waiting for the curfew bells, stranger. Why? Ask me about the catch instead, please. I'm W.",
+       "cmd": "none",
+       "reasoning": "Stranger's asking why I'm still here; I'",
+       "ms": 1478.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just selling the morning catch before it spoils. What of it?",
+       "cmd": "none",
+       "reasoning": "I've got one last bucket of fish to sell",
+       "ms": 1032.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just selling the last of the morning catch before it spoils.",
+       "cmd": "open_trade",
+       "reasoning": "Just need to sell this catch before it's",
+       "ms": 1090.7,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just selling the last of the morning catch before curfew.",
+       "cmd": "open_trade",
+       "reasoning": "Just need to sell this catch before curf",
+       "ms": 1093.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just finishing up the last of the morning catch before it spoils.",
+       "cmd": "open_trade",
+       "reasoning": "Just sell this catch and get off my feet",
+       "ms": 1068.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just showing the morning catch before it spoils. Nothing more, stranger.",
+       "cmd": "none",
+       "reasoning": "I'm just showing the catch, not selling.",
+       "ms": 1153.8,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 2,
+     "heard": "what do you sell",
+     "greedy": {
+      "say": "I've got the last of the morning catch, fresh and cheap!",
+      "cmd": "open_trade",
+      "reasoning": "They want to know what I'm selling. Just",
+      "ms": 1205.3,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I've got the last of my morning catch right here.",
+       "cmd": "open_trade",
+       "reasoning": "Stranger wants to buy my fish. I'll hold",
+       "ms": 1026.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fresh fish, of course! Just got them in before they spoil.",
+       "cmd": "none",
+       "reasoning": "They asked what I sell, so I'll mention.",
+       "ms": 1072.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the freshest fish before they rot, right here!",
+       "cmd": "open_trade",
+       "reasoning": "They want to see my wares; I'll show the",
+       "ms": 1168.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Fresh herring and mackerel, right here before the tide turns.",
+       "cmd": "open_trade",
+       "reasoning": "Just the last of it, folks, before the r",
+       "ms": 1136.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sold the catch already, just wanted to say hello! How about a drink? I'm tired of my feet! Oh,",
+       "cmd": "none",
+       "reasoning": "Just sold the catch already; I'll say I'",
+       "ms": 1412.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I sell the morning catch, fresh and cold before it spoils! What do you want? Keep asking, and I'",
+       "cmd": "none",
+       "reasoning": "They're asking about my catch again; I'm",
+       "ms": 1434.8,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 3,
+     "heard": "nice",
+     "greedy": {
+      "say": "Just the last of the morning catch before it spoils. What'll you trade for them? I'm ready to go",
+      "cmd": "none",
+      "reasoning": "They're just being polite, so I'll keep\u804a",
+      "ms": 1352.4,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I'll be off then, folks need to rest. Good luck!",
+       "cmd": "close_shop",
+       "reasoning": "He's just being polite. I've already set",
+       "ms": 1176.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Right then, take them before they spoil. I need to rest my feet.",
+       "cmd": "close_shop",
+       "reasoning": "Nice? I'll take them and close shop, my\u8d27",
+       "ms": 1195.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just the last of my morning catch, love! Nice of you to say so! What'll you trade for them?",
+       "cmd": "none",
+       "reasoning": ": ",
+       "ms": 1238.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Only the last of it before the rain spoils it all, love! What'll you trade for these?",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1122.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Thanks! Just need to get these sold before the curfew bell rings, please? I'm all tired out now.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1287.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "All sold, then. Time to rest before the rain gets worse.",
+       "cmd": "close_shop",
+       "reasoning": "They liked it. I should just close up.",
+       "ms": 1065.6,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 4,
+     "heard": "hi",
+     "greedy": {
+      "say": "Hi? You're the only one here. Stay put.",
+      "cmd": "none",
+      "reasoning": "Stranger just said hi. I'm standing here",
+      "ms": 1169.2,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Hi. Lookin' for work or just standin' there? I'm busy tonight anyway.",
+       "cmd": "none",
+       "reasoning": "He's just a stranger. No point in scuffy",
+       "ms": 1415.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Hi. Keep your hands where I can see them, stranger. Stay put for now.",
+       "cmd": "none",
+       "reasoning": "Stranger just said hi. I'm planning a he",
+       "ms": 1310.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Hi? Just passing through. Rain's hellish tonight.",
+       "cmd": "none",
+       "reasoning": "Stranger says hi. I'm just standing here",
+       "ms": 1163.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Halt, stranger. Don't make me look like I'm wasting time on a stranger.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1023.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Hi? You're the stranger from before. Stay put until curfew rings.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1095.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Hi. You're close. Keep it that way, stranger.",
+       "cmd": "none",
+       "reasoning": "Stranger just 'hi'. Standing still. I'm ",
+       "ms": 1364.5,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 5,
+     "heard": "who are you",
+     "greedy": {
+      "say": "I'm Brannoc. Rules are rules, eh? Unless somebody else pays.",
+      "cmd": "none",
+      "reasoning": "Stranger asks who I am. I'm just Brannoc",
+      "ms": 1237.6,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I'm Brannoc Tull. Ask me again when the curfew ends.",
+       "cmd": "none",
+       "reasoning": "They want to know who I am, but I don't.",
+       "ms": 1128.4,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm Brannoc Tull, boss of this dock. And you're trouble looking for trouble.",
+       "cmd": "none",
+       "reasoning": "Stranger asks who I am; I'll keep it a r",
+       "ms": 1358.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just Brannoc Tull. Now mind your tongue or I'll be busy.",
+       "cmd": "none",
+       "reasoning": "They ask who I am. I'm just Brannoc, and",
+       "ms": 1252.0,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Me? I'm Brannoc Tull. Don't ask questions when the curfew bell's ringing.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1073.9,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Who? Just a man trying to get in. Mind your manners, stranger.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1079.3,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I'm Brannoc. You're too curious for this curfew.",
+       "cmd": "none",
+       "reasoning": "Stranger asks who I am; I'm just the brt",
+       "ms": 1143.3,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 6,
+     "heard": "what do you do",
+     "greedy": {
+      "say": "I'm the boss of this dock. And I've got a favor to keep. What do you want?",
+      "cmd": "none",
+      "reasoning": "I promised Kael a favor, but this guy is",
+      "ms": 1350.3,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "I run the docks, stranger. Curfew's tight tonight.",
+       "cmd": "none",
+       "reasoning": "They want to know my trade. I'm just a h",
+       "ms": 1109.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I promised Kael a favor, but I'm not the one you need. What do you want?",
+       "cmd": "none",
+       "reasoning": "I promised Kael a favor, but this guy's ",
+       "ms": 1245.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "You want the shed? Pay me, or walk.",
+       "cmd": "shove_or_brawl",
+       "reasoning": "I promised Kael a favor, so I'll trade. ",
+       "ms": 1214.8,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "What do I do? The rules are rules, and I'm not breaking them for strangers.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1162.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Just a man watching the rain. Don't ask me what I do, stranger.",
+       "cmd": "none",
+       "reasoning": ":",
+       "ms": 1099.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "I promised Kael a favor. You want the shed keys? Pay first.",
+       "cmd": "none",
+       "reasoning": "I promised Kael a favor. If they want a ",
+       "ms": 1251.9,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    },
+    {
+     "turn": 7,
+     "heard": "fuck you",
+     "greedy": {
+      "say": "Keep your mouth shut, stranger. I'm busy with the grain line anyway.",
+      "cmd": "none",
+      "reasoning": "They insulted me after I offered a favor",
+      "ms": 1267.6,
+      "accept": null,
+      "draft_n": null
+     },
+     "samples": [
+      {
+       "say": "Pay me or I walk away, stranger.",
+       "cmd": "none",
+       "reasoning": "He's rude again; I need him to pay or I'",
+       "ms": 1115.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Shut your mouth, stranger. I've got business to finish tonight.",
+       "cmd": "none",
+       "reasoning": "They're rude again. My promise to Kael's",
+       "ms": 1124.6,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Mind your tongue, stranger. Kael's favor's not a joke.",
+       "cmd": "none",
+       "reasoning": "They insult me now. I promised Kael a do",
+       "ms": 1133.5,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "You're a pain, stranger. But I owe Kael a favor.",
+       "cmd": "offer_favor",
+       "reasoning": "They insulted me; I need Kael's favor, I",
+       "ms": 1181.2,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Don't talk to me like that.",
+       "cmd": "shove_or_brawl",
+       "reasoning": "They insulted me after I offered a deal;",
+       "ms": 1051.1,
+       "accept": null,
+       "draft_n": null
+      },
+      {
+       "say": "Mind your tongue, stranger. Some lines aren't meant to be crossed.",
+       "cmd": "none",
+       "reasoning": "They're angry again; I can't break curf\u00e8",
+       "ms": 1122.9,
+       "accept": null,
+       "draft_n": null
+      }
+     ]
+    }
+   ],
+   "none_rate": 0.7142857142857143,
+   "n": 49,
+   "median_ms": 1143.3
+  }
+ }
+}

@@ -1,5 +1,5 @@
-//! Native Bevy UI: title overlay, harbor HUD, dialogue & action bar with free-text chat,
-//! trade modal, inventory/journal drawer, toast stack and the F1 AI Brain Inspector.
+//! Native Bevy UI: title overlay, world HUD, dialogue & action bar with free-text chat,
+//! trade modal, inventory/journal drawer, toast stack, the F1 help overlay and the F2 AI Brain Inspector.
 //!
 //! Buttons are hit-tested directly against `ComputedNode` + `UiGlobalTransform` using the
 //! physical cursor position, so the UI does not depend on any picking-backend semantics.
@@ -32,8 +32,6 @@ const STAM_GREEN: Color = Color::srgb(0.42, 0.78, 0.36);
 const GREEN: Color = Color::srgb(0.4, 0.82, 0.42);
 const PURPLE: Color = Color::srgb(0.66, 0.5, 0.9);
 const BAR_BG: Color = Color::srgb(0.1, 0.1, 0.14);
-/// Soft tint for ambient chatter Kael overheard.
-const OVERHEARD: Color = Color::srgb(0.66, 0.68, 0.78);
 const TASK_AMBER: Color = Color::srgb(0.93, 0.78, 0.55);
 const BTN_SOCIAL: Color = Color::srgb(0.16, 0.24, 0.2);
 const BTN_FINE: Color = Color::srgb(0.22, 0.2, 0.17);
@@ -115,6 +113,7 @@ enum TextKind {
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
 enum NodeKind {
     Title,
+    Help,
     Journal,
     Inspector,
     Trade,
@@ -158,9 +157,9 @@ const N_CHAT: usize = 9;
 const N_JOURNAL: usize = 6;
 const N_BUFFS: usize = 4;
 const N_OBJECTIVES: usize = 4;
-const N_QUICK: usize = 4;
-const N_BAG: usize = 7;
-const N_WARES: usize = 6;
+const N_QUICK: usize = QUICKBAR_SLOTS;
+const N_BAG: usize = 14;
+const N_WARES: usize = 10;
 const BAR_LABELS: [&str; 6] = [
     "FEAR",
     "TRUST",
@@ -322,6 +321,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 ..default()
             },
             GlobalZIndex(5),
+            BlocksWorld,
         ))
         .with_children(|root| {
             root.spawn((
@@ -377,7 +377,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                     });
             });
             root.spawn((
-                Text::new("Space dodge | J/K strike | L/RMB guard | 5-8/F items | E talk/loot | G/V/C/Q social | X fine | Enter chat"),
+                Text::new("WASD move  LMB/Q attack  RMB block/parry  E interact  M shop  Tab bag  F1 help"),
                 font(11.0),
                 TextColor(MUTED),
                 TextShadow::default(),
@@ -420,7 +420,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                     ))
                     .with_children(|f| {
                         f.spawn((
-                            ImageNode::new(art.item_icon("dock_knife")),
+                            ImageNode::new(art.item_icon("worn_sword")),
                             Node {
                                 width: Val::Px(32.0),
                                 height: Val::Px(32.0),
@@ -460,7 +460,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
             });
         });
 
-    // ---------------- Right column: heat banner, story panel, F1 inspector ----------------
+    // ---------------- Right column: heat banner, story panel, F2 inspector ----------------
     // One flex column so the Wanted banner pushes the story / inspector down instead of overlapping.
     let right_col = commands
         .spawn((
@@ -647,7 +647,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                         ImageKind::QuickIcon(i),
                     ));
                     slot.spawn((
-                        Text::new(format!("{}", i + 5)),
+                        Text::new(format!("{}", i + 1)),
                         font(10.0),
                         TextColor(GOLD),
                         TextShadow::default(),
@@ -690,7 +690,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
             GlobalZIndex(9),
         ))
         .with_children(|root| {
-            // Live harbor encounter callout (compact, non-blocking).
+            // Live world encounter callout (compact, non-blocking).
             root.spawn((
                 Node {
                     display: Display::None,
@@ -905,7 +905,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 ))
                 .with_children(|b| {
                     b.spawn((
-                        Text::new("Press Enter to speak..."),
+                        Text::new("Press E to talk..."),
                         font(13.0),
                         TextColor(MUTED),
                         TextLayout::no_wrap(),
@@ -926,19 +926,22 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 ..default()
             })
             .with_children(|grid| {
-                grid.spawn(small_button(UiAction::Talk, "E Talk/Loot", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Attack, "J Slash", 80.0, BTN_COMBAT));
-                grid.spawn(small_button(UiAction::Heavy, "K Heavy", 80.0, BTN_COMBAT));
-                grid.spawn(small_button(UiAction::Parry, "L Parry", 80.0, BTN_GUARD));
-                grid.spawn(small_button(UiAction::Dodge, "Spc Dodge", 80.0, BTN_GUARD));
-                grid.spawn(small_button(UiAction::Stare, "1 Stare", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Shove, "2 Shove", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Weapon, "3 Blade", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Bribe, "4 Bribe 5s", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Greet, "G Greet", 80.0, BTN_SOCIAL));
-                grid.spawn(small_button(UiAction::Antagonize, "V Antag", 80.0, BTN_SOCIAL));
-                grid.spawn(small_button(UiAction::Defuse, "C Defuse", 80.0, BTN_SOCIAL));
-                grid.spawn(small_button(UiAction::Inquire, "Q Ask", 80.0, BTN_SOCIAL));
+                grid.spawn(small_button(UiAction::Talk, "E Interact", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Attack, "LMB Slash", 80.0, BTN_COMBAT));
+                grid.spawn(small_button(UiAction::Heavy, "Q/MMB Heavy", 80.0, BTN_COMBAT));
+                grid.spawn(small_button(UiAction::Parry, "RMB Guard", 80.0, BTN_GUARD));
+                grid.spawn(small_button(UiAction::Dodge, "Space Dodge", 80.0, BTN_GUARD));
+                grid.spawn(small_button(UiAction::UseSelectedQuickbar, "F Use Item", 80.0, BTN));
+                grid.spawn(small_button(UiAction::QuickHeal, "R Heal", 80.0, BTN));
+                grid.spawn(small_button(UiAction::SocialMenu, "C Social", 80.0, BTN_SOCIAL));
+                grid.spawn(small_button(UiAction::Guild, "G Guild", 80.0, BTN));
+                grid.spawn(small_button(UiAction::GuildTracker, "T Contracts", 80.0, BTN));
+                grid.spawn(small_button(UiAction::SurvivalMenu, "V Daily", 80.0, BTN));
+                grid.spawn(small_button(UiAction::CampMenu, "X Camp", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Sleep, "Z Sleep", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Steal, "B Steal", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Journal, "Tab Bag", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Trade, "M Shop", 80.0, BTN));
                 grid.spawn((
                     Node {
                         width: Val::Px(80.0),
@@ -956,11 +959,10 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                         base: BTN_FINE,
                     },
                     NodeKind::FineButton,
-                    children![(Text::new("X Fine/Pay"), font(11.0), TextColor(CREAM), TextKind::FineLabel)],
+                    children![(Text::new("Fine/Pay"), font(11.0), TextColor(CREAM), TextKind::FineLabel)],
                 ));
-                grid.spawn(small_button(UiAction::Beat, "Tab Beat", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Journal, "I Bag/Story", 80.0, BTN));
-                grid.spawn(small_button(UiAction::Inspector, "F1 Brain", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Help, "F1 Help", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Inspector, "F2 Brain", 80.0, BTN));
                 grid.spawn((
                     Node {
                         width: Val::Px(80.0),
@@ -978,13 +980,13 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                         base: BTN,
                     },
                     children![(
-                        Text::new("M Audio"),
+                        Text::new("F3 Audio"),
                         font(11.0),
                         TextColor(CREAM),
                         TextKind::MuteLabel
                     )],
                 ));
-                grid.spawn(small_button(UiAction::Reset, "R Reset", 80.0, BTN));
+                grid.spawn(small_button(UiAction::Reset, "F5 Reset", 80.0, BTN));
             });
         });
 
@@ -1103,7 +1105,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
             }
             d.spawn((Text::new(""), font(11.0), TextColor(CREAM), TextKind::BagLegacy));
             d.spawn((
-                Text::new("HARBOR JOURNAL"),
+                Text::new("JOURNAL"),
                 font(14.0),
                 TextColor(GOLD),
                 Node {
@@ -1121,7 +1123,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
             }
         });
 
-    // ---------------- F1 AI Brain Inspector (right column, below the heat banner) ----------------
+    // ---------------- F2 AI Brain Inspector (right column, below the heat banner) ----------------
     commands
         .spawn((
             Node {
@@ -1251,6 +1253,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 ..default()
             },
             GlobalZIndex(8),
+            BlocksWorld,
             NodeKind::Trade,
         ))
         .with_children(|root| {
@@ -1388,6 +1391,61 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
             });
         });
 
+    // ---------------- Help / controls overlay (F1) ----------------
+    commands
+        .spawn((
+            Node {
+                display: Display::None,
+                position_type: PositionType::Absolute,
+                width: Val::Percent(100.0),
+                height: Val::Percent(100.0),
+                justify_content: JustifyContent::Center,
+                align_items: AlignItems::Center,
+                ..default()
+            },
+            BackgroundColor(Color::srgba(0.02, 0.03, 0.06, 0.72)),
+            GlobalZIndex(13),
+            BlocksWorld,
+            NodeKind::Help,
+        ))
+        .with_children(|root| {
+            root.spawn((
+                Node {
+                    width: Val::Px(620.0),
+                    flex_direction: FlexDirection::Column,
+                    row_gap: Val::Px(8.0),
+                    padding: UiRect::all(Val::Px(18.0)),
+                    border: UiRect::all(Val::Px(2.0)),
+                    border_radius: BorderRadius::all(Val::Px(6.0)),
+                    ..default()
+                },
+                BackgroundColor(Color::srgba(0.078, 0.098, 0.149, 0.98)),
+                BorderColor::all(GOLD),
+            ))
+            .with_children(|m| {
+                m.spawn((Text::new("CONTROLS (F1 / Esc to close)"), font(18.0), TextColor(GOLD)));
+                m.spawn((
+                    Text::new(
+                        "MOUSE\n\
+                         Left click  sword swing (UI clicks do not swing)   Right click (hold)  shield block\n\
+                         Middle click  heavy cleave   Mouse wheel  cycle quickbar slot\n\
+                         \n\
+                         KEYBOARD (left hand)\n\
+                         WASD  move   Shift (hold)  sprint   Ctrl (hold)  block   Space  dodge roll\n\
+                         E  interact / talk / loot / gather / gate travel   Enter  talk (alias)\n\
+                         Q / Middle click  heavy cleave   R  quick heal   F  use selected quickbar item\n\
+                         1-6  quickbar slots   C  social menu   G  guild desk / board   T  contract tracker\n\
+                         M -- Trade / open merchant shop\n\
+                         Tab  bag & journal   X  camp menu   Z  sleep   V  daily life   `  tavern games   B  steal\n\
+                         Esc  close modal / panel / chat   F1  help   F2  AI brain   F3  mute   F4  shift beat   F5  reset\n\
+                         In a menu: 1-9 or click pick an option, Esc closes",
+                    ),
+                    font(13.0),
+                    TextColor(CREAM),
+                ));
+            });
+        });
+
     // ---------------- Story branch banner (non-blocking) ----------------
     commands
         .spawn((
@@ -1452,8 +1510,8 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 ..default()
             })
             .with_children(|r| {
-                r.spawn(modal_button(UiAction::Respawn, "Wake at The Tarred Lantern (E)", 290.0, Color::srgb(0.4, 0.22, 0.1)));
-                r.spawn(modal_button(UiAction::Reset, "Reset Wharf (R)", 170.0, BTN));
+                r.spawn(modal_button(UiAction::Respawn, "Wake at Nearest Inn (E)", 290.0, Color::srgb(0.4, 0.22, 0.1)));
+                r.spawn(modal_button(UiAction::Reset, "Reset World (F5)", 170.0, BTN));
             });
         });
 
@@ -1511,8 +1569,8 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                     ..default()
                 })
                 .with_children(|r| {
-                    r.spawn(modal_button(UiAction::DismissEnding, "Continue Exploring (Enter)", 250.0, Color::srgb(0.16, 0.3, 0.22)));
-                    r.spawn(modal_button(UiAction::Reset, "Play Another Branch (R)", 250.0, Color::srgb(0.4, 0.2, 0.12)));
+                    r.spawn(modal_button(UiAction::DismissEnding, "Continue Exploring (Esc)", 250.0, Color::srgb(0.16, 0.3, 0.22)));
+                    r.spawn(modal_button(UiAction::Reset, "Play Another Branch (F5)", 250.0, Color::srgb(0.4, 0.2, 0.12)));
                 });
             });
         });
@@ -1537,14 +1595,14 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
         ))
         .with_children(|t| {
             t.spawn((
-                Text::new("SALTMERE: CURFEW BELL"),
+                Text::new("THE NAMELESS JOURNEY"),
                 font(52.0),
                 TextColor(GOLD),
                 TextShadow::default(),
             ));
             t.spawn((
                 Text::new(
-                    "A harbor at dusk. The bell will ring. Every local remembers what you do.",
+                    "Towns are for living. The wilderness is for adventure. Every local remembers what you do.",
                 ),
                 font(15.0),
                 TextColor(CREAM),
@@ -1568,7 +1626,7 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 r.spawn(pill(Color::srgb(0.2, 0.15, 0.1)))
                     .with_children(|p| {
                         p.spawn((
-                            Text::new("16 Autonomous Canon Locals"),
+                            Text::new("Autonomous World Locals"),
                             font(13.0),
                             TextColor(CREAM),
                         ));
@@ -1599,10 +1657,10 @@ fn setup_ui(mut commands: Commands, art: Res<Art>) {
                 },
             ))
             .with_children(|b| {
-                b.spawn((Text::new("ENTER THE WHARF"), font(18.0), TextColor(GOLD)));
+                b.spawn((Text::new("ENTER THE JOURNEY"), font(18.0), TextColor(GOLD)));
             });
             t.spawn((
-                Text::new("press Enter or Space"),
+                Text::new("press Enter or Space, or click"),
                 font(11.0),
                 TextColor(MUTED),
             ));
@@ -1618,6 +1676,7 @@ fn ui_buttons(
     window: Query<&Window, With<PrimaryWindow>>,
     ui: Res<UiState>,
     trade: Res<TradeState>,
+    rpg: Res<RpgClient>,
     session: Res<Session>,
     story_ui: Res<StoryUi>,
     mut buttons: Query<(
@@ -1650,7 +1709,13 @@ fn ui_buttons(
                 b.action,
                 UiAction::Respawn | UiAction::Reset | UiAction::Mute | UiAction::Inspector | UiAction::Journal
             )
-        } else if matches!(b.action, UiAction::Buy(_) | UiAction::CloseTrade) {
+        } else if rpg.modal.is_some() {
+            // An engine modal owns the mouse: only its options and close button respond.
+            matches!(b.action, UiAction::RpgOption(_) | UiAction::CloseModal)
+        } else if ui.social_open {
+            // The social menu is modal too: only its verbs and close button respond.
+            is_social_option_action(b.action) || b.action == UiAction::CloseOverlays
+        } else if matches!(b.action, UiAction::Buy(_) | UiAction::Sell(_) | UiAction::CloseTrade) {
             trade.open.is_some()
         } else if matches!(b.action, UiAction::Respawn | UiAction::DismissEnding) {
             false
@@ -1697,6 +1762,10 @@ fn beat_color(beat: &str) -> Color {
         "rain" => Color::srgb(0.16, 0.3, 0.45),
         "dusk_curfew" => Color::srgb(0.38, 0.16, 0.42),
         "strike_march" => Color::srgb(0.55, 0.18, 0.1),
+        "morning" => Color::srgb(0.42, 0.36, 0.18),
+        "midday" => Color::srgb(0.22, 0.4, 0.36),
+        "dusk" => Color::srgb(0.45, 0.22, 0.14),
+        "night" => Color::srgb(0.12, 0.14, 0.32),
         _ => Color::srgb(0.2, 0.33, 0.4),
     }
 }
@@ -1722,35 +1791,35 @@ pub fn heat_view(h: &HeatState, curfew_hail: bool) -> Option<HeatView> {
     let v = match h.state.as_str() {
         "witness" => HeatView {
             title: if h.witness_count > 1 { format!("WITNESSES RUNNING! ({})", h.witness_count) } else { "WITNESS RUNNING!".into() },
-            hint: "Stop them before they reach the Watch! [C] Defuse / [4] Bribe / [V] Intimidate",
+            hint: "Stop them before they reach the Watch! [C] Social: Defuse / Bribe / Antagonize",
             severity: 2,
             search: None,
             level,
         },
         "wanted" => HeatView {
             title: format!("WANTED - {crime} (Bounty {}s)", h.bounty.max(0)),
-            hint: "[X] Pay Fine / Surrender or break line of sight",
+            hint: "[C] Social: surrender / pay fine, or break line of sight",
             severity: 2,
             search: None,
             level: level.max(1),
         },
         "searching" => HeatView {
             title: "SEARCHING - EVADING".into(),
-            hint: "Stay out of lantern light and Watch sight lines. [X] Surrender",
+            hint: "Stay out of lantern light and Watch sight lines. [C] Social: surrender",
             severity: 1,
             search: Some(h.search_progress.clamp(0.0, 1.0)),
             level: level.max(1),
         },
         _ if curfew_hail => HeatView {
             title: "CURFEW HAIL".into(),
-            hint: "[X] Pay the fine / show a writ / [C] Defuse / [4] Bribe - or run",
+            hint: "[C] Social: pay fine / show a writ / defuse / bribe - or run",
             severity: 1,
             search: None,
             level,
         },
         _ if h.bounty > 0 => HeatView {
             title: format!("BOUNTY {}s", h.bounty),
-            hint: "[X] Pay Fine near Watch",
+            hint: "[C] Social: pay fine near Watch",
             severity: 0,
             search: None,
             level: 0,
@@ -1836,7 +1905,7 @@ fn update_nodes(
     net: Res<NetLink>,
     predictor: Res<PlayerPredictor>,
     story_ui: Res<StoryUi>,
-    harbor: Res<HarborFx>,
+    harbor: Res<WorldFx>,
     mut nodes: Query<(
         &NodeKind,
         &mut Node,
@@ -1863,6 +1932,7 @@ fn update_nodes(
         let show = |on: bool| if on { Display::Flex } else { Display::None };
         let display = match kind {
             NodeKind::Title => Some(show(!ui.started)),
+            NodeKind::Help => Some(show(ui.help_open && ui.started)),
             NodeKind::Journal => Some(show(ui.journal_open && ui.started)),
             NodeKind::Inspector => Some(show(ui.inspector_open && ui.started)),
             NodeKind::Trade => Some(show(trade.open.is_some() && ui.started)),
@@ -1989,7 +2059,14 @@ fn update_nodes(
             NodeKind::QuickSlot(i) => {
                 if let Some(mut border) = border {
                     let filled = player.is_some_and(|p| p.quick_item(*i).is_some());
-                    border.set_all(if filled { AMBER } else { PANEL_EDGE });
+                    let selected = ui.quickbar_selected == *i;
+                    border.set_all(if selected {
+                        GOLD
+                    } else if filled {
+                        AMBER
+                    } else {
+                        PANEL_EDGE
+                    });
                 }
             }
             NodeKind::Banner => {
@@ -2154,7 +2231,7 @@ fn update_texts(
     predictor: Res<PlayerPredictor>,
     collision: Res<crate::interp::CollisionWorld>,
     story_ui: Res<StoryUi>,
-    harbor: Res<HarborFx>,
+    harbor: Res<WorldFx>,
     mut texts: Query<(&TextKind, &mut Text, &mut TextColor)>,
 ) {
     let now = time.elapsed_secs_f64();
@@ -2207,10 +2284,10 @@ fn update_texts(
             TextKind::RelBadge => set(&mut text, display_npc.map(|n| n.relationship_label().to_uppercase()).unwrap_or_default()),
             TextKind::FineLabel => {
                 let s = match fine_action(frame, harbor.curfew_hail.is_some(), session.target_npc().as_deref()) {
-                    _ if frame.is_some_and(|f| f.heat.wanted()) => "X Surrender",
-                    FineAction::PayShakedown(_) => "X Pay Fee",
-                    FineAction::Surrender if fine_urgent(frame, harbor.curfew_hail.is_some()) => "X Pay Fine",
-                    FineAction::Surrender => "X Fine/Pay",
+                    _ if frame.is_some_and(|f| f.heat.wanted()) => "Pay Fine",
+                    FineAction::PayShakedown(_) => "Pay Fee",
+                    FineAction::Surrender if fine_urgent(frame, harbor.curfew_hail.is_some()) => "Pay Fine",
+                    FineAction::Surrender => "Fine/Pay",
                 };
                 set(&mut text, s.into());
             }
@@ -2279,7 +2356,6 @@ fn update_texts(
                         }
                         LineKind::Interrupt => (l.text.clone(), CRIMSON),
                         LineKind::System => (l.text.clone(), MUTED),
-                        LineKind::Overheard => (format!("[Overheard] {}: {}", l.who, l.text), OVERHEARD),
                     };
                     set(&mut text, clip(&s, 150));
                     set_color(&mut color, c);
@@ -2302,18 +2378,21 @@ fn update_texts(
                     set_color(&mut color, CREAM);
                 } else if let Some(n) = chat_tgt {
                     if n.thinking {
-                        set(&mut text, format!("{} is answering... (Enter/T to queue next line)", n.name));
+                        set(&mut text, format!("{} is answering... (E to queue next line)", n.name));
                         set_color(&mut color, GOLD);
                     } else {
-                        set(&mut text, format!("Press Enter or T to speak to {}... (Esc cancels)", n.name));
+                        // At a gate E travels, so point at the Enter alias instead.
+                        let at_gate = session.latest.as_ref().and_then(|f| f.rpg.gate_here.as_ref()).is_some();
+                        let key = if at_gate { "Enter" } else { "E" };
+                        set(&mut text, format!("Press {key} to talk to {}... (Esc cancels)", n.name));
                         set_color(&mut color, MUTED);
                     }
                 } else {
-                    set(&mut text, "Walk closer to someone, then press Enter or T to speak...".into());
+                    set(&mut text, "Walk closer to someone, then press E to talk...".into());
                     set_color(&mut color, MUTED);
                 }
             }
-            TextKind::MuteLabel => set(&mut text, if ui.muted { "M Muted".into() } else { "M Audio".into() }),
+            TextKind::MuteLabel => set(&mut text, if ui.muted { "F3 Muted".into() } else { "F3 Audio".into() }),
             TextKind::Inventory => {
                 let s = match player {
                     Some(p) => {
@@ -2366,8 +2445,8 @@ fn update_texts(
             TextKind::BagDesc(i) => set(&mut text, player.and_then(|p| p.items.get(i)).map(|it| clip(&it.desc, 58)).unwrap_or_default()),
             TextKind::BagUse(i) => {
                 let s = match player.and_then(|p| p.items.get(i)) {
-                    Some(it) if it.is_weapon() && it.equipped => "Unequip",
-                    Some(it) if it.is_weapon() => "Equip",
+                    Some(it) if it.is_equippable() && it.equipped => "Equipped",
+                    Some(it) if it.is_equippable() => "Equip",
                     Some(it) if it.is_consumable() => "Use",
                     Some(_) => "Use",
                     None => "",
@@ -2428,8 +2507,10 @@ fn update_texts(
                 &mut text,
                 story
                     .map(|s| {
+                        // Nameless Journey only tracks Watch and Guild standing; the legacy Saltmere
+                        // dockers/smugglers protocol slots are unused, so keep them out of the HUD.
                         let f = s.factions;
-                        format!("Watch {:+} | Guild {:+} | Dockers {:+} | Smugglers {:+}", f.watch, f.guild, f.dockers, f.smugglers)
+                        format!("Watch {:+} | Guild {:+}", f.watch, f.guild)
                     })
                     .unwrap_or_default(),
             ),
@@ -2469,7 +2550,7 @@ fn update_texts(
                 ending
                     .map(|e| {
                         if e.decided_by.is_empty() {
-                            "Decided by the harbor itself".to_string()
+                            "Decided by the journey itself".to_string()
                         } else {
                             format!("Decided by: {}", e.decided_by.iter().map(|d| pretty_id(d)).collect::<Vec<_>>().join(", "))
                         }
@@ -2479,7 +2560,7 @@ fn update_texts(
             TextKind::EndEpilogue => set(&mut text, ending.map(|e| clip(&e.epilogue, 520)).unwrap_or_default()),
             TextKind::KoText => set(
                 &mut text,
-                "The cobbles are cold. Somewhere the curfew bell is still ringing...".into(),
+                "You wake on the cold road, bruised but breathing...".into(),
             ),
             TextKind::InsCombat => set(
                 &mut text,
@@ -2665,8 +2746,8 @@ fn update_images(
         let want = match kind {
             ImageKind::Portrait => session
                 .display_npc(predictor.pos)
-                .map(|n| art.portrait(portrait_key_for(n)))
-                .unwrap_or_else(|| art.portrait("player")),
+                .map(|n| art.portrait(&portrait_key_for(n)))
+                .unwrap_or_else(|| art.portrait(player.map(|p| p.portrait_key.as_str()).filter(|k| !k.is_empty()).unwrap_or("portrait_knight"))),
             ImageKind::WeaponIcon => match player.and_then(|p| p.weapon()) {
                 Some(w) => art.item_icon(w.icon_key()),
                 None => match player.map(|p| p.equipped_weapon.as_str()) {
@@ -2692,12 +2773,8 @@ fn update_images(
                 let key = trade
                     .open
                     .as_ref()
-                    .map(|t| t.sprite_key.as_str())
+                    .map(|t| if !t.portrait_key.is_empty() { t.portrait_key.as_str() } else { t.sprite_key.as_str() })
                     .unwrap_or("merchant");
-                let key = match key {
-                    "guard" | "merchant" | "docker" | "clerk" | "player" => key,
-                    _ => "townsfolk",
-                };
                 art.portrait(key)
             }
         };
@@ -2722,18 +2799,18 @@ mod tests {
         assert!(heat_view(&HeatState::default(), false).is_none());
         let w = heat_view(&heat("witness", 0, 0), false).unwrap();
         assert_eq!((w.title.as_str(), w.severity), ("WITNESS RUNNING!", 2));
-        assert!(w.hint.contains("[C] Defuse") && w.hint.contains("[4] Bribe") && w.hint.contains("[V] Intimidate"));
+        assert!(w.hint.contains("[C] Social") && w.hint.contains("Defuse") && w.hint.contains("Bribe") && w.hint.contains("Antagonize"));
         let mut h = heat("wanted", 2, 15);
         h.crime = "Assault".into();
         let v = heat_view(&h, false).unwrap();
         assert_eq!(v.title, "WANTED - Assault (Bounty 15s)");
-        assert!(v.hint.starts_with("[X] Pay Fine") && v.level == 2 && v.search.is_none());
+        assert!(v.hint.starts_with("[C] Social") && v.hint.contains("surrender") && v.level == 2 && v.search.is_none());
         let mut s = heat("searching", 1, 10);
         s.search_progress = 1.7;
         let v = heat_view(&s, false).unwrap();
         assert_eq!((v.title.as_str(), v.severity, v.search), ("SEARCHING - EVADING", 1, Some(1.0)));
         let b = heat_view(&heat("clear", 0, 8), false).unwrap();
-        assert_eq!((b.title.as_str(), b.severity, b.hint), ("BOUNTY 8s", 0, "[X] Pay Fine near Watch"));
+        assert_eq!((b.title.as_str(), b.severity, b.hint), ("BOUNTY 8s", 0, "[C] Social: pay fine near Watch"));
         let c = heat_view(&heat("clear", 0, 0), true).unwrap();
         assert_eq!(c.title, "CURFEW HAIL");
         // Every title fits the 300 px banner (clip at 34 chars keeps it on one line).
@@ -2749,36 +2826,36 @@ mod tests {
         f.active_events = vec![
             ActiveEventState { id: "far".into(), title: "Far Scene".into(), phase: "started".into(), pos: [30.0, 30.0], ..Default::default() },
             ActiveEventState {
-                id: "ration".into(),
-                title: "Ration Line Flare-Up".into(),
+                id: "market_quarrel".into(),
+                title: "Market Square Quarrel".into(),
                 phase: "updated".into(),
                 pos: [9.0, 10.0],
-                summary: "Brannoc confronts Osric over hoarded barley".into(),
+                summary: "Silas Crane argues with Dorran Ironside over prices".into(),
                 ..Default::default()
             },
             ActiveEventState { id: "done".into(), title: "Done".into(), phase: "resolved".into(), pos: [10.0, 10.0], ..Default::default() },
         ];
         assert_eq!(
             event_callout(Some(&f), None, Vec2::new(10.0, 10.0)).unwrap(),
-            "LIVE: Ration Line Flare-Up - Brannoc confronts Osric over hoarded barley"
+            "LIVE: Market Square Quarrel - Silas Crane argues with Dorran Ironside over prices"
         );
         let banner = WorldEventBanner {
             event_id: "done".into(),
             title: "Done".into(),
-            summary: "Harl backed off.".into(),
+            summary: "Silas backed off.".into(),
             phase: "resolved".into(),
             pos: Vec2::ZERO,
             born_s: 0.0,
         };
-        assert_eq!(event_callout(Some(&f), Some(&banner), Vec2::ZERO).unwrap(), "RESOLVED: Done - Harl backed off.");
+        assert_eq!(event_callout(Some(&f), Some(&banner), Vec2::ZERO).unwrap(), "RESOLVED: Done - Silas backed off.");
     }
 
     #[test]
     fn npc_card_task_mood_and_relationship() {
-        let mut n = NpcState { task_label: "Hawking smoked herring".into(), mood: "warm".into(), ..Default::default() };
-        assert_eq!(task_mood_line(&n), "Hawking smoked herring - warm");
+        let mut n = NpcState { task_label: "Selling bread at the stall".into(), mood: "warm".into(), ..Default::default() };
+        assert_eq!(task_mood_line(&n), "Selling bread at the stall - warm");
         n.mood.clear();
-        assert_eq!(task_mood_line(&n), "Hawking smoked herring");
+        assert_eq!(task_mood_line(&n), "Selling bread at the stall");
         n.task_label.clear();
         assert_eq!(task_mood_line(&n), "");
         n.rel.trust = 0.8;

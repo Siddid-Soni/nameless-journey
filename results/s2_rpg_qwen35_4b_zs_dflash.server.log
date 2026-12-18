@@ -1,0 +1,15 @@
+0.00.185.119 I srv  llama_server: initializing ...
+0.00.185.146 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.228.464 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.230.549 I srv    load_model: loading model '/home/siddid/.cache/huggingface/hub/models--unsloth--Qwen3.5-4B-GGUF/snapshots/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-UD-Q4_K_XL.gguf'
+0.01.052.657 E llama_model_load: error loading model: unknown model architecture: 'dflash-draft'
+0.01.052.668 E llama_model_load_from_file_impl: failed to load model
+0.01.053.634 W operator(): failed to measure the memory of the extra model, fitting without it: failed to load model
+0.04.310.126 I cmn          init: llama threadpool init, n_threads = 6
+0.04.468.678 I common_speculative_init_result: loading draft model '/home/siddid/.cache/huggingface/hub/models--psychopenguin--Qwen3.5-4B-DFlash-FP16-GGUF/snapshots/cd1c245d6cdecce477b0a14b5a27ac43ba9c0580/Qwen3.5-4B-DFlash-Q4_K_M.gguf'
+0.04.531.609 E llama_model_load: error loading model: unknown model architecture: 'dflash-draft'
+0.04.531.619 E llama_model_load_from_file_impl: failed to load model
+0.04.531.621 E common_speculative_init_result: failed to load draft model, '/home/siddid/.cache/huggingface/hub/models--psychopenguin--Qwen3.5-4B-DFlash-FP16-GGUF/snapshots/cd1c245d6cdecce477b0a14b5a27ac43ba9c0580/Qwen3.5-4B-DFlash-Q4_K_M.gguf'
+0.04.531.631 E srv    load_model: failed to load draft model, '/home/siddid/.cache/huggingface/hub/models--psychopenguin--Qwen3.5-4B-DFlash-FP16-GGUF/snapshots/cd1c245d6cdecce477b0a14b5a27ac43ba9c0580/Qwen3.5-4B-DFlash-Q4_K_M.gguf'
+0.04.531.658 I srv    operator(): operator(): cleaning up before exit...
+0.04.532.493 E srv  server_run_i: exiting due to model loading error
