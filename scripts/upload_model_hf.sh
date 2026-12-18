@@ -29,7 +29,7 @@ fi
 
 "${HF[@]}" auth whoami >/dev/null || { echo "Log in first: ${HF[*]} auth login" >&2; exit 1; }
 echo "[upload] creating ${REPO_ID} (public; no-op if it exists)"
-"${HF[@]}" repo create "${REPO_ID}" --repo-type model --exist-ok
+"${HF[@]}" repos create "${REPO_ID}" --repo-type model --public --exist-ok
 echo "[upload] uploading model card + ${NAME} ($(du -h "${GGUF}" | cut -f1))"
 "${HF[@]}" upload "${REPO_ID}" "${CARD}" README.md --repo-type model --commit-message "Model card"
 "${HF[@]}" upload "${REPO_ID}" "${GGUF}" "${NAME}" --repo-type model --commit-message "Upload ${NAME}"
